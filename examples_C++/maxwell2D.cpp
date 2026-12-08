@@ -59,8 +59,8 @@ int main() {
   // Magnetic field
   vec B(NB, fill::zeros);
 
-  // Leapfrog start (half step for B)
-  B = B - 0.5 * (G * E);
+  // Leapfrog start: half step back for B (to t = -dt/2), hence the plus sign
+  B = B + 0.5 * (G * E);
 
   for (int n = 0; n < nt; ++n) {
     B = B - G * E;

@@ -33,8 +33,8 @@ int main() {
   vec B = zeros<vec>(m + 1);
   vec E = exp(-100.0 * square(centers - 0.5)); // Gaussian pulse
 
-  // Leapfrog start: half-step back for B
-  B -= 0.5 * (G * E);
+  // Leapfrog start: half-step back for B (to t = -dt/2), hence the plus sign
+  B += 0.5 * (G * E);
 
   // Time stepping
   for (int n = 0; n < nt; ++n) {

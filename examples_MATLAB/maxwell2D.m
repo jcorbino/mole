@@ -37,12 +37,13 @@ E = E(:);
 % Magnetic field
 B = zeros(NBx + NBy, 1);
 
-% Leapfrog start (half step for B)
-B = B - 0.5 * G * E;
+% Leapfrog start: half step backward for B (to t = -dt/2), hence the plus sign
+B = B + 0.5 * G * E;
 
 % Plotting
 E2D = reshape(E, my+2, mx+2);
-figure('Color','w');
+fig = figure('Color','w');
+if isprop(fig,'Theme'), theme(fig,'light'); end  % R2025a+: keep the axes light on a dark desktop
 hSurf = surf(xE, yE, E2D);
 shading interp;
 colormap(hot);

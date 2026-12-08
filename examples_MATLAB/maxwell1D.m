@@ -26,7 +26,7 @@ B = zeros(m+1, 1);
 E = exp(-100*(xE-0.5).^2).';
 
 % Leapfrog: stagger B by half step
-B = B - 0.5*G*E;  % half-step backward for leapfrog start
+B = B + 0.5*G*E;  % half-step backward (to t = -dt/2), hence the plus sign
 
 figure;
 

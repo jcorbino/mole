@@ -6,7 +6,7 @@
   <meta name="keywords" content="tensorGrad2D">
   <meta name="description" content="Returns a two-dimensional flux operator">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -70,9 +70,12 @@ This function is called by:
 0023         <span class="comment">%Kyx = K(2, 1);</span>
 0024     <span class="keyword">end</span>
 0025     
-0026     <span class="comment">%KG = [Kxx*Gx + Kxy*Gy; Kyx*Gx + Kyy*Gy];</span>
-0027     KG = [Kxx*Gx; Kyy*Gy];
-0028 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0026     <span class="comment">% The following line and lines [17, 18, 22, 23] are commented</span>
+0027     <span class="comment">% because Gx and Gy will have incompatible sizes unless m == n</span>
+0028     <span class="comment">% OR if G is a nodal operator.</span>
+0029     <span class="comment">%KG = [Kxx*Gx + Kxy*Gy; Kyx*Gx + Kyy*Gy];</span>
+0030     KG = [Kxx*Gx; Kyy*Gy];
+0031 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

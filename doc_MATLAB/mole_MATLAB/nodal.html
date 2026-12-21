@@ -4,9 +4,9 @@
 <head>
   <title>Description of nodal</title>
   <meta name="keywords" content="nodal">
-  <meta name="description" content="Returns a m+1 by m+1 one-dimensional operator that approximates the">
+  <meta name="description" content="Returns a m by m one-dimensional operator that approximates the">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -20,44 +20,144 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Returns a m+1 by m+1 one-dimensional operator that approximates the</strong></div>
+<div class="box"><strong>Returns a m by m one-dimensional operator that approximates the</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function N = nodal(k, m, dx) </strong></div>
+<div class="box"><strong>function N = nodal(k, m, dx, nu) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Returns a m+1 by m+1 one-dimensional operator that approximates the 
- first-order derivatives on a uniform nodal grid
+<div class="fragment"><pre class="comment"> Returns a m by m one-dimensional operator that approximates the
+ nu-th order derivative on a uniform nodal grid
 
  Parameters:
                 k : Order of accuracy
                 m : Number of nodes
-               dx : Step size</pre></div>
+               dx : Step size
+               nu : (Optional) Order of the derivative (default = 1)</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="grad.html" class="code" title="function G = grad(k, m, dx, varargin)">grad</a>	Returns a m+1 by m+2 one-dimensional mimetic gradient operator</li></ul>
+</ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="grad.html" class="code" title="function G = grad(k, m, dx, varargin)">grad</a>	Returns a m+1 by m+2 one-dimensional mimetic gradient operator</li><li><a href="nodal2D.html" class="code" title="function N = nodal2D(k, m, dx, n, dy)">nodal2D</a>	Returns a two-dimensional operator that approximates the first-order</li><li><a href="nodal3D.html" class="code" title="function N = nodal3D(k, m, dx, n, dy, o, dz)">nodal3D</a>	Returns a three-dimensional operator that approximates the first-order</li></ul>
+<li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="nodal2D.html" class="code" title="function N = nodal2D(k, m, dx, n, dy, nu)">nodal2D</a>	Returns a two-dimensional operator that approximates the nu-th order</li><li><a href="nodal3D.html" class="code" title="function N = nodal3D(k, m, dx, n, dy, o, dz, nu)">nodal3D</a>	Returns a three-dimensional operator that approximates the nu-th order</li></ul>
 <!-- crossreference -->
 
-
+<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="#_sub1" class="code">function w = mole_weights(x, nu)</a></li></ul>
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function N = nodal(k, m, dx)</a>
-0002 <span class="comment">% Returns a m+1 by m+1 one-dimensional operator that approximates the</span>
-0003 <span class="comment">% first-order derivatives on a uniform nodal grid</span>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function N = nodal(k, m, dx, nu)</a>
+0002 <span class="comment">% Returns a m by m one-dimensional operator that approximates the</span>
+0003 <span class="comment">% nu-th order derivative on a uniform nodal grid</span>
 0004 <span class="comment">%</span>
 0005 <span class="comment">% Parameters:</span>
 0006 <span class="comment">%                k : Order of accuracy</span>
 0007 <span class="comment">%                m : Number of nodes</span>
 0008 <span class="comment">%               dx : Step size</span>
-0009     
-0010     N = <a href="grad.html" class="code" title="function G = grad(k, m, dx, varargin)">grad</a>(k, m-1, dx, <span class="string">'nodal'</span>);
-0011 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0009 <span class="comment">%               nu : (Optional) Order of the derivative (default = 1)</span>
+0010 
+0011     <span class="keyword">if</span> nargin &lt; 4
+0012         nu = 1;
+0013     <span class="keyword">end</span>
+0014 
+0015     <span class="comment">% Stencil size required for k-th order accuracy of the nu-th derivative:</span>
+0016     <span class="comment">%   nu odd  -&gt; len = k + nu</span>
+0017     <span class="comment">%   nu even -&gt; len = k + nu - 1</span>
+0018     len = k + 2*ceil(nu/2) - 1;
+0019 
+0020     <span class="comment">% Validate inputs</span>
+0021     assert(mod(k, 2) == 0, <span class="keyword">...</span>
+0022         <span class="string">'k must be a positive even integer (got k=%d).'</span>, k);
+0023     assert(nu &gt;= 1 &amp;&amp; mod(nu, 1) == 0, <span class="keyword">...</span>
+0024         <span class="string">'nu must be a positive integer (got nu=%d).'</span>, nu);
+0025     assert(len &lt;= m, <span class="keyword">...</span>
+0026         <span class="string">'Not enough cells for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0027         k, nu, m-1);
+0028 
+0029     m = m-1;
+0030     n_rows = m+1;
+0031     n_cols = n_rows;
+0032 
+0033     N = sparse(n_rows, n_cols);
+0034 
+0035     p = (len-1)/2; <span class="comment">% Half-stencil size = number of boundary rows at each end</span>
+0036 
+0037     <span class="comment">% Centered stencil for the interior rows. The coefficients come from</span>
+0038     <span class="comment">% Fornberg's recursion and not from a Vandermonde solve: that system is</span>
+0039     <span class="comment">% badly conditioned for the wider stencils (the one-sided k = 8 rows lost</span>
+0040     <span class="comment">% eight digits to it), and the rows then stopped summing to zero.</span>
+0041     coeffs = <a href="#_sub1" class="code" title="subfunction w = mole_weights(x, nu)">mole_weights</a>(-p : p, nu);
+0042     <span class="comment">% A centered stencil is odd for an odd derivative and even for an even</span>
+0043     <span class="comment">% one; impose that exactly, so the middle weight of an odd derivative</span>
+0044     <span class="comment">% is a true zero instead of a stored 1e-16</span>
+0045     coeffs = (coeffs + (-1)^nu*fliplr(coeffs))/2;
+0046 
+0047     j = 1;
+0048     <span class="keyword">for</span> i = p+1 : n_rows-p
+0049         N(i, j:j+len-1) = coeffs;
+0050         j = j+1;
+0051     <span class="keyword">end</span>
+0052 
+0053     q = len; <span class="comment">% len points are used for the boundaries</span>
+0054     A = sparse(p, q);
+0055     <span class="keyword">for</span> i = 1 : p <span class="comment">% For each row of A, shifting the stencil to the right</span>
+0056         A(i, 1:q) = <a href="#_sub1" class="code" title="subfunction w = mole_weights(x, nu)">mole_weights</a>((1-i) : (q-i), nu);
+0057     <span class="keyword">end</span>
+0058 
+0059     <span class="comment">% Insert A into N (upper-left corner of N)</span>
+0060     N(1:p, 1:q) = A;
+0061 
+0062     <span class="comment">% Permutation matrices</span>
+0063     Pp = fliplr(speye(p));
+0064     Pq = fliplr(speye(q));
+0065     <span class="comment">% Construct boundary operator for lower-right corner of N.</span>
+0066     <span class="comment">% Sign depends on derivative order: odd -&gt; antisymmetric, even -&gt; symmetric</span>
+0067     A = (-1)^nu * Pp*A*Pq;
+0068 
+0069     <span class="comment">% Insert A' into N</span>
+0070     N(n_rows-p+1:n_rows, n_cols-q+1:n_cols) = A;
+0071 
+0072     <span class="comment">% Scale N. With len = k + 2*ceil(nu/2) - 1, the order of accuracy is</span>
+0073     <span class="comment">% exactly k for all nu.</span>
+0074     N = N/dx^nu;
+0075 <span class="keyword">end</span>
+0076 
+0077 <a name="_sub1" href="#_subfunctions" class="code">function w = mole_weights(x, nu)</a>
+0078 <span class="comment">% Weights w such that sum(w.*f(x)) approximates the nu-th derivative of f</span>
+0079 <span class="comment">% at 0 with the highest order the nodes x allow. Fornberg, &quot;Generation of</span>
+0080 <span class="comment">% finite difference formulas on arbitrarily spaced grids&quot;, Math. Comp. 51</span>
+0081 <span class="comment">% (1988).</span>
+0082     n = numel(x);
+0083     C = zeros(nu+1, n); <span class="comment">% Row s+1 holds the weights of the s-th derivative</span>
+0084     C(1, 1) = 1;
+0085     c1 = 1;
+0086     c4 = x(1);
+0087 
+0088     <span class="keyword">for</span> i = 2 : n
+0089         mn = min(i, nu+1);
+0090         s = (1 : mn-1)';
+0091         c2 = 1;
+0092         c5 = c4;
+0093         c4 = x(i);
+0094         <span class="keyword">for</span> j = 1 : i-1
+0095             c3 = x(i)-x(j);
+0096             c2 = c2*c3;
+0097             <span class="keyword">if</span> j == i-1
+0098                 C(2:mn, i) = c1*(s.*C(1:mn-1, i-1) - c5*C(2:mn, i-1))/c2;
+0099                 C(1, i) = -c1*c5*C(1, i-1)/c2;
+0100             <span class="keyword">end</span>
+0101             C(2:mn, j) = (c4*C(2:mn, j) - s.*C(1:mn-1, j))/c3;
+0102             C(1, j) = c4*C(1, j)/c3;
+0103         <span class="keyword">end</span>
+0104         c1 = c2;
+0105     <span class="keyword">end</span>
+0106 
+0107     w = C(nu+1, :);
+0108 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

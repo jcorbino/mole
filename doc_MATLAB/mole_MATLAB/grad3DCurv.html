@@ -4,9 +4,9 @@
 <head>
   <title>Description of grad3DCurv</title>
   <meta name="keywords" content="grad3DCurv">
-  <meta name="description" content="Get the determinant of the jacobian and the metrics">
+  <meta name="description" content="Returns a three-dimensional curvilinear mimetic gradient operator">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -20,112 +20,137 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Get the determinant of the jacobian and the metrics</strong></div>
+<div class="box"><strong>Returns a three-dimensional curvilinear mimetic gradient operator</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="box"><strong>function G = grad3DCurv(k, X, Y, Z) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Get the determinant of the jacobian and the metrics</pre></div>
+<div class="fragment"><pre class="comment"> Returns a three-dimensional curvilinear mimetic gradient operator
+
+ Parameters:
+                k : Order of accuracy
+                X : x-coordinates (physical) of meshgrid
+                Y : y-coordinates (physical) of meshgrid
+                Z : z-coordinates (physical) of meshgrid
+
+ The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
+ the least that div takes.
+
+ For an n by m by o nodal grid, G takes a scalar field given at the
+ (m+1)(n+1)(o+1) centers and returns [Gx; Gy; Gz], its x-, y- and
+ z-derivative at the m(n-1)(o-1) u-faces, the (m-1)n(o-1) v-faces and the
+ (m-1)(n-1)o w-faces. grid3DCurv gives the coordinates of all those
+ points; the field should be sampled there.
+
+ Each component comes from the chain rule, e.g.
+
+      df/dx = (A*df/dxi + B*df/deta + C*df/dzeta)/J
+
+ where A, B and C are the cofactors of the first row of the Jacobian
+ matrix and J is its determinant, and all of it is of order k: the
+ derivative along the axis a face is staggered on is the mimetic gradient,
+ the derivatives along the other two are of order k as well, and the
+ metrics are those same three operators applied to the coordinates of the
+ centers (see curvChainRule). On a Cartesian grid G reduces to grad3D, and
+ on a tensor-product one to grad3DNonUniform.
+
+ Like grad3D, G never reads the values of the field on the edges or at the
+ corners of the grid.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="GI13.html" class="code" title="function I = GI13(M, m, n, o, type)">GI13</a>	</li><li><a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz)">grad3D</a>	Returns a three-dimensional mimetic gradient operator</li><li><a href="jacobian3D.html" class="code" title="function [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z)">jacobian3D</a>	Returns:</li></ul>
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>	Returns the staggered grid of the three-dimensional curvilinear mimetic</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
 <!-- crossreference -->
 
-
+<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="#_sub1" class="code">function x = mole_column(X)</a></li></ul>
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function G = grad3DCurv(k, X, Y, Z)</a>
-0002     <span class="comment">% Get the determinant of the jacobian and the metrics</span>
-0003     [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = <a href="jacobian3D.html" class="code" title="function [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z)">jacobian3D</a>(k, X, Y, Z);
-0004     
-0005     <span class="comment">% Dimensions of nodal grid</span>
-0006     [n, m, o] = size(X);
-0007     
-0008     <span class="comment">% Make them volumes so they can be interpolated</span>
-0009     J = permute(reshape(J, m, n, o), [2, 1, 3]);
-0010     A = permute(reshape(Yn.*Zc-Zn.*Yc, m, n, o), [2, 1, 3]);
-0011     B = permute(reshape(Zn.*Xc-Xn.*Zc, m, n, o), [2, 1, 3]);
-0012     C = permute(reshape(Xn.*Yc-Yn.*Xc, m, n, o), [2, 1, 3]);
-0013     D = permute(reshape(Ze.*Yc-Ye.*Zc, m, n, o), [2, 1, 3]);
-0014     E = permute(reshape(Xe.*Zc-Ze.*Xc, m, n, o), [2, 1, 3]);
-0015     F = permute(reshape(Ye.*Xc-Xe.*Yc, m, n, o), [2, 1, 3]);
-0016     G = permute(reshape(Ye.*Zn-Ze.*Yn, m, n, o), [2, 1, 3]);
-0017     H = permute(reshape(Ze.*Xn-Xe.*Zn, m, n, o), [2, 1, 3]);
-0018     I = permute(reshape(Xe.*Yn-Ye.*Xn, m, n, o), [2, 1, 3]);
-0019     
-0020     <span class="comment">% Logical grids</span>
-0021     [Xl, Yl, Zl] = meshgrid(1:m, 1:n, 1:o);
-0022     
-0023     <span class="comment">% Interpolate the metrics on the logical grid for positions u, v and w</span>
-0024     Xl_ = (Xl(1:end-1, :, :)+Xl(2:<span class="keyword">end</span>, :, :))/2;
-0025     Xl_ = (Xl_(:, :, 1:end-1)+Xl_(:, :, 2:end))/2;
-0026     Yl_ = (Yl(1:end-1, :, :)+Yl(2:<span class="keyword">end</span>, :, :))/2;
-0027     Yl_ = (Yl_(:, :, 1:end-1)+Yl_(:, :, 2:end))/2;
-0028     Zl_ = (Zl(1:end-1, :, :)+Zl(2:<span class="keyword">end</span>, :, :))/2;
-0029     Zl_ = (Zl_(:, :, 1:end-1)+Zl_(:, :, 2:end))/2;
-0030     Ju = interp3(Xl, Yl, Zl, J, Xl_, Yl_, Zl_);
-0031     A = interp3(Xl, Yl, Zl, A, Xl_, Yl_, Zl_);
-0032     D = interp3(Xl, Yl, Zl, D, Xl_, Yl_, Zl_);
-0033     G = interp3(Xl, Yl, Zl, G, Xl_, Yl_, Zl_);
-0034     
-0035     Xl_ = (Xl(:, 1:end-1, :)+Xl(:, 2:<span class="keyword">end</span>, :))/2;
-0036     Xl_ = (Xl_(:, :, 1:end-1)+Xl_(:, :, 2:end))/2;
-0037     Yl_ = (Yl(:, 1:end-1, :)+Yl(:, 2:<span class="keyword">end</span>, :))/2;
-0038     Yl_ = (Yl_(:, :, 1:end-1)+Yl_(:, :, 2:end))/2;
-0039     Zl_ = (Zl(:, 1:end-1, :)+Zl(:, 2:<span class="keyword">end</span>, :))/2;
-0040     Zl_ = (Zl_(:, :, 1:end-1)+Zl_(:, :, 2:end))/2;
-0041     Jv = interp3(Xl, Yl, Zl, J, Xl_, Yl_, Zl_);
-0042     B = interp3(Xl, Yl, Zl, B, Xl_, Yl_, Zl_);
-0043     E = interp3(Xl, Yl, Zl, E, Xl_, Yl_, Zl_);
-0044     H = interp3(Xl, Yl, Zl, H, Xl_, Yl_, Zl_);
-0045     
-0046     Xl_ = (Xl(1:end-1, :, :)+Xl(2:<span class="keyword">end</span>, :, :))/2;
-0047     Xl_ = (Xl_(:, 1:end-1, :)+Xl_(:, 2:<span class="keyword">end</span>, :))/2;
-0048     Yl_ = (Yl(1:end-1, :, :)+Yl(2:<span class="keyword">end</span>, :, :))/2;
-0049     Yl_ = (Yl_(:, 1:end-1, :)+Yl_(:, 2:<span class="keyword">end</span>, :))/2;
-0050     Zl_ = (Zl(1:end-1, :, :)+Zl(2:<span class="keyword">end</span>, :, :))/2;
-0051     Zl_ = (Zl_(:, 1:end-1, :)+Zl_(:, 2:<span class="keyword">end</span>, :))/2;
-0052     Jw = interp3(Xl, Yl, Zl, J, Xl_, Yl_, Zl_);
-0053     C = interp3(Xl, Yl, Zl, C, Xl_, Yl_, Zl_);
-0054     F = interp3(Xl, Yl, Zl, F, Xl_, Yl_, Zl_);
-0055     I = interp3(Xl, Yl, Zl, I, Xl_, Yl_, Zl_);
-0056     
-0057     <span class="comment">% Convert metrics to diagonal matrices so they can be multiplied by the</span>
-0058     <span class="comment">% logical operators</span>
-0059     Ju = spdiags(1./reshape(permute(Ju, [2, 1, 3]), [], 1), 0, numel(Ju), numel(Ju));
-0060     Jv = spdiags(1./reshape(permute(Jv, [2, 1, 3]), [], 1), 0, numel(Jv), numel(Jv));
-0061     Jw = spdiags(1./reshape(permute(Jw, [2, 1, 3]), [], 1), 0, numel(Jw), numel(Jw));
-0062     A = spdiags(reshape(permute(A, [2, 1, 3]), [], 1), 0, numel(A), numel(A));
-0063     B = spdiags(reshape(permute(B, [2, 1, 3]), [], 1), 0, numel(B), numel(B));
-0064     C = spdiags(reshape(permute(C, [2, 1, 3]), [], 1), 0, numel(C), numel(C));
-0065     D = spdiags(reshape(permute(D, [2, 1, 3]), [], 1), 0, numel(D), numel(D));
-0066     E = spdiags(reshape(permute(E, [2, 1, 3]), [], 1), 0, numel(E), numel(E));
-0067     F = spdiags(reshape(permute(F, [2, 1, 3]), [], 1), 0, numel(F), numel(F));
-0068     G = spdiags(reshape(permute(G, [2, 1, 3]), [], 1), 0, numel(G), numel(G));
-0069     H = spdiags(reshape(permute(H, [2, 1, 3]), [], 1), 0, numel(H), numel(H));
-0070     I = spdiags(reshape(permute(I, [2, 1, 3]), [], 1), 0, numel(I), numel(I));
-0071     
-0072     <span class="comment">% Construct 3D uniform mimetic gradient operator (d/de, d/dn, d/dc)</span>
-0073     Grad = <a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz)">grad3D</a>(k, m-1, 1, n-1, 1, o-1, 1);
-0074     Ge = Grad(1:m*(n-1)*(o-1), :);
-0075     Gn = Grad(m*(n-1)*(o-1)+1:m*(n-1)*(o-1)+(m-1)*n*(o-1), :);
-0076     Gc = Grad(m*(n-1)*(o-1)+(m-1)*n*(o-1)+1:<span class="keyword">end</span>, :);
-0077     
-0078     <span class="comment">% Apply transformation</span>
-0079     Gx = Ju*(A*Ge+D*<a href="GI13.html" class="code" title="function I = GI13(M, m, n, o, type)">GI13</a>(Gn, m-1, n-1, o-1, <span class="string">'Gn'</span>)+G*<a href="GI13.html" class="code" title="function I = GI13(M, m, n, o, type)">GI13</a>(Gc, m-1, n-1, o-1, <span class="string">'Gc'</span>));
-0080     Gy = Jv*(B*<a href="GI13.html" class="code" title="function I = GI13(M, m, n, o, type)">GI13</a>(Ge, m-1, n-1, o-1, <span class="string">'Ge'</span>)+E*Gn+H*<a href="GI13.html" class="code" title="function I = GI13(M, m, n, o, type)">GI13</a>(Gc, m-1, n-1, o-1, <span class="string">'Gcy'</span>));
-0081     Gz = Jw*(C*<a href="GI13.html" class="code" title="function I = GI13(M, m, n, o, type)">GI13</a>(Ge, m-1, n-1, o-1, <span class="string">'Gee'</span>)+F*<a href="GI13.html" class="code" title="function I = GI13(M, m, n, o, type)">GI13</a>(Gn, m-1, n-1, o-1, <span class="string">'Gnn'</span>)+I*Gc);
-0082     
-0083     <span class="comment">% Final 3D curvilinear mimetic gradient operator (d/dx, d/dy, d/dz)</span>
-0084     G = [Gx; Gy; Gz];
-0085 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0002 <span class="comment">% Returns a three-dimensional curvilinear mimetic gradient operator</span>
+0003 <span class="comment">%</span>
+0004 <span class="comment">% Parameters:</span>
+0005 <span class="comment">%                k : Order of accuracy</span>
+0006 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
+0007 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
+0008 <span class="comment">%                Z : z-coordinates (physical) of meshgrid</span>
+0009 <span class="comment">%</span>
+0010 <span class="comment">% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,</span>
+0011 <span class="comment">% the least that div takes.</span>
+0012 <span class="comment">%</span>
+0013 <span class="comment">% For an n by m by o nodal grid, G takes a scalar field given at the</span>
+0014 <span class="comment">% (m+1)(n+1)(o+1) centers and returns [Gx; Gy; Gz], its x-, y- and</span>
+0015 <span class="comment">% z-derivative at the m(n-1)(o-1) u-faces, the (m-1)n(o-1) v-faces and the</span>
+0016 <span class="comment">% (m-1)(n-1)o w-faces. grid3DCurv gives the coordinates of all those</span>
+0017 <span class="comment">% points; the field should be sampled there.</span>
+0018 <span class="comment">%</span>
+0019 <span class="comment">% Each component comes from the chain rule, e.g.</span>
+0020 <span class="comment">%</span>
+0021 <span class="comment">%      df/dx = (A*df/dxi + B*df/deta + C*df/dzeta)/J</span>
+0022 <span class="comment">%</span>
+0023 <span class="comment">% where A, B and C are the cofactors of the first row of the Jacobian</span>
+0024 <span class="comment">% matrix and J is its determinant, and all of it is of order k: the</span>
+0025 <span class="comment">% derivative along the axis a face is staggered on is the mimetic gradient,</span>
+0026 <span class="comment">% the derivatives along the other two are of order k as well, and the</span>
+0027 <span class="comment">% metrics are those same three operators applied to the coordinates of the</span>
+0028 <span class="comment">% centers (see curvChainRule). On a Cartesian grid G reduces to grad3D, and</span>
+0029 <span class="comment">% on a tensor-product one to grad3DNonUniform.</span>
+0030 <span class="comment">%</span>
+0031 <span class="comment">% Like grad3D, G never reads the values of the field on the edges or at the</span>
+0032 <span class="comment">% corners of the grid.</span>
+0033 
+0034     assert(ndims(X) == 3 &amp;&amp; isequal(size(X), size(Y), size(Z)), <span class="keyword">...</span>
+0035                          <span class="string">'X, Y and Z must be 3-D arrays of the same size'</span>);
+0036 
+0037     <span class="comment">% Number of nodes along eta, xi and zeta</span>
+0038     [n, m, o] = size(X);
+0039 
+0040     <span class="comment">% Where the scalar field lives. The grid is first moved to its</span>
+0041     <span class="comment">% centroid: the metrics are differences of these coordinates, and this</span>
+0042     <span class="comment">% keeps their roundoff relative to the size of the grid rather than to</span>
+0043     <span class="comment">% how far from the origin it happens to be.</span>
+0044     [Xc, Yc, Zc] = <a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>(k, X-mean(X(:)), Y-mean(Y(:)), Z-mean(Z(:)));
+0045     x = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Zc)};
+0046 
+0047     <span class="comment">% One-dimensional operators along xi, eta and zeta</span>
+0048     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
+0049     b = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
+0050     c = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, o-1);
+0051 
+0052     <span class="comment">% d/dxi, d/deta and d/dzeta at the u-faces</span>
+0053     Ue = kron(c.S, kron(b.S, a.G));
+0054     Un = kron(c.S, kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib));
+0055     Uc = kron(c.Tg, kron(b.S, a.Ig))+kron(c.Tb, kron(b.S, a.Ib));
+0056     <span class="comment">% Apply transformation</span>
+0057     Gx = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ue, Un, Uc}, x, 1);
+0058 
+0059     <span class="comment">% d/dxi, d/deta and d/dzeta at the v-faces</span>
+0060     Ve = kron(c.S, kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb));
+0061     Vn = kron(c.S, kron(b.G, a.S));
+0062     Vc = kron(c.Tg, kron(b.Ig, a.S))+kron(c.Tb, kron(b.Ib, a.S));
+0063     Gy = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ve, Vn, Vc}, x, 2);
+0064 
+0065     <span class="comment">% d/dxi, d/deta and d/dzeta at the w-faces</span>
+0066     We = kron(c.Ig, kron(b.S, a.Tg))+kron(c.Ib, kron(b.S, a.Tb));
+0067     Wn = kron(c.Ig, kron(b.Tg, a.S))+kron(c.Ib, kron(b.Tb, a.S));
+0068     Wc = kron(c.G, kron(b.S, a.S));
+0069     Gz = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({We, Wn, Wc}, x, 3);
+0070 
+0071     <span class="comment">% Final 3D curvilinear mimetic gradient operator (d/dx, d/dy, d/dz)</span>
+0072     G = [Gx; Gy; Gz];
+0073 <span class="keyword">end</span>
+0074 
+0075 <a name="_sub1" href="#_subfunctions" class="code">function x = mole_column(X)</a>
+0076 <span class="comment">% Flattens a meshgrid-like array with xi running fastest</span>
+0077     x = reshape(permute(X, [2 1 3]), [], 1);
+0078 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

@@ -4,9 +4,9 @@
 <head>
   <title>Description of nodal3D</title>
   <meta name="keywords" content="nodal3D">
-  <meta name="description" content="Returns a three-dimensional operator that approximates the first-order">
+  <meta name="description" content="Returns a three-dimensional operator that approximates the nu-th order">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -20,14 +20,14 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Returns a three-dimensional operator that approximates the first-order</strong></div>
+<div class="box"><strong>Returns a three-dimensional operator that approximates the nu-th order</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function N = nodal3D(k, m, dx, n, dy, o, dz) </strong></div>
+<div class="box"><strong>function N = nodal3D(k, m, dx, n, dy, o, dz, nu) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Returns a three-dimensional operator that approximates the first-order 
- derivatives on a uniform nodal grid
+<div class="fragment"><pre class="comment"> Returns a three-dimensional operator that approximates the nu-th order
+ partial derivatives on a uniform nodal grid
 
  Parameters:
                 k : Order of accuracy
@@ -36,24 +36,25 @@
                 n : Number of nodes along y-axis
                dy : Step size along y-axis
                 o : Number of nodes along z-axis
-               dz : Step size along z-axis</pre></div>
+               dz : Step size along z-axis
+               nu : (Optional) Order of the derivative (default = 1)</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>	Returns a m+1 by m+1 one-dimensional operator that approximates the</li></ul>
+<li><a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>	Returns a m by m one-dimensional operator that approximates the</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="jacobian3D.html" class="code" title="function [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z)">jacobian3D</a>	Returns:</li></ul>
+<li><a href="jacobian3D.html" class="code" title="function [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z)">jacobian3D</a>	Returns:</li><li><a href="nodal3DCurv.html" class="code" title="function [Nx, Ny, Nz] = nodal3DCurv(k, X, Y, Z, nu)">nodal3DCurv</a>	Parameters:</li></ul>
 <!-- crossreference -->
 
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function N = nodal3D(k, m, dx, n, dy, o, dz)</a>
-0002 <span class="comment">% Returns a three-dimensional operator that approximates the first-order</span>
-0003 <span class="comment">% derivatives on a uniform nodal grid</span>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function N = nodal3D(k, m, dx, n, dy, o, dz, nu)</a>
+0002 <span class="comment">% Returns a three-dimensional operator that approximates the nu-th order</span>
+0003 <span class="comment">% partial derivatives on a uniform nodal grid</span>
 0004 <span class="comment">%</span>
 0005 <span class="comment">% Parameters:</span>
 0006 <span class="comment">%                k : Order of accuracy</span>
@@ -63,21 +64,37 @@ This function is called by:
 0010 <span class="comment">%               dy : Step size along y-axis</span>
 0011 <span class="comment">%                o : Number of nodes along z-axis</span>
 0012 <span class="comment">%               dz : Step size along z-axis</span>
-0013     
-0014     Nx = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>(k, m, dx);
-0015     Ny = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>(k, n, dy);
-0016     Nz = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>(k, o, dz);
-0017     
-0018     Im = speye(m, m);
-0019     In = speye(n, n);
-0020     Io = speye(o, o);
-0021     
-0022     Sx = kron(kron(Io, In), Nx);
-0023     Sy = kron(kron(Io, Ny), Im);
-0024     Sz = kron(kron(Nz, In), Im);
-0025     
-0026     N = [Sx; Sy; Sz];
-0027 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0013 <span class="comment">%               nu : (Optional) Order of the derivative (default = 1)</span>
+0014 
+0015     <span class="keyword">if</span> nargin &lt; 8
+0016         nu = 1;
+0017     <span class="keyword">end</span>
+0018 
+0019     <span class="comment">% Validate grid dimensions (k, nu compatibility is checked inside nodal)</span>
+0020     assert(k + 2*ceil(nu/2) - 1 &lt;= m, <span class="keyword">...</span>
+0021         <span class="string">'Not enough cells along x for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0022         k, nu, m-1);
+0023     assert(k + 2*ceil(nu/2) - 1 &lt;= n, <span class="keyword">...</span>
+0024         <span class="string">'Not enough cells along y for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0025         k, nu, n-1);
+0026     assert(k + 2*ceil(nu/2) - 1 &lt;= o, <span class="keyword">...</span>
+0027         <span class="string">'Not enough cells along z for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0028         k, nu, o-1);
+0029 
+0030     Nx = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>(k, m, dx, nu);
+0031     Ny = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>(k, n, dy, nu);
+0032     Nz = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>(k, o, dz, nu);
+0033     
+0034     Im = speye(m, m);
+0035     In = speye(n, n);
+0036     Io = speye(o, o);
+0037     
+0038     Sx = kron(kron(Io, In), Nx);
+0039     Sy = kron(kron(Io, Ny), Im);
+0040     Sz = kron(kron(Nz, In), Im);
+0041     
+0042     N = [Sx; Sy; Sz];
+0043 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

@@ -1,0 +1,170 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of neumann2DCurv</title>
+  <meta name="keywords" content="neumann2DCurv">
+  <meta name="description" content="Returns a two-dimensional curvilinear mimetic Neumann boundary operator">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>neumann2DCurv
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns a two-dimensional curvilinear mimetic Neumann boundary operator</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function N = neumann2DCurv(k, X, Y, b) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns a two-dimensional curvilinear mimetic Neumann boundary operator
+
+ Parameters:
+                k : Order of accuracy
+                X : x-coordinates (physical) of meshgrid
+                Y : y-coordinates (physical) of meshgrid
+                b : (Optional) Neumann coefficient. Default: 1
+
+ The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
+ the least that div takes.
+
+ For an n by m nodal grid, N takes a scalar field given at the (m+1)(n+1)
+ centers (see grid2DCurv) and returns b times its derivative along the
+ outward normal at the boundary points; the other rows are left empty. It
+ goes with lap2DCurv as robinBC2D goes with lap2D:
+
+      L = lap2DCurv(k, X, Y) + neumann2DCurv(k, X, Y, b);
+
+ and for a condition of Robin's type, a*f + b*df/dn, add
+ robinBC2D(k, m-1, 1, n-1, 1, a, 0) to it.
+
+ The normal is that of the boundary itself, whichever way it is turned:
+ on the xi-boundaries it is along grad(xi), on the eta-boundaries along
+ grad(eta). As in robinBC2D, the four corners belong to the
+ eta-boundaries.
+
+ The gradient at a boundary point comes from the chain rule (see
+ curvChainRule). Across the boundary the field is differentiated with the
+ one-sided boundary stencil of the mimetic gradient; along it, with the
+ values on the boundary alone. The metrics are those same operators
+ applied to the coordinates of the centers, so N is exact for linear
+ fields on any grid. On a Cartesian grid N reduces to
+ robinBC2D(k, m-1, dx, n-1, dy, 0, b).</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>	Returns the staggered grid of the two-dimensional curvilinear mimetic</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function N = neumann2DCurv(k, X, Y, b)</a>
+0002 <span class="comment">% Returns a two-dimensional curvilinear mimetic Neumann boundary operator</span>
+0003 <span class="comment">%</span>
+0004 <span class="comment">% Parameters:</span>
+0005 <span class="comment">%                k : Order of accuracy</span>
+0006 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
+0007 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
+0008 <span class="comment">%                b : (Optional) Neumann coefficient. Default: 1</span>
+0009 <span class="comment">%</span>
+0010 <span class="comment">% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,</span>
+0011 <span class="comment">% the least that div takes.</span>
+0012 <span class="comment">%</span>
+0013 <span class="comment">% For an n by m nodal grid, N takes a scalar field given at the (m+1)(n+1)</span>
+0014 <span class="comment">% centers (see grid2DCurv) and returns b times its derivative along the</span>
+0015 <span class="comment">% outward normal at the boundary points; the other rows are left empty. It</span>
+0016 <span class="comment">% goes with lap2DCurv as robinBC2D goes with lap2D:</span>
+0017 <span class="comment">%</span>
+0018 <span class="comment">%      L = lap2DCurv(k, X, Y) + neumann2DCurv(k, X, Y, b);</span>
+0019 <span class="comment">%</span>
+0020 <span class="comment">% and for a condition of Robin's type, a*f + b*df/dn, add</span>
+0021 <span class="comment">% robinBC2D(k, m-1, 1, n-1, 1, a, 0) to it.</span>
+0022 <span class="comment">%</span>
+0023 <span class="comment">% The normal is that of the boundary itself, whichever way it is turned:</span>
+0024 <span class="comment">% on the xi-boundaries it is along grad(xi), on the eta-boundaries along</span>
+0025 <span class="comment">% grad(eta). As in robinBC2D, the four corners belong to the</span>
+0026 <span class="comment">% eta-boundaries.</span>
+0027 <span class="comment">%</span>
+0028 <span class="comment">% The gradient at a boundary point comes from the chain rule (see</span>
+0029 <span class="comment">% curvChainRule). Across the boundary the field is differentiated with the</span>
+0030 <span class="comment">% one-sided boundary stencil of the mimetic gradient; along it, with the</span>
+0031 <span class="comment">% values on the boundary alone. The metrics are those same operators</span>
+0032 <span class="comment">% applied to the coordinates of the centers, so N is exact for linear</span>
+0033 <span class="comment">% fields on any grid. On a Cartesian grid N reduces to</span>
+0034 <span class="comment">% robinBC2D(k, m-1, dx, n-1, dy, 0, b).</span>
+0035 
+0036     assert(isscalar(k), [<span class="string">'neumann2DCurv no longer takes the gradient: '</span> <span class="keyword">...</span>
+0037                                <span class="string">'call it as neumann2DCurv(k, X, Y, b)'</span>]);
+0038     assert(ismatrix(X) &amp;&amp; isequal(size(X), size(Y)), <span class="keyword">...</span>
+0039                                    <span class="string">'X and Y must be matrices of the same size'</span>);
+0040 
+0041     <span class="keyword">if</span> nargin &lt; 4
+0042         b = 1;
+0043     <span class="keyword">end</span>
+0044 
+0045     <span class="comment">% Number of nodes along eta and along xi</span>
+0046     [n, m] = size(X);
+0047 
+0048     <span class="comment">% Where the scalar field lives. The grid is first moved to its centroid</span>
+0049     <span class="comment">% (see grad2DCurv)</span>
+0050     [Xc, Yc] = <a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>(k, X-mean(X(:)), Y-mean(Y(:)));
+0051     x = {reshape(Xc', [], 1), reshape(Yc', [], 1)};
+0052 
+0053     <span class="comment">% Derivative along a line of centers, at the centers themselves: the</span>
+0054     <span class="comment">% boundary rows of the mimetic gradient at its two ends, and in between</span>
+0055     <span class="comment">% a derivative that does not read them</span>
+0056     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
+0057     c = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
+0058     Ae = [a.G(1, :); a.Tb; a.G(<span class="keyword">end</span>, :)];
+0059     An = [c.G(1, :); c.Tb; c.G(<span class="keyword">end</span>, :)];
+0060 
+0061     <span class="comment">% d/dxi and d/deta at the centers</span>
+0062     Fe = kron(speye(n+1), Ae);
+0063     Fn = kron(An, speye(m+1));
+0064 
+0065     <span class="comment">% Boundary points: -1 where the outward normal runs against the axis,</span>
+0066     <span class="comment">% 1 where it runs along it</span>
+0067     [I, J] = ndgrid(1 : m+1, 1 : n+1);
+0068     se = (J(:) == n+1)-(J(:) == 1);
+0069     sx = ((I(:) == m+1)-(I(:) == 1)).*(se == 0);
+0070 
+0071     <span class="comment">% Metrics</span>
+0072     xe = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, x{1});
+0073     xn = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fn, x{1});
+0074     ye = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, x{2});
+0075     yn = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fn, x{2});
+0076     <span class="comment">% Handedness of the grid, a property of the whole of it</span>
+0077     s = sign(sum(xe.*yn-xn.*ye));
+0078 
+0079     <span class="comment">% Outward normal: J*grad(xi) = (y_eta, -x_eta) and</span>
+0080     <span class="comment">% J*grad(eta) = (-y_xi, x_xi), normalized</span>
+0081     nx = s*(sx.*yn-se.*ye);
+0082     ny = s*(se.*xe-sx.*xn);
+0083     len = hypot(nx, ny);
+0084     rows = (sx ~= 0) | (se ~= 0);
+0085     assert(s ~= 0 &amp;&amp; all(len(rows) &gt; 0), <span class="keyword">...</span>
+0086            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
+0087     nx(rows) = nx(rows)./len(rows);
+0088     ny(rows) = ny(rows)./len(rows);
+0089 
+0090     <span class="comment">% Derivative along the normal</span>
+0091     N = b*<a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Fe, Fn}, x, {nx, ny}, rows);
+0092 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

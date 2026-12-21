@@ -4,9 +4,9 @@
 <head>
   <title>Description of grad2DCurv</title>
   <meta name="keywords" content="grad2DCurv">
-  <meta name="description" content="Get the determinant of the jacobian and the metrics">
+  <meta name="description" content="Returns a two-dimensional curvilinear mimetic gradient operator">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -20,19 +20,46 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Get the determinant of the jacobian and the metrics</strong></div>
+<div class="box"><strong>Returns a two-dimensional curvilinear mimetic gradient operator</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="box"><strong>function G = grad2DCurv(k, X, Y) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Get the determinant of the jacobian and the metrics</pre></div>
+<div class="fragment"><pre class="comment"> Returns a two-dimensional curvilinear mimetic gradient operator
+
+ Parameters:
+                k : Order of accuracy
+                X : x-coordinates (physical) of meshgrid
+                Y : y-coordinates (physical) of meshgrid
+
+ The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
+ the least that div takes.
+
+ For an n by m nodal grid, G takes a scalar field given at the (m+1)(n+1)
+ centers and returns [Gx; Gy], with Gx its x-derivative at the m(n-1)
+ u-faces and Gy its y-derivative at the (m-1)n v-faces. grid2DCurv gives
+ the coordinates of all those points; the field should be sampled there.
+
+ Each component comes from the chain rule,
+
+      df/dx = ( y_eta*df/dxi - y_xi*df/deta)/J
+      df/dy = (-x_eta*df/dxi + x_xi*df/deta)/J,    J = x_xi*y_eta - x_eta*y_xi
+
+ and all of it is of order k: the derivative along the axis a face is
+ staggered on is the mimetic gradient, the derivative along the other one
+ is of order k as well, and the metrics are those same two operators
+ applied to the coordinates of the centers (see curvChainRule). On a
+ Cartesian grid G reduces to grad2D, and on a tensor-product one to
+ grad2DNonUniform.
+
+ Like grad2D, G never reads the four corner values of the field.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="GI2.html" class="code" title="function I = GI2(M, m, n, type)">GI2</a>	</li><li><a href="grad2D.html" class="code" title="function G = grad2D(k, m, dx, n, dy)">grad2D</a>	Returns a two-dimensional mimetic gradient operator</li><li><a href="jacobian2D.html" class="code" title="function [J, Xe, Xn, Ye, Yn] = jacobian2D(k, X, Y)">jacobian2D</a>	Returns:</li></ul>
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>	Returns the staggered grid of the two-dimensional curvilinear mimetic</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -42,57 +69,67 @@ This function is called by:
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function G = grad2DCurv(k, X, Y)</a>
-0002     <span class="comment">% Get the determinant of the jacobian and the metrics</span>
-0003     [J, Xe, Xn, Ye, Yn] = <a href="jacobian2D.html" class="code" title="function [J, Xe, Xn, Ye, Yn] = jacobian2D(k, X, Y)">jacobian2D</a>(k, X, Y);
-0004     
-0005     <span class="comment">% Dimensions of nodal grid</span>
-0006     [n, m] = size(X);
-0007     
-0008     <span class="comment">% Make them surfaces so they can be interpolated</span>
-0009     J = reshape(J, m, n)';
-0010     Xe = reshape(Xe, m, n)';
-0011     Xn = reshape(Xn, m, n)';
-0012     Ye = reshape(Ye, m, n)';
-0013     Yn = reshape(Yn, m, n)';
-0014     
-0015     <span class="comment">% Logical grids</span>
-0016     [Xl, Yl] = meshgrid(1:m, 1:n);
-0017     
-0018     <span class="comment">% Interpolate the metrics on the logical grid for positions u and v</span>
-0019     Ju = interp2(Xl, Yl, J, (Xl(1:end-1, :)+Xl(2:<span class="keyword">end</span>, :))/2,<span class="keyword">...</span>
-0020                                             (Yl(1:end-1, :)+Yl(2:<span class="keyword">end</span>, :))/2);
-0021     Jv = interp2(Xl, Yl, J, (Xl(:, 1:end-1)+Xl(:, 2:end))/2,<span class="keyword">...</span>
-0022                                             (Yl(:, 1:end-1)+Yl(:, 2:end))/2);
-0023     Xev = interp2(Xl, Yl, Xe, (Xl(:, 1:end-1)+Xl(:, 2:end))/2,<span class="keyword">...</span>
-0024                                             (Yl(:, 1:end-1)+Yl(:, 2:end))/2);
-0025     Xnv = interp2(Xl, Yl, Xn, (Xl(:, 1:end-1)+Xl(:, 2:end))/2,<span class="keyword">...</span>
-0026                                             (Yl(:, 1:end-1)+Yl(:, 2:end))/2);
-0027     Yeu = interp2(Xl, Yl, Ye, (Xl(1:end-1, :)+Xl(2:<span class="keyword">end</span>, :))/2,<span class="keyword">...</span>
-0028                                             (Yl(1:end-1, :)+Yl(2:<span class="keyword">end</span>, :))/2);
-0029     Ynu = interp2(Xl, Yl, Yn, (Xl(1:end-1, :)+Xl(2:<span class="keyword">end</span>, :))/2,<span class="keyword">...</span>
-0030                                             (Yl(1:end-1, :)+Yl(2:<span class="keyword">end</span>, :))/2);
-0031     
-0032     <span class="comment">% Convert metrics to diagonal matrices so they can be multiplied by the</span>
-0033     <span class="comment">% logical operators</span>
-0034     Ju = spdiags(1./reshape(Ju', [], 1), 0, numel(Ju), numel(Ju));
-0035     Jv = spdiags(1./reshape(Jv', [], 1), 0, numel(Jv), numel(Jv));
-0036     Xev = spdiags(reshape(Xev', [], 1), 0, numel(Xev), numel(Xev));
-0037     Xnv = spdiags(reshape(Xnv', [], 1), 0, numel(Xnv), numel(Xnv));
-0038     Yeu = spdiags(reshape(Yeu', [], 1), 0, numel(Yeu), numel(Yeu));
-0039     Ynu = spdiags(reshape(Ynu', [], 1), 0, numel(Ynu), numel(Ynu));
-0040     
-0041     <span class="comment">% Construct 2D uniform mimetic gradient operator (d/de, d/dn)</span>
-0042     G = <a href="grad2D.html" class="code" title="function G = grad2D(k, m, dx, n, dy)">grad2D</a>(k, m-1, 1, n-1, 1);
-0043     Ge = G(1:m*(n-1), :);
-0044     Gn = G(m*(n-1)+1:<span class="keyword">end</span>, :);
-0045     
-0046     <span class="comment">% Apply transformation</span>
-0047     Gx = Ju*(Ynu*Ge-Yeu*<a href="GI2.html" class="code" title="function I = GI2(M, m, n, type)">GI2</a>(Gn, m-1, n-1, <span class="string">'Gn'</span>));
-0048     Gy = Jv*(-Xnv*<a href="GI2.html" class="code" title="function I = GI2(M, m, n, type)">GI2</a>(Ge, m-1, n-1, <span class="string">'Ge'</span>)+Xev*Gn);
-0049     
-0050     <span class="comment">% Final 2D curvilinear mimetic gradient operator (d/dx, d/dy)</span>
-0051     G = [Gx; Gy];
-0052 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0002 <span class="comment">% Returns a two-dimensional curvilinear mimetic gradient operator</span>
+0003 <span class="comment">%</span>
+0004 <span class="comment">% Parameters:</span>
+0005 <span class="comment">%                k : Order of accuracy</span>
+0006 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
+0007 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
+0008 <span class="comment">%</span>
+0009 <span class="comment">% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,</span>
+0010 <span class="comment">% the least that div takes.</span>
+0011 <span class="comment">%</span>
+0012 <span class="comment">% For an n by m nodal grid, G takes a scalar field given at the (m+1)(n+1)</span>
+0013 <span class="comment">% centers and returns [Gx; Gy], with Gx its x-derivative at the m(n-1)</span>
+0014 <span class="comment">% u-faces and Gy its y-derivative at the (m-1)n v-faces. grid2DCurv gives</span>
+0015 <span class="comment">% the coordinates of all those points; the field should be sampled there.</span>
+0016 <span class="comment">%</span>
+0017 <span class="comment">% Each component comes from the chain rule,</span>
+0018 <span class="comment">%</span>
+0019 <span class="comment">%      df/dx = ( y_eta*df/dxi - y_xi*df/deta)/J</span>
+0020 <span class="comment">%      df/dy = (-x_eta*df/dxi + x_xi*df/deta)/J,    J = x_xi*y_eta - x_eta*y_xi</span>
+0021 <span class="comment">%</span>
+0022 <span class="comment">% and all of it is of order k: the derivative along the axis a face is</span>
+0023 <span class="comment">% staggered on is the mimetic gradient, the derivative along the other one</span>
+0024 <span class="comment">% is of order k as well, and the metrics are those same two operators</span>
+0025 <span class="comment">% applied to the coordinates of the centers (see curvChainRule). On a</span>
+0026 <span class="comment">% Cartesian grid G reduces to grad2D, and on a tensor-product one to</span>
+0027 <span class="comment">% grad2DNonUniform.</span>
+0028 <span class="comment">%</span>
+0029 <span class="comment">% Like grad2D, G never reads the four corner values of the field.</span>
+0030 
+0031     assert(ismatrix(X) &amp;&amp; isequal(size(X), size(Y)), <span class="keyword">...</span>
+0032                                    <span class="string">'X and Y must be matrices of the same size'</span>);
+0033 
+0034     <span class="comment">% Number of nodes along eta and along xi</span>
+0035     [n, m] = size(X);
+0036 
+0037     <span class="comment">% Where the scalar field lives. The grid is first moved to its</span>
+0038     <span class="comment">% centroid: the metrics are differences of these coordinates, and this</span>
+0039     <span class="comment">% keeps their roundoff relative to the size of the grid rather than to</span>
+0040     <span class="comment">% how far from the origin it happens to be.</span>
+0041     [Xc, Yc] = <a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>(k, X-mean(X(:)), Y-mean(Y(:)));
+0042     xc = reshape(Xc', [], 1);
+0043     yc = reshape(Yc', [], 1);
+0044 
+0045     <span class="comment">% One-dimensional operators along xi and along eta</span>
+0046     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
+0047     b = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
+0048 
+0049     <span class="comment">% d/dxi and d/deta at the u-faces</span>
+0050     Ue = kron(b.S, a.G);
+0051     Un = kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib);
+0052     <span class="comment">% d/dxi and d/deta at the v-faces</span>
+0053     Ve = kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb);
+0054     Vn = kron(b.G, a.S);
+0055 
+0056     <span class="comment">% Apply transformation</span>
+0057     Gx = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ue, Un}, {xc, yc}, 1);
+0058     Gy = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ve, Vn}, {xc, yc}, 2);
+0059 
+0060     <span class="comment">% Final 2D curvilinear mimetic gradient operator (d/dx, d/dy)</span>
+0061     G = [Gx; Gy];
+0062 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

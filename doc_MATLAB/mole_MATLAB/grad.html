@@ -6,7 +6,7 @@
   <meta name="keywords" content="grad">
   <meta name="description" content="Returns a m+1 by m+2 one-dimensional mimetic gradient operator">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -23,7 +23,7 @@
 <div class="box"><strong>Returns a m+1 by m+2 one-dimensional mimetic gradient operator</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function G = grad(k, m, dx, varargin) </strong></div>
+<div class="box"><strong>function G = grad(k, m, dx, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> Returns a m+1 by m+2 one-dimensional mimetic gradient operator
@@ -31,120 +31,157 @@
  Parameters:
                 k : Order of accuracy
                 m : Number of cells
-               dx : Step size</pre></div>
+               dx : Step size
+               bc : (optional) boundary-condition flag. Pass 'periodic'
+                    (or a nonzero/true value) to build the PERIODIC operator,
+                    in which every face row uses the interior (staggered)
+                    stencil wrapped around the domain, replacing the one-sided
+                    boundary closures. Omit (or pass 'none'/0) for the standard
+                    mimetic operator.
+
+                    In the periodic operator the first and last face rows come
+                    out identical -- x = west and x = east are the same point --
+                    and columns 1 and m+2 are left empty, since a periodic
+                    problem carries no independent boundary unknowns.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>	Returns a m+1 by m+1 one-dimensional operator that approximates the</li></ul>
+</ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="grad2D.html" class="code" title="function G = grad2D(k, m, dx, n, dy)">grad2D</a>	Returns a two-dimensional mimetic gradient operator</li><li><a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz)">grad3D</a>	Returns a three-dimensional mimetic gradient operator</li><li><a href="gradNonUniform.html" class="code" title="function G = gradNonUniform(k, ticks)">gradNonUniform</a>	Returns a m+1 by m+2 one-dimensional non-uniform mimetic gradient</li><li><a href="lap.html" class="code" title="function L = lap(k, m, dx)">lap</a>	Returns a m+2 by m+2 one-dimensional mimetic laplacian operator</li><li><a href="mimeticB.html" class="code" title="function B = mimeticB(k, m)">mimeticB</a>	Returns a m+2 by m+1 one-dimensional mimetic boundary operator</li><li><a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>	Returns a m+1 by m+1 one-dimensional operator that approximates the</li><li><a href="robinBC.html" class="code" title="function BC = robinBC(k, m, dx, a, b)">robinBC</a>	Returns a m+2 by m+2 one-dimensional mimetic boundary operator that</li><li><a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx)">weightsP</a>	Returns the m+1 weights of P</li></ul>
+<li><a href="curl2DMatrix.html" class="code" title="function C = curl2DMatrix(k, m, dx, n, dy)">curl2DMatrix</a>	curl2DMatrix  2D Mimetic Curl Operator</li><li><a href="curl3DMatrix.html" class="code" title="function C = curl3DMatrix(k, m, dx, n, dy, o, dz)">curl3DMatrix</a>	curl3DMatrix  3D Mimetic Curl Operator</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grad2D.html" class="code" title="function G = grad2D(k, m, dx, n, dy, bc)">grad2D</a>	Returns a two-dimensional mimetic gradient operator</li><li><a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz, bc)">grad3D</a>	Returns a three-dimensional mimetic gradient operator</li><li><a href="gradNonUniform.html" class="code" title="function G = gradNonUniform(k, ticks)">gradNonUniform</a>	Returns a m+1 by m+2 one-dimensional non-uniform mimetic gradient</li><li><a href="lap.html" class="code" title="function L = lap(k, m, dx, bc)">lap</a>	Returns a m+2 by m+2 one-dimensional mimetic laplacian operator</li><li><a href="mimeticB.html" class="code" title="function B = mimeticB(k, m)">mimeticB</a>	Returns a m+2 by m+1 one-dimensional mimetic boundary operator</li><li><a href="mixedBC.html" class="code" title="function BC = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right)">mixedBC</a>	Constructs a 1D mimetic mixed boundary conditions operator</li><li><a href="robinBC.html" class="code" title="function BC = robinBC(k, m, dx, a, b)">robinBC</a>	Returns a m+2 by m+2 one-dimensional mimetic boundary operator that</li><li><a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx)">weightsP</a>	Returns the m+1 weights of P</li></ul>
 <!-- crossreference -->
 
-
+<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="#_sub1" class="code">function [S, offS] = mole_periodic_grad_stencil(k)</a></li><li><a href="#_sub2" class="code">function c = mole_wrapcell(p, m)</a></li></ul>
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function G = grad(k, m, dx, varargin)</a>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function G = grad(k, m, dx, bc)</a>
 0002 <span class="comment">% Returns a m+1 by m+2 one-dimensional mimetic gradient operator</span>
 0003 <span class="comment">%</span>
 0004 <span class="comment">% Parameters:</span>
 0005 <span class="comment">%                k : Order of accuracy</span>
 0006 <span class="comment">%                m : Number of cells</span>
 0007 <span class="comment">%               dx : Step size</span>
-0008     
-0009     <span class="comment">% Assertions:</span>
-0010     assert(k &gt;= 2, <span class="string">'k &gt;= 2'</span>);
-0011     assert(mod(k, 2) == 0, <span class="string">'k % 2 = 0'</span>);
-0012     assert(m &gt;= 2*k, [<span class="string">'m &gt;= '</span> num2str(2*k) <span class="string">' for k = '</span> num2str(k)]);
-0013     assert(nargin &lt; 5, <span class="string">'Too many input arguments.'</span>)
-0014     
-0015     <span class="comment">% Dimensions of G:</span>
-0016     <span class="keyword">if</span> nargin &lt; 4
-0017         <a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a> = false;
-0018         n_rows = m+1;
-0019         n_cols = m+2;
-0020     <span class="keyword">else</span>
-0021         <a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a> = true;
-0022         n_rows = m+1;
-0023         n_cols = n_rows;
-0024     <span class="keyword">end</span>
-0025     
-0026     G = sparse(n_rows, n_cols);
-0027     
-0028     <span class="comment">% Fill the middle of G -----------------------------------------------------</span>
-0029     <span class="keyword">if</span>  ~<a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>
-0030         neighbors = zeros(1, k); <span class="comment">% Bandwidth = k</span>
-0031         neighbors(1) = 1/2-k/2;
-0032         len = k;
-0033         j = 2;
+0008 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic'</span>
+0009 <span class="comment">%                    (or a nonzero/true value) to build the PERIODIC operator,</span>
+0010 <span class="comment">%                    in which every face row uses the interior (staggered)</span>
+0011 <span class="comment">%                    stencil wrapped around the domain, replacing the one-sided</span>
+0012 <span class="comment">%                    boundary closures. Omit (or pass 'none'/0) for the standard</span>
+0013 <span class="comment">%                    mimetic operator.</span>
+0014 <span class="comment">%</span>
+0015 <span class="comment">%                    In the periodic operator the first and last face rows come</span>
+0016 <span class="comment">%                    out identical -- x = west and x = east are the same point --</span>
+0017 <span class="comment">%                    and columns 1 and m+2 are left empty, since a periodic</span>
+0018 <span class="comment">%                    problem carries no independent boundary unknowns.</span>
+0019 
+0020     <span class="keyword">if</span> nargin &lt; 4
+0021         bc = <span class="string">'none'</span>;
+0022     <span class="keyword">end</span>
+0023 
+0024     <span class="comment">% Assertions:</span>
+0025     assert(k &gt;= 2, <span class="string">'k &gt;= 2'</span>);
+0026     assert(k &lt;= 8, <span class="string">'k &lt;= 8'</span>);
+0027     assert(mod(k, 2) == 0, <span class="string">'k % 2 = 0'</span>);
+0028     assert(m &gt;= 2*k, [<span class="string">'m &gt;= '</span> num2str(2*k) <span class="string">' for k = '</span> num2str(k)]);
+0029 
+0030     <span class="keyword">if</span> ischar(bc) || isa(bc, <span class="string">'string'</span>)
+0031         assert(any(strcmpi(bc, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0032                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0033         is_periodic = strcmpi(bc, <span class="string">'periodic'</span>);
 0034     <span class="keyword">else</span>
-0035         neighbors = zeros(1, k+1); <span class="comment">% Bandwidth = k+1</span>
-0036         neighbors(1) = -k/2;
-0037         len = k+1;
-0038         j = 1;
-0039     <span class="keyword">end</span>
-0040     
-0041     <span class="keyword">for</span> i = 2 : len
-0042         neighbors(i) = neighbors(i-1)+1;
-0043     <span class="keyword">end</span>
-0044     
-0045     <span class="comment">% Create a k by k Vandermonde matrix based on the neighbors:</span>
-0046     A = vander(neighbors)';
-0047     
-0048     <span class="comment">% First-order derivative</span>
-0049     b = zeros(len, 1);
-0050     b(len-1) = 1;
-0051     
-0052     <span class="comment">% Solve the linear system to get the coefficients</span>
-0053     coeffs = A\b;
-0054     
-0055     <span class="keyword">for</span> i = k/2+1 : n_rows-k/2
-0056         G(i, j:j+len-1) = coeffs;
-0057         j = j+1;
-0058     <span class="keyword">end</span>
-0059     <span class="comment">% --------------------------------------------------------------------------</span>
-0060     
-0061     <span class="comment">% Create A -----------------------------------------------------------------</span>
-0062     p = k/2;
-0063     q = k+1;
-0064     A = sparse(p, q);
-0065     <span class="keyword">for</span> i = 1 : p <span class="comment">% For each row of A</span>
-0066         neighbors = zeros(1, q); <span class="comment">% k+1 points are used for the boundaries</span>
-0067         neighbors(1) = 1-i; <span class="comment">% Shifting the stencil to the right</span>
-0068         <span class="keyword">if</span> ~<a href="nodal.html" class="code" title="function N = nodal(k, m, dx)">nodal</a>
-0069             neighbors(2) = neighbors(1)+1/2;
-0070         <span class="keyword">else</span>
-0071             neighbors(2) = neighbors(1)+1;
-0072         <span class="keyword">end</span>
-0073         <span class="keyword">for</span> j = 3 : q
-0074             neighbors(j) = neighbors(j-1)+1;
-0075         <span class="keyword">end</span>
-0076         
-0077         V = vander(neighbors)';
-0078         b = zeros(q, 1);
-0079         b(q-1) = 1;
-0080         coeffs = V\b;
-0081         A(i, 1:q) = coeffs;
-0082     <span class="keyword">end</span>
-0083     <span class="comment">% --------------------------------------------------------------------------</span>
-0084     
-0085     <span class="comment">% Insert A into G (upper-left corner of G)</span>
-0086     G(1:p, 1:q) = A;
-0087     
-0088     <span class="comment">% Permutation matrices</span>
-0089     Pp = fliplr(speye(p));
-0090     Pq = fliplr(speye(q));
-0091     <span class="comment">% Construct A' (lower-right corner of G)</span>
-0092     A = -Pp*A*Pq;
-0093     
-0094     <span class="comment">% Insert A' into G</span>
-0095     G(n_rows-p+1:n_rows, n_cols-q+1:n_cols) = A;
-0096     
-0097     <span class="comment">% Scale G</span>
-0098     G = 1/dx*G;
-0099 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0035         is_periodic = ~isempty(bc) &amp;&amp; all(logical(bc));
+0036     <span class="keyword">end</span>
+0037 
+0038     G = sparse(m+1, m+2);
+0039 
+0040     <span class="keyword">if</span> is_periodic
+0041         <span class="comment">% --- Periodic operator -------------------------------------------</span>
+0042         <span class="comment">% S : interior (staggered) mimetic stencil, offS its cell offsets</span>
+0043         <span class="comment">% relative to the face index. Face i lies between cells i-1 and i, so</span>
+0044         <span class="comment">% offset 0 is cell i. Every face row uses S, wrapped across the seam.</span>
+0045         [S, offS] = <a href="#_sub1" class="code" title="subfunction [S, offS] = mole_periodic_grad_stencil(k)">mole_periodic_grad_stencil</a>(k);
+0046 
+0047         <span class="keyword">for</span> i = 1:m+1
+0048             <span class="keyword">for</span> t = 1:numel(S)
+0049                 <span class="comment">% Column j holds cell j-1, hence the +1 on the cell index.</span>
+0050                 c = <a href="#_sub2" class="code" title="subfunction c = mole_wrapcell(p, m)">mole_wrapcell</a>(i + offS(t), m) + 1;
+0051                 G(i, c) = G(i, c) + S(t);
+0052             <span class="keyword">end</span>
+0053         <span class="keyword">end</span>
+0054 
+0055     <span class="keyword">else</span>
+0056         <span class="comment">% --- Standard mimetic operator (one-sided boundary closures) -----</span>
+0057         <span class="keyword">switch</span> k
+0058             <span class="keyword">case</span> 2
+0059                 A = [-8/3 3 -1/3];
+0060                 G(1, 1:3) = A;
+0061                 G(<span class="keyword">end</span>, end-2:end) = -fliplr(A);
+0062                 <span class="keyword">for</span> i = 2:m
+0063                    G(i, i:i+1) = [-1 1];
+0064                 <span class="keyword">end</span>
+0065 
+0066             <span class="keyword">case</span> 4
+0067                 A = [-352/105  35/8  -35/24 21/40 -5/56; <span class="keyword">...</span>
+0068                        16/105 -31/24  29/24 -3/40  1/168];
+0069                 G(1:2, 1:5) = A;
+0070                 G(m:m+1, m-2:end) = -rot90(A,2);
+0071                 <span class="keyword">for</span> i = 3:m-1
+0072                    G(i, i-1:i+2) = [1/24 -9/8 9/8 -1/24];
+0073                 <span class="keyword">end</span>
+0074 
+0075             <span class="keyword">case</span> 6
+0076                 A = [-13016/3465  693/128  -385/128 693/320 -495/448  385/1152 -63/1408; <span class="keyword">...</span>
+0077                         496/3465 -811/640   449/384 -29/960  -11/448   13/1152 -37/21120; <span class="keyword">...</span>
+0078                          -8/385   179/1920 -153/128 381/320 -101/1344   1/128   -3/7040];
+0079                 G(1:3, 1:7) = A;
+0080                 G(m-1:m+1, m-4:end) = -rot90(A,2);
+0081                 <span class="keyword">for</span> i = 4:m-2
+0082                     G(i, i-2:i+3) = [-3/640 25/384 -75/64 75/64 -25/384 3/640];
+0083                 <span class="keyword">end</span>
+0084 
+0085             <span class="keyword">case</span> 8
+0086                 A = [-182144/45045     6435/1024    -5005/1024  27027/5120  -32175/7168  25025/9216  -12285/11264  3465/13312   -143/5120; <span class="keyword">...</span>
+0087                        86048/675675 -131093/107520  49087/46080 10973/76800  -4597/21504  4019/27648 -10331/168960 2983/199680 -2621/1612800; <span class="keyword">...</span>
+0088                        -3776/225225    8707/107520 -17947/15360 29319/25600   -533/21504  -263/9216     903/56320  -283/66560    257/537600; <span class="keyword">...</span>
+0089                           32/9009      -543/35840     265/3072  -1233/1024    8625/7168   -775/9216     639/56320  -15/13312       1/21504];
+0090                 G(1:4, 1:9) = A;
+0091                 G(m-2:m+1, m-6:end) = -rot90(A,2);
+0092                 <span class="keyword">for</span> i = 5:m-3
+0093                     G(i, i-3:i+4) = [5/7168 -49/5120 245/3072 -1225/1024 1225/1024 -245/3072 49/5120 -5/7168];
+0094                 <span class="keyword">end</span>
+0095         <span class="keyword">end</span>
+0096     <span class="keyword">end</span>
+0097 
+0098     G = (1/dx).*G;
+0099 <span class="keyword">end</span>
+0100 
+0101 <a name="_sub1" href="#_subfunctions" class="code">function [S, offS] = mole_periodic_grad_stencil(k)</a>
+0102 <span class="comment">% Interior staggered mimetic stencil S, with cell offsets offS relative to the</span>
+0103 <span class="comment">% face (row) index. These are the same coefficients the standard operator uses</span>
+0104 <span class="comment">% on its interior rows, just expressed as offsets so they can be wrapped.</span>
+0105     <span class="keyword">switch</span> k
+0106         <span class="keyword">case</span> 2
+0107             S = [-1 1];                                       offS = [-1 0];
+0108         <span class="keyword">case</span> 4
+0109             S = [1/24 -9/8 9/8 -1/24];                        offS = [-2 -1 0 1];
+0110         <span class="keyword">case</span> 6
+0111             S = [-3/640 25/384 -75/64 75/64 -25/384 3/640];   offS = [-3 -2 -1 0 1 2];
+0112         <span class="keyword">case</span> 8
+0113             S = [5/7168 -49/5120 245/3072 -1225/1024 1225/1024 -245/3072 49/5120 -5/7168];
+0114             offS = [-4 -3 -2 -1 0 1 2 3];
+0115     <span class="keyword">end</span>
+0116 <span class="keyword">end</span>
+0117 
+0118 <a name="_sub2" href="#_subfunctions" class="code">function c = mole_wrapcell(p, m)</a>
+0119 <span class="comment">% Wrap a cell index into 1..m with period m.</span>
+0120     <span class="keyword">while</span> p &lt; 1, p = p + m; <span class="keyword">end</span>
+0121     <span class="keyword">while</span> p &gt; m, p = p - m; <span class="keyword">end</span>
+0122     c = p;
+0123 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

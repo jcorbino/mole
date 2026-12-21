@@ -1,0 +1,84 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of curvMetric</title>
+  <meta name="keywords" content="curvMetric">
+  <meta name="description" content="Returns F*x, a derivative of the coordinates x of a curvilinear grid">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>curvMetric
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns F*x, a derivative of the coordinates x of a curvilinear grid</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function v = curvMetric(F, x) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns F*x, a derivative of the coordinates x of a curvilinear grid
+ taken with the operator F, free of roundoff where it vanishes. Internal
+ to the curvilinear mimetic operators
+
+ Parameters:
+                F : Sparse operator that differentiates along a logical
+                    axis
+                x : Column vector, a physical coordinate of the points F
+                    acts on
+
+ A value below the roundoff of its own computation is noise standing for
+ a zero, and is returned as one. This is what keeps a Cartesian or
+ otherwise axis-aligned grid free of cross terms, hence as sparse as the
+ Cartesian operators, and what lets a collapsed edge show as a vanishing
+ Jacobian. The noise was measured at up to 30*eps on the scale used below
+ (k = 8), so the threshold leaves a wide margin.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="lap2DCurv.html" class="code" title="function L = lap2DCurv(k, X, Y)">lap2DCurv</a>	Returns a two-dimensional curvilinear mimetic Laplacian operator</li><li><a href="lap3DCurv.html" class="code" title="function L = lap3DCurv(k, X, Y, Z)">lap3DCurv</a>	Returns a three-dimensional curvilinear mimetic Laplacian operator</li><li><a href="neumann2DCurv.html" class="code" title="function N = neumann2DCurv(k, X, Y, b)">neumann2DCurv</a>	Returns a two-dimensional curvilinear mimetic Neumann boundary operator</li><li><a href="neumann3DCurv.html" class="code" title="function N = neumann3DCurv(k, X, Y, Z, b)">neumann3DCurv</a>	Returns a three-dimensional curvilinear mimetic Neumann boundary operator</li></ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function v = curvMetric(F, x)</a>
+0002 <span class="comment">% Returns F*x, a derivative of the coordinates x of a curvilinear grid</span>
+0003 <span class="comment">% taken with the operator F, free of roundoff where it vanishes. Internal</span>
+0004 <span class="comment">% to the curvilinear mimetic operators</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                F : Sparse operator that differentiates along a logical</span>
+0008 <span class="comment">%                    axis</span>
+0009 <span class="comment">%                x : Column vector, a physical coordinate of the points F</span>
+0010 <span class="comment">%                    acts on</span>
+0011 <span class="comment">%</span>
+0012 <span class="comment">% A value below the roundoff of its own computation is noise standing for</span>
+0013 <span class="comment">% a zero, and is returned as one. This is what keeps a Cartesian or</span>
+0014 <span class="comment">% otherwise axis-aligned grid free of cross terms, hence as sparse as the</span>
+0015 <span class="comment">% Cartesian operators, and what lets a collapsed edge show as a vanishing</span>
+0016 <span class="comment">% Jacobian. The noise was measured at up to 30*eps on the scale used below</span>
+0017 <span class="comment">% (k = 8), so the threshold leaves a wide margin.</span>
+0018 
+0019     tol = 1024*eps;
+0020 
+0021     v = F*x;
+0022     v(abs(v) &lt;= tol*max(abs(x))*full(sum(abs(F), 2))) = 0;
+0023 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

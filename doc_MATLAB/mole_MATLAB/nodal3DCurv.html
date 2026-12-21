@@ -1,0 +1,119 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of nodal3DCurv</title>
+  <meta name="keywords" content="nodal3DCurv">
+  <meta name="description" content="Parameters:">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>nodal3DCurv
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Parameters:</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function [Nx, Ny, Nz] = nodal3DCurv(k, X, Y, Z, nu) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Parameters:
+                k : Order of accuracy
+                X : x-coordinates (physical) of meshgrid
+                Y : y-coordinates (physical) of meshgrid
+                Z : z-coordinates (physical) of meshgrid
+               nu : (Optional) Order of the derivative (default = 1)
+
+ Note: the curvilinear chain-rule transformation is exact only for nu = 1.
+ For nu &gt; 1, the operator applies nu-th order computational-space
+ differences and then multiplies by the first-order metric coefficients;
+ this does NOT yield the nu-th physical partial derivatives in general.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="jacobian3D.html" class="code" title="function [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z)">jacobian3D</a>	Returns:</li><li><a href="nodal3D.html" class="code" title="function N = nodal3D(k, m, dx, n, dy, o, dz, nu)">nodal3D</a>	Returns a three-dimensional operator that approximates the nu-th order</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function [Nx, Ny, Nz] = nodal3DCurv(k, X, Y, Z, nu)</a>
+0002 <span class="comment">% Parameters:</span>
+0003 <span class="comment">%                k : Order of accuracy</span>
+0004 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
+0005 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
+0006 <span class="comment">%                Z : z-coordinates (physical) of meshgrid</span>
+0007 <span class="comment">%               nu : (Optional) Order of the derivative (default = 1)</span>
+0008 <span class="comment">%</span>
+0009 <span class="comment">% Note: the curvilinear chain-rule transformation is exact only for nu = 1.</span>
+0010 <span class="comment">% For nu &gt; 1, the operator applies nu-th order computational-space</span>
+0011 <span class="comment">% differences and then multiplies by the first-order metric coefficients;</span>
+0012 <span class="comment">% this does NOT yield the nu-th physical partial derivatives in general.</span>
+0013 
+0014     <span class="keyword">if</span> nargin &lt; 5
+0015         nu = 1;
+0016     <span class="keyword">end</span>
+0017 
+0018     <span class="comment">% Dimensions of nodal grid</span>
+0019     [n, m, o] = size(X);
+0020 
+0021     <span class="comment">% Validate grid dimensions (k, nu compatibility is checked inside nodal)</span>
+0022     assert(k + 2*ceil(nu/2) - 1 &lt;= m, <span class="keyword">...</span>
+0023         <span class="string">'Not enough cells along x for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0024         k, nu, m-1);
+0025     assert(k + 2*ceil(nu/2) - 1 &lt;= n, <span class="keyword">...</span>
+0026         <span class="string">'Not enough cells along y for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0027         k, nu, n-1);
+0028     assert(k + 2*ceil(nu/2) - 1 &lt;= o, <span class="keyword">...</span>
+0029         <span class="string">'Not enough cells along z for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0030         k, nu, o-1);
+0031 
+0032     <span class="comment">% Get the determinant of the jacobian and the metrics</span>
+0033     [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = <a href="jacobian3D.html" class="code" title="function [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z)">jacobian3D</a>(k, X, Y, Z);
+0034     
+0035     len = n*m*o;
+0036     
+0037     <span class="comment">% Convert metrics to diagonal matrices</span>
+0038     J = spdiags(1./J, 0, len, len);
+0039     A = spdiags(Yn.*Zc-Zn.*Yc, 0, len, len);
+0040     B = spdiags(Zn.*Xc-Xn.*Zc, 0, len, len);
+0041     C = spdiags(Xn.*Yc-Yn.*Xc, 0, len, len);
+0042     D = spdiags(Ze.*Yc-Ye.*Zc, 0, len, len);
+0043     E = spdiags(Xe.*Zc-Ze.*Xc, 0, len, len);
+0044     F = spdiags(Ye.*Xc-Xe.*Yc, 0, len, len);
+0045     G = spdiags(Ye.*Zn-Ze.*Yn, 0, len, len);
+0046     H = spdiags(Ze.*Xn-Xe.*Zn, 0, len, len);
+0047     I = spdiags(Xe.*Yn-Ye.*Xn, 0, len, len);
+0048     
+0049     <span class="comment">% Construct 3D uniform nodal operator</span>
+0050     N = <a href="nodal3D.html" class="code" title="function N = nodal3D(k, m, dx, n, dy, o, dz, nu)">nodal3D</a>(k, m, 1, n, 1, o, 1, nu); <span class="comment">% N is tall and skinny</span>
+0051     Ne = N(1:len, :);
+0052     Nn = N(len+1:2*len, :);
+0053     Nc = N(2*len+1:<span class="keyword">end</span>, :);
+0054     
+0055     <span class="comment">% Apply transformation</span>
+0056     Nx = J*(A*Ne+D*Nn+G*Nc);
+0057     Ny = J*(B*Ne+E*Nn+H*Nc);
+0058     Nz = J*(C*Ne+F*Nn+I*Nc);
+0059     
+0060     <span class="comment">%  [J*A J*D J*G;</span>
+0061     <span class="comment">%   J*B J*E J*H;</span>
+0062     <span class="comment">%   J*C J*F J*I]*[Ne; Nn; Nc]</span>
+0063 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

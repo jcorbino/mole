@@ -1,0 +1,77 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of interpolCentersToFacesD3D</title>
+  <meta name="keywords" content="interpolCentersToFacesD3D">
+  <meta name="description" content="3D interpolation from centers to faces">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>interpolCentersToFacesD3D
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>3D interpolation from centers to faces</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function I = interpolCentersToFacesD3D(k, m, n, o) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> 3D interpolation from centers to faces
+ logical centers are [1 1.5 ... m-0.5 m]x[1 1.5 ... n-0.5 n]x[1 1.5 ... o-0.5 o]
+ m, n, o, are the number of cells in the logical x-, y-, z- axes</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>	1D interpolation from centers to faces.</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpolCentersToFacesD3D(k, m, n, o)</a>
+0002 <span class="comment">% 3D interpolation from centers to faces</span>
+0003 <span class="comment">% logical centers are [1 1.5 ... m-0.5 m]x[1 1.5 ... n-0.5 n]x[1 1.5 ... o-0.5 o]</span>
+0004 <span class="comment">% m, n, o, are the number of cells in the logical x-, y-, z- axes</span>
+0005 
+0006     cells = (o+2)*(n+2)*(m+2);
+0007 
+0008     Ix = <a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>(k, m);
+0009     Iy = <a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>(k, n);
+0010     Iz = <a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>(k, o);
+0011 
+0012     Im = sparse(m + 2, m);
+0013     In = sparse(n + 2, n);
+0014     Io = sparse(o + 2, o);
+0015 
+0016     Im(2:(m+2)-1, :) = speye(m, m);
+0017     In(2:(n+2)-1, :) = speye(n, n);
+0018     Io(2:(o+2)-1, :) = speye(o, o);
+0019 
+0020     Sx = kron(kron(Io', In'), Ix);
+0021     Sy = kron(kron(Io', Iy), Im');
+0022     Sz = kron(kron(Iz, In'), Im');
+0023 
+0024     I = sparse(o*n*(m+1)+o*(n+1)*m+(o+1)*n*m, 3*cells);
+0025     
+0026     I(1:o*n*(m+1), 1:cells) = Sx; 
+0027     I(o*n*(m+1)+1:o*n*(m+1)+o*(n+1)*m, cells+1:2*cells) = Sy;
+0028     I(o*n*(m+1)+o*(n+1)*m+1:<span class="keyword">end</span>, 2*cells+1:end) = Sz;
+0029 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

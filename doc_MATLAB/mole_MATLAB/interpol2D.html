@@ -6,7 +6,7 @@
   <meta name="keywords" content="interpol2D">
   <meta name="description" content="Returns a two-dimensional interpolator of 2nd-order">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -23,49 +23,114 @@
 <div class="box"><strong>Returns a two-dimensional interpolator of 2nd-order</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function I = interpol2D(m, n, c1, c2) </strong></div>
+<div class="box"><strong>function I = interpol2D(m, n, c1, c2, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> Returns a two-dimensional interpolator of 2nd-order
                 m : Number of cells along x-axis
                 n : Number of cells along y-axis
                c1 : Left interpolation coeff.
-               c2 : Bottom interpolation coeff.</pre></div>
+               c2 : Bottom interpolation coeff.
+               bc : (optional) boundary-condition flag. Pass 'periodic' (or a
+                    nonzero/true value) to build the PERIODIC interpolator, in
+                    which the boundary faces take the wrapped average of the
+                    last and the first cell instead of copying the boundary
+                    entries of the scalar field, which a periodic problem does
+                    not carry. Omit (or pass 'none'/0) for the standard one.
+
+                    The flag may also be given per axis, as a two-entry cell
+                    array or vector ordered {x, y}, e.g. {'periodic', 'none'}
+                    for a channel that is periodic along x only.
+
+                    Use this together with div2D(..., 'periodic'): the default
+                    interpolator reads the boundary unknowns instead of
+                    wrapping, which leaves the eigenvalues of D*I off the
+                    imaginary axis and slowly feeds energy into the solution.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="interpol.html" class="code" title="function I = interpol(m, c)">interpol</a>	Returns a m+1 by m+2 one-dimensional interpolator of 2nd-order</li></ul>
+<li><a href="interpol.html" class="code" title="function I = interpol(m, c, bc)">interpol</a>	Returns a m+1 by m+2 one-dimensional interpolator of 2nd-order</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
 <!-- crossreference -->
 
-
+<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="#_sub1" class="code">function [periodic_x, periodic_y] = mole_periodic_flags2D(bc)</a></li><li><a href="#_sub2" class="code">function tf = mole_isperiodic2D(flag)</a></li></ul>
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpol2D(m, n, c1, c2)</a>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpol2D(m, n, c1, c2, bc)</a>
 0002 <span class="comment">% Returns a two-dimensional interpolator of 2nd-order</span>
 0003 <span class="comment">%                m : Number of cells along x-axis</span>
 0004 <span class="comment">%                n : Number of cells along y-axis</span>
 0005 <span class="comment">%               c1 : Left interpolation coeff.</span>
 0006 <span class="comment">%               c2 : Bottom interpolation coeff.</span>
-0007 
-0008     Ix = <a href="interpol.html" class="code" title="function I = interpol(m, c)">interpol</a>(m, c1);
-0009     Iy = <a href="interpol.html" class="code" title="function I = interpol(m, c)">interpol</a>(n, c2);
-0010     
-0011     Im = sparse(m + 2, m);
-0012     In = sparse(n + 2, n);
-0013     
-0014     Im(2:(m+2)-1, :) = speye(m, m);
-0015     In(2:(n+2)-1, :) = speye(n, n);
-0016     
-0017     Sx = kron(In', Ix);
-0018     Sy = kron(Iy, Im');
-0019     
-0020     I = [Sx; Sy];
-0021 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0007 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic' (or a</span>
+0008 <span class="comment">%                    nonzero/true value) to build the PERIODIC interpolator, in</span>
+0009 <span class="comment">%                    which the boundary faces take the wrapped average of the</span>
+0010 <span class="comment">%                    last and the first cell instead of copying the boundary</span>
+0011 <span class="comment">%                    entries of the scalar field, which a periodic problem does</span>
+0012 <span class="comment">%                    not carry. Omit (or pass 'none'/0) for the standard one.</span>
+0013 <span class="comment">%</span>
+0014 <span class="comment">%                    The flag may also be given per axis, as a two-entry cell</span>
+0015 <span class="comment">%                    array or vector ordered {x, y}, e.g. {'periodic', 'none'}</span>
+0016 <span class="comment">%                    for a channel that is periodic along x only.</span>
+0017 <span class="comment">%</span>
+0018 <span class="comment">%                    Use this together with div2D(..., 'periodic'): the default</span>
+0019 <span class="comment">%                    interpolator reads the boundary unknowns instead of</span>
+0020 <span class="comment">%                    wrapping, which leaves the eigenvalues of D*I off the</span>
+0021 <span class="comment">%                    imaginary axis and slowly feeds energy into the solution.</span>
+0022 
+0023     <span class="keyword">if</span> nargin &lt; 5
+0024         bc = <span class="string">'none'</span>;
+0025     <span class="keyword">end</span>
+0026 
+0027     [periodic_x, periodic_y] = <a href="#_sub1" class="code" title="subfunction [periodic_x, periodic_y] = mole_periodic_flags2D(bc)">mole_periodic_flags2D</a>(bc);
+0028 
+0029     Ix = <a href="interpol.html" class="code" title="function I = interpol(m, c, bc)">interpol</a>(m, c1, periodic_x);
+0030     Iy = <a href="interpol.html" class="code" title="function I = interpol(m, c, bc)">interpol</a>(n, c2, periodic_y);
+0031 
+0032     <span class="comment">% Im' and In' only select the interior cells of the transverse index, which</span>
+0033     <span class="comment">% is what the faces need in every case, so these stay untouched by bc.</span>
+0034     Im = sparse(m + 2, m);
+0035     In = sparse(n + 2, n);
+0036 
+0037     Im(2:(m+2)-1, :) = speye(m, m);
+0038     In(2:(n+2)-1, :) = speye(n, n);
+0039 
+0040     Sx = kron(In', Ix);
+0041     Sy = kron(Iy, Im');
+0042 
+0043     I = [Sx; Sy];
+0044 <span class="keyword">end</span>
+0045 
+0046 <a name="_sub1" href="#_subfunctions" class="code">function [periodic_x, periodic_y] = mole_periodic_flags2D(bc)</a>
+0047 <span class="comment">% Normalizes the bc argument into one logical flag per axis.</span>
+0048     <span class="keyword">if</span> iscell(bc)
+0049         assert(numel(bc) == 2, <span class="string">'a cell-array bc needs one flag per axis'</span>);
+0050         periodic_x = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc{1});
+0051         periodic_y = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc{2});
+0052     <span class="keyword">elseif</span> ~ischar(bc) &amp;&amp; numel(bc) == 2
+0053         periodic_x = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc(1));
+0054         periodic_y = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc(2));
+0055     <span class="keyword">else</span>
+0056         periodic_x = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc);
+0057         periodic_y = periodic_x;
+0058     <span class="keyword">end</span>
+0059 <span class="keyword">end</span>
+0060 
+0061 <a name="_sub2" href="#_subfunctions" class="code">function tf = mole_isperiodic2D(flag)</a>
+0062     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
+0063         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0064                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0065         tf = strcmpi(flag, <span class="string">'periodic'</span>);
+0066     <span class="keyword">else</span>
+0067         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
+0068     <span class="keyword">end</span>
+0069 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

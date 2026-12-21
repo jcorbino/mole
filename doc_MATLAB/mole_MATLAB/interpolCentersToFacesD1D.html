@@ -1,0 +1,99 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of interpolCentersToFacesD1D</title>
+  <meta name="keywords" content="interpolCentersToFacesD1D">
+  <meta name="description" content="1D interpolation from centers to faces.">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>interpolCentersToFacesD1D
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>1D interpolation from centers to faces.</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function I = interpolCentersToFacesD1D(k, m) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> 1D interpolation from centers to faces.
+ logical centers are [1 1.5 2.5 ... m-1.5 m-0.5 m]
+ m is the number of cells in the logic x-axis</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="interpolCentersToFacesD2D.html" class="code" title="function I = interpolCentersToFacesD2D(k, m, n)">interpolCentersToFacesD2D</a>	2D interpolation from centers to faces.</li><li><a href="interpolCentersToFacesD3D.html" class="code" title="function I = interpolCentersToFacesD3D(k, m, n, o)">interpolCentersToFacesD3D</a>	3D interpolation from centers to faces</li><li><a href="interpolCentersToNodes1D.html" class="code" title="function I = interpolCentersToNodes1D(k, m)">interpolCentersToNodes1D</a>	interpolation operator from nodal coordinates to staggered centers</li><li><a href="interpolCentersToNodes2D.html" class="code" title="function I = interpolCentersToNodes2D(k, m, n)">interpolCentersToNodes2D</a>	interpolation operator from staggered to nodes</li><li><a href="interpolCentersToNodes3D.html" class="code" title="function I = interpolCentersToNodes3D(k, m, n, o)">interpolCentersToNodes3D</a>	interpolation operator from staggered to nodes</li></ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpolCentersToFacesD1D(k, m)</a>
+0002 <span class="comment">% 1D interpolation from centers to faces.</span>
+0003 <span class="comment">% logical centers are [1 1.5 2.5 ... m-1.5 m-0.5 m]</span>
+0004 <span class="comment">% m is the number of cells in the logic x-axis</span>
+0005 
+0006     I = sparse(m+1, m+2);
+0007 
+0008     <span class="keyword">switch</span> k
+0009         <span class="keyword">case</span> 2
+0010             I(1, 1) = 2; I(<span class="keyword">end</span>, end) = 2;
+0011             <span class="keyword">for</span> i = 2:m
+0012                I(i, i:i+1) = [1 1];
+0013             <span class="keyword">end</span>
+0014             denom = 2;
+0015 
+0016         <span class="keyword">case</span> 4
+0017             I(1, 1) = 112; I(<span class="keyword">end</span>, end) = 112;
+0018             A = [-16 70 70 -14 2];
+0019             I(2, 1:5) = A;
+0020             I(m, m-2:end) = fliplr(A);
+0021             <span class="keyword">for</span> i = 3:m-1
+0022                I(i, i-1:i+2) = [-7 63 63 -7];
+0023             <span class="keyword">end</span>
+0024             denom = 112;
+0025 
+0026         <span class="keyword">case</span> 6
+0027             I(1, 1) = 8448; I(<span class="keyword">end</span>, end) = 8448;
+0028             A = [-768 4158 6930 -2772  1188 -330  42; <span class="keyword">...</span>
+0029                   256 -924 4620  5544 -1320  308 -36];
+0030             I(2:3, 1:7) = A;
+0031             I(m-1:m, m-4:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
+0032             <span class="keyword">for</span> i = 4:m-2
+0033                 I(i, i-2:i+3) = [99 -825 4950 4950 -825 99];
+0034             <span class="keyword">end</span>
+0035             denom = 8448;
+0036 
+0037         <span class="keyword">case</span> 8
+0038             I(1, 1) = 1; I(<span class="keyword">end</span>, end) = 1;
+0039             A = [-1/15  429/1024 1001/1024 -3003/5120  429/1024 -715/3072  91/1024   -21/1024  11/5120; <span class="keyword">...</span>
+0040                   1/65  -33/512   231/512   2079/2560 -165/512    77/512  -27/512     77/6656  -3/2560; <span class="keyword">...</span>
+0041                  -1/143  27/1024 -105/1024   567/1024  675/1024 -175/1024 567/11264 -135/13312  1/1024];
+0042             I(2:4, 1:9) = A;
+0043             I(m-2:m, m-6:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
+0044             <span class="keyword">for</span> i = 5:m-3
+0045                 I(i, i-3:i+4) = (1/2048).*[-5 49 -245 1225 1225 -245 49 -5];
+0046             <span class="keyword">end</span>
+0047             denom = 1;   
+0048 
+0049     <span class="keyword">end</span>
+0050     I = (1/denom).*I;
+0051 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

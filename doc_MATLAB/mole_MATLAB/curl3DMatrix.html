@@ -1,0 +1,185 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of curl3DMatrix</title>
+  <meta name="keywords" content="curl3DMatrix">
+  <meta name="description" content="curl3DMatrix  3D Mimetic Curl Operator">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>curl3DMatrix
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>curl3DMatrix  3D Mimetic Curl Operator</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function C = curl3DMatrix(k, m, dx, n, dy, o, dz) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> curl3DMatrix  3D Mimetic Curl Operator
+
+   C = curl3DMatrix(k, m, dx, n, dy, o, dz)
+
+   Returns a sparse matrix C such that C*F computes the vector curl of
+   a face-staggered 3D vector field F = [Fx; Fy; Fz].
+
+   Parameters:
+     k  : Order of accuracy (2, 4, 6, or 8)
+     m  : Number of cells along x-axis
+     dx : Step size along x-axis
+     n  : Number of cells along y-axis
+     dy : Step size along y-axis
+     o  : Number of cells along z-axis
+     dz : Step size along z-axis
+
+   Staggering:
+     Input vector F = [Fx; Fy; Fz] where:
+       Fx : x-component at x-faces, size (m+1)*(n+2)*(o+2)
+       Fy : y-component at y-faces, size (m+2)*(n+1)*(o+2)
+       Fz : z-component at z-faces, size (m+2)*(n+2)*(o+1)
+
+     Output: vector curl at grid edges [Cx; Cy; Cz] where:
+       Cx = dFz/dy - dFy/dz  at x-edges, size (m+2)*(n+1)*(o+1)
+       Cy = dFx/dz - dFz/dx  at y-edges, size (m+1)*(n+2)*(o+1)
+       Cz = dFy/dx - dFx/dy  at z-edges, size (m+1)*(n+1)*(o+2)
+
+   Vectorization convention:
+     x varies fastest, then y, then z (column-major with ndgrid ordering).
+     E.g., Fx is stored as Fx(:) from an (m+1) x (n+2) x (o+2) array.
+
+   Key property: C * G_full = 0  (curl of gradient is identically zero)
+     where G_full is the full 3D gradient:
+       G_full = [kron(kron(Io2, In2), Gx);
+                 kron(kron(Io2, Gy), Im2);
+                 kron(kron(Gz, In2), Im2)]
+
+   Construction (block structure):
+     C = [  0     -dz    +dy  ]   where dx = I_o1 ⊗ I_n2 ⊗ Gx
+         [ +dz     0     -dx  ]         dy = I_o1 ⊗ Gy  ⊗ I_m2
+         [ -dy    +dx     0   ]         dz = Gz  ⊗ I_n? ⊗ I_m?
+     with appropriate identity sizes for each block.
+
+   Requires: grad.m</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>	Returns a m+1 by m+2 one-dimensional mimetic gradient operator</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function C = curl3DMatrix(k, m, dx, n, dy, o, dz)</a>
+0002 <span class="comment">% curl3DMatrix  3D Mimetic Curl Operator</span>
+0003 <span class="comment">%</span>
+0004 <span class="comment">%   C = curl3DMatrix(k, m, dx, n, dy, o, dz)</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">%   Returns a sparse matrix C such that C*F computes the vector curl of</span>
+0007 <span class="comment">%   a face-staggered 3D vector field F = [Fx; Fy; Fz].</span>
+0008 <span class="comment">%</span>
+0009 <span class="comment">%   Parameters:</span>
+0010 <span class="comment">%     k  : Order of accuracy (2, 4, 6, or 8)</span>
+0011 <span class="comment">%     m  : Number of cells along x-axis</span>
+0012 <span class="comment">%     dx : Step size along x-axis</span>
+0013 <span class="comment">%     n  : Number of cells along y-axis</span>
+0014 <span class="comment">%     dy : Step size along y-axis</span>
+0015 <span class="comment">%     o  : Number of cells along z-axis</span>
+0016 <span class="comment">%     dz : Step size along z-axis</span>
+0017 <span class="comment">%</span>
+0018 <span class="comment">%   Staggering:</span>
+0019 <span class="comment">%     Input vector F = [Fx; Fy; Fz] where:</span>
+0020 <span class="comment">%       Fx : x-component at x-faces, size (m+1)*(n+2)*(o+2)</span>
+0021 <span class="comment">%       Fy : y-component at y-faces, size (m+2)*(n+1)*(o+2)</span>
+0022 <span class="comment">%       Fz : z-component at z-faces, size (m+2)*(n+2)*(o+1)</span>
+0023 <span class="comment">%</span>
+0024 <span class="comment">%     Output: vector curl at grid edges [Cx; Cy; Cz] where:</span>
+0025 <span class="comment">%       Cx = dFz/dy - dFy/dz  at x-edges, size (m+2)*(n+1)*(o+1)</span>
+0026 <span class="comment">%       Cy = dFx/dz - dFz/dx  at y-edges, size (m+1)*(n+2)*(o+1)</span>
+0027 <span class="comment">%       Cz = dFy/dx - dFx/dy  at z-edges, size (m+1)*(n+1)*(o+2)</span>
+0028 <span class="comment">%</span>
+0029 <span class="comment">%   Vectorization convention:</span>
+0030 <span class="comment">%     x varies fastest, then y, then z (column-major with ndgrid ordering).</span>
+0031 <span class="comment">%     E.g., Fx is stored as Fx(:) from an (m+1) x (n+2) x (o+2) array.</span>
+0032 <span class="comment">%</span>
+0033 <span class="comment">%   Key property: C * G_full = 0  (curl of gradient is identically zero)</span>
+0034 <span class="comment">%     where G_full is the full 3D gradient:</span>
+0035 <span class="comment">%       G_full = [kron(kron(Io2, In2), Gx);</span>
+0036 <span class="comment">%                 kron(kron(Io2, Gy), Im2);</span>
+0037 <span class="comment">%                 kron(kron(Gz, In2), Im2)]</span>
+0038 <span class="comment">%</span>
+0039 <span class="comment">%   Construction (block structure):</span>
+0040 <span class="comment">%     C = [  0     -dz    +dy  ]   where dx = I_o1 ⊗ I_n2 ⊗ Gx</span>
+0041 <span class="comment">%         [ +dz     0     -dx  ]         dy = I_o1 ⊗ Gy  ⊗ I_m2</span>
+0042 <span class="comment">%         [ -dy    +dx     0   ]         dz = Gz  ⊗ I_n? ⊗ I_m?</span>
+0043 <span class="comment">%     with appropriate identity sizes for each block.</span>
+0044 <span class="comment">%</span>
+0045 <span class="comment">%   Requires: grad.m</span>
+0046 <span class="comment">%</span>
+0047 
+0048     <span class="comment">% 1D mimetic gradient operators</span>
+0049     Gx = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, dx);  <span class="comment">% (m+1) x (m+2)</span>
+0050     Gy = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, n, dy);  <span class="comment">% (n+1) x (n+2)</span>
+0051     Gz = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, o, dz);  <span class="comment">% (o+1) x (o+2)</span>
+0052 
+0053     <span class="comment">% Identity matrices</span>
+0054     Im1 = speye(m + 1);  Im2 = speye(m + 2);
+0055     In1 = speye(n + 1);  In2 = speye(n + 2);
+0056     Io1 = speye(o + 1);  Io2 = speye(o + 2);
+0057 
+0058     <span class="comment">% --- Face-based input sizes ---</span>
+0059     sFx = (m + 1) * (n + 2) * (o + 2);
+0060     sFy = (m + 2) * (n + 1) * (o + 2);
+0061     sFz = (m + 2) * (n + 2) * (o + 1);
+0062 
+0063     <span class="comment">% --- Edge-based output sizes ---</span>
+0064     sCx = (m + 2) * (n + 1) * (o + 1);
+0065     sCy = (m + 1) * (n + 2) * (o + 1);
+0066     sCz = (m + 1) * (n + 1) * (o + 2);
+0067 
+0068     <span class="comment">% === Row 1: Cx = dFz/dy - dFy/dz ===</span>
+0069     <span class="comment">% dFz/dy: Fz has grid (m+2, n+2, o+1), apply Gy along y</span>
+0070     dFz_dy = kron(kron(Io1, Gy), Im2);    <span class="comment">% (o+1)(n+1)(m+2) x (o+1)(n+2)(m+2)</span>
+0071     <span class="comment">% dFy/dz: Fy has grid (m+2, n+1, o+2), apply Gz along z</span>
+0072     dFy_dz = kron(kron(Gz, In1), Im2);    <span class="comment">% (o+1)(n+1)(m+2) x (o+2)(n+1)(m+2)</span>
+0073 
+0074     <span class="comment">% === Row 2: Cy = dFx/dz - dFz/dx ===</span>
+0075     <span class="comment">% dFx/dz: Fx has grid (m+1, n+2, o+2), apply Gz along z</span>
+0076     dFx_dz = kron(kron(Gz, In2), Im1);    <span class="comment">% (o+1)(n+2)(m+1) x (o+2)(n+2)(m+1)</span>
+0077     <span class="comment">% dFz/dx: Fz has grid (m+2, n+2, o+1), apply Gx along x</span>
+0078     dFz_dx = kron(kron(Io1, In2), Gx);    <span class="comment">% (o+1)(n+2)(m+1) x (o+1)(n+2)(m+2)</span>
+0079 
+0080     <span class="comment">% === Row 3: Cz = dFy/dx - dFx/dy ===</span>
+0081     <span class="comment">% dFy/dx: Fy has grid (m+2, n+1, o+2), apply Gx along x</span>
+0082     dFy_dx = kron(kron(Io2, In1), Gx);    <span class="comment">% (o+2)(n+1)(m+1) x (o+2)(n+1)(m+2)</span>
+0083     <span class="comment">% dFx/dy: Fx has grid (m+1, n+2, o+2), apply Gy along y</span>
+0084     dFx_dy = kron(kron(Io2, Gy), Im1);    <span class="comment">% (o+2)(n+1)(m+1) x (o+2)(n+2)(m+1)</span>
+0085 
+0086     <span class="comment">% === Zero blocks ===</span>
+0087     Z1 = sparse(sCx, sFx);
+0088     Z2 = sparse(sCy, sFy);
+0089     Z3 = sparse(sCz, sFz);
+0090 
+0091     <span class="comment">% === Assemble the 3x3 block curl matrix ===</span>
+0092     <span class="comment">%          [   Fx       Fy        Fz    ]</span>
+0093     C = [ Z1,    -dFy_dz,   dFz_dy;   <span class="keyword">...</span><span class="comment">  % Cx = dFz/dy - dFy/dz</span>
+0094           dFx_dz, Z2,      -dFz_dx;   <span class="keyword">...</span><span class="comment">  % Cy = dFx/dz - dFz/dx</span>
+0095          -dFx_dy,  dFy_dx,  Z3      ];     <span class="comment">% Cz = dFy/dx - dFx/dy</span>
+0096 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

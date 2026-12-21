@@ -1,54 +1,62 @@
 function G = grad2DCurv(k, X, Y)
-% Returns a 2D curvilinear mimetic gradient
+% Returns a two-dimensional curvilinear mimetic gradient operator
+%
+% Parameters:
+%                k : Order of accuracy
+%                X : x-coordinates (physical) of meshgrid
+%                Y : y-coordinates (physical) of meshgrid
+%
+% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
+% the least that div takes.
+%
+% For an n by m nodal grid, G takes a scalar field given at the (m+1)(n+1)
+% centers and returns [Gx; Gy], with Gx its x-derivative at the m(n-1)
+% u-faces and Gy its y-derivative at the (m-1)n v-faces. grid2DCurv gives
+% the coordinates of all those points; the field should be sampled there.
+%
+% Each component comes from the chain rule,
+%
+%      df/dx = ( y_eta*df/dxi - y_xi*df/deta)/J
+%      df/dy = (-x_eta*df/dxi + x_xi*df/deta)/J,    J = x_xi*y_eta - x_eta*y_xi
+%
+% and all of it is of order k: the derivative along the axis a face is
+% staggered on is the mimetic gradient, the derivative along the other one
+% is of order k as well, and the metrics are those same two operators
+% applied to the coordinates of the centers (see curvChainRule). On a
+% Cartesian grid G reduces to grad2D, and on a tensor-product one to
+% grad2DNonUniform.
+%
+% Like grad2D, G never reads the four corner values of the field.
 
-    % Get the determinant of the jacobian and the metrics
-    [J, Xe, Xn, Ye, Yn] = jacobian2D(k, X, Y);
-    
-    % Dimensions of nodal grid
+    assert(ismatrix(X) && isequal(size(X), size(Y)), ...
+                                   'X and Y must be matrices of the same size');
+
+    % Number of nodes along eta and along xi
     [n, m] = size(X);
-    
-    % Make them surfaces so they can be interpolated
-    J = reshape(J, m, n)';
-    Xe = reshape(Xe, m, n)';
-    Xn = reshape(Xn, m, n)';
-    Ye = reshape(Ye, m, n)';
-    Yn = reshape(Yn, m, n)';
-    
-    % Logical grids
-    [Xl, Yl] = meshgrid(1:m, 1:n);
-    
-    % Interpolate the metrics on the logical grid for positions u and v
-    Ju = interp2(Xl, Yl, J, (Xl(1:end-1, :)+Xl(2:end, :))/2,...
-                                            (Yl(1:end-1, :)+Yl(2:end, :))/2);
-    Jv = interp2(Xl, Yl, J, (Xl(:, 1:end-1)+Xl(:, 2:end))/2,...
-                                            (Yl(:, 1:end-1)+Yl(:, 2:end))/2);
-    Xev = interp2(Xl, Yl, Xe, (Xl(:, 1:end-1)+Xl(:, 2:end))/2,...
-                                            (Yl(:, 1:end-1)+Yl(:, 2:end))/2);
-    Xnv = interp2(Xl, Yl, Xn, (Xl(:, 1:end-1)+Xl(:, 2:end))/2,...
-                                            (Yl(:, 1:end-1)+Yl(:, 2:end))/2);
-    Yeu = interp2(Xl, Yl, Ye, (Xl(1:end-1, :)+Xl(2:end, :))/2,...
-                                            (Yl(1:end-1, :)+Yl(2:end, :))/2);
-    Ynu = interp2(Xl, Yl, Yn, (Xl(1:end-1, :)+Xl(2:end, :))/2,...
-                                            (Yl(1:end-1, :)+Yl(2:end, :))/2);
-    
-    % Convert metrics to diagonal matrices so they can be multiplied by the 
-    % logical operators
-    Ju = spdiags(1./reshape(Ju', [], 1), 0, numel(Ju), numel(Ju));
-    Jv = spdiags(1./reshape(Jv', [], 1), 0, numel(Jv), numel(Jv));
-    Xev = spdiags(reshape(Xev', [], 1), 0, numel(Xev), numel(Xev));
-    Xnv = spdiags(reshape(Xnv', [], 1), 0, numel(Xnv), numel(Xnv));
-    Yeu = spdiags(reshape(Yeu', [], 1), 0, numel(Yeu), numel(Yeu));
-    Ynu = spdiags(reshape(Ynu', [], 1), 0, numel(Ynu), numel(Ynu));
-    
-    % Construct 2D uniform mimetic gradient operator (d/de, d/dn)
-    G = grad2D(k, m-1, 1, n-1, 1);
-    Ge = G(1:m*(n-1), :);
-    Gn = G(m*(n-1)+1:end, :);
-    
+
+    % Where the scalar field lives. The grid is first moved to its
+    % centroid: the metrics are differences of these coordinates, and this
+    % keeps their roundoff relative to the size of the grid rather than to
+    % how far from the origin it happens to be.
+    [Xc, Yc] = grid2DCurv(k, X-mean(X(:)), Y-mean(Y(:)));
+    xc = reshape(Xc', [], 1);
+    yc = reshape(Yc', [], 1);
+
+    % One-dimensional operators along xi and along eta
+    a = curvOperators1D(k, m-1);
+    b = curvOperators1D(k, n-1);
+
+    % d/dxi and d/deta at the u-faces
+    Ue = kron(b.S, a.G);
+    Un = kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib);
+    % d/dxi and d/deta at the v-faces
+    Ve = kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb);
+    Vn = kron(b.G, a.S);
+
     % Apply transformation
-    Gx = Ju*(Ynu*Ge-Yeu*GI2(Gn, m-1, n-1, 'Gn'));
-    Gy = Jv*(-Xnv*GI2(Ge, m-1, n-1, 'Ge')+Xev*Gn);
-    
+    Gx = curvChainRule({Ue, Un}, {xc, yc}, 1);
+    Gy = curvChainRule({Ve, Vn}, {xc, yc}, 2);
+
     % Final 2D curvilinear mimetic gradient operator (d/dx, d/dy)
     G = [Gx; Gy];
 end

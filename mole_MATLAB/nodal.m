@@ -34,45 +34,26 @@ function N = nodal(k, m, dx, nu)
 
     p = (len-1)/2; % Half-stencil size = number of boundary rows at each end
 
-    neighbors = zeros(1, len);
-    neighbors(1) = -p;
+    % Centered stencil for the interior rows. The coefficients come from
+    % Fornberg's recursion and not from a Vandermonde solve: that system is
+    % badly conditioned for the wider stencils (the one-sided k = 8 rows lost
+    % eight digits to it), and the rows then stopped summing to zero.
+    coeffs = mole_weights(-p : p, nu);
+    % A centered stencil is odd for an odd derivative and even for an even
+    % one; impose that exactly, so the middle weight of an odd derivative
+    % is a true zero instead of a stored 1e-16
+    coeffs = (coeffs + (-1)^nu*fliplr(coeffs))/2;
+
     j = 1;
-
-    for i = 2 : len
-        neighbors(i) = neighbors(i-1)+1;
-    end
-
-    % Create a len by len Vandermonde matrix based on the neighbors:
-    A = vander(neighbors)';
-
-    % nu-th order derivative
-    b = zeros(len, 1);
-    b(len-nu) = 1;
-
-    % Solve the linear system to get the coefficients
-    coeffs = A\b;
-
     for i = p+1 : n_rows-p
         N(i, j:j+len-1) = coeffs;
         j = j+1;
     end
 
-    q = len;
+    q = len; % len points are used for the boundaries
     A = sparse(p, q);
-    for i = 1 : p % For each row of A
-        neighbors = zeros(1, q); % len points are used for the boundaries
-        neighbors(1) = 1-i; % Shifting the stencil to the right
-        neighbors(2) = neighbors(1)+1;
-
-        for j = 3 : q
-            neighbors(j) = neighbors(j-1)+1;
-        end
-
-        V = vander(neighbors)';
-        b = zeros(q, 1);
-        b(q-nu) = 1;
-        coeffs = V\b;
-        A(i, 1:q) = coeffs;
+    for i = 1 : p % For each row of A, shifting the stencil to the right
+        A(i, 1:q) = mole_weights((1-i) : (q-i), nu);
     end
 
     % Insert A into N (upper-left corner of N)
@@ -88,7 +69,40 @@ function N = nodal(k, m, dx, nu)
     % Insert A' into N
     N(n_rows-p+1:n_rows, n_cols-q+1:n_cols) = A;
 
-    % Scale N: nu-th derivative requires factorial(nu)/dx^nu.
-    % With len = k + 2*ceil(nu/2) - 1, the order of accuracy is exactly k for all nu.
-    N = factorial(nu)/dx^nu * N;
+    % Scale N. With len = k + 2*ceil(nu/2) - 1, the order of accuracy is
+    % exactly k for all nu.
+    N = N/dx^nu;
+end
+
+function w = mole_weights(x, nu)
+% Weights w such that sum(w.*f(x)) approximates the nu-th derivative of f
+% at 0 with the highest order the nodes x allow. Fornberg, "Generation of
+% finite difference formulas on arbitrarily spaced grids", Math. Comp. 51
+% (1988).
+    n = numel(x);
+    C = zeros(nu+1, n); % Row s+1 holds the weights of the s-th derivative
+    C(1, 1) = 1;
+    c1 = 1;
+    c4 = x(1);
+
+    for i = 2 : n
+        mn = min(i, nu+1);
+        s = (1 : mn-1)';
+        c2 = 1;
+        c5 = c4;
+        c4 = x(i);
+        for j = 1 : i-1
+            c3 = x(i)-x(j);
+            c2 = c2*c3;
+            if j == i-1
+                C(2:mn, i) = c1*(s.*C(1:mn-1, i-1) - c5*C(2:mn, i-1))/c2;
+                C(1, i) = -c1*c5*C(1, i-1)/c2;
+            end
+            C(2:mn, j) = (c4*C(2:mn, j) - s.*C(1:mn-1, j))/c3;
+            C(1, j) = c4*C(1, j)/c3;
+        end
+        c1 = c2;
+    end
+
+    w = C(nu+1, :);
 end

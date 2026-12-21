@@ -1,87 +1,78 @@
 function G = grad3DCurv(k, X, Y, Z)
-% Returns a 3D curvilinear mimetic gradient
+% Returns a three-dimensional curvilinear mimetic gradient operator
+%
+% Parameters:
+%                k : Order of accuracy
+%                X : x-coordinates (physical) of meshgrid
+%                Y : y-coordinates (physical) of meshgrid
+%                Z : z-coordinates (physical) of meshgrid
+%
+% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
+% the least that div takes.
+%
+% For an n by m by o nodal grid, G takes a scalar field given at the
+% (m+1)(n+1)(o+1) centers and returns [Gx; Gy; Gz], its x-, y- and
+% z-derivative at the m(n-1)(o-1) u-faces, the (m-1)n(o-1) v-faces and the
+% (m-1)(n-1)o w-faces. grid3DCurv gives the coordinates of all those
+% points; the field should be sampled there.
+%
+% Each component comes from the chain rule, e.g.
+%
+%      df/dx = (A*df/dxi + B*df/deta + C*df/dzeta)/J
+%
+% where A, B and C are the cofactors of the first row of the Jacobian
+% matrix and J is its determinant, and all of it is of order k: the
+% derivative along the axis a face is staggered on is the mimetic gradient,
+% the derivatives along the other two are of order k as well, and the
+% metrics are those same three operators applied to the coordinates of the
+% centers (see curvChainRule). On a Cartesian grid G reduces to grad3D, and
+% on a tensor-product one to grad3DNonUniform.
+%
+% Like grad3D, G never reads the values of the field on the edges or at the
+% corners of the grid.
 
-    % Get the determinant of the jacobian and the metrics
-    [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z);
-    
-    % Dimensions of nodal grid
+    assert(ndims(X) == 3 && isequal(size(X), size(Y), size(Z)), ...
+                         'X, Y and Z must be 3-D arrays of the same size');
+
+    % Number of nodes along eta, xi and zeta
     [n, m, o] = size(X);
-    
-    % Make them volumes so they can be interpolated
-    J = permute(reshape(J, m, n, o), [2, 1, 3]);
-    A = permute(reshape(Yn.*Zc-Zn.*Yc, m, n, o), [2, 1, 3]);
-    B = permute(reshape(Zn.*Xc-Xn.*Zc, m, n, o), [2, 1, 3]);
-    C = permute(reshape(Xn.*Yc-Yn.*Xc, m, n, o), [2, 1, 3]);
-    D = permute(reshape(Ze.*Yc-Ye.*Zc, m, n, o), [2, 1, 3]);
-    E = permute(reshape(Xe.*Zc-Ze.*Xc, m, n, o), [2, 1, 3]);
-    F = permute(reshape(Ye.*Xc-Xe.*Yc, m, n, o), [2, 1, 3]);
-    G = permute(reshape(Ye.*Zn-Ze.*Yn, m, n, o), [2, 1, 3]);
-    H = permute(reshape(Ze.*Xn-Xe.*Zn, m, n, o), [2, 1, 3]);
-    I = permute(reshape(Xe.*Yn-Ye.*Xn, m, n, o), [2, 1, 3]);
-    
-    % Logical grids
-    [Xl, Yl, Zl] = meshgrid(1:m, 1:n, 1:o);
-    
-    % Interpolate the metrics on the logical grid for positions u, v and w
-    Xl_ = (Xl(1:end-1, :, :)+Xl(2:end, :, :))/2;
-    Xl_ = (Xl_(:, :, 1:end-1)+Xl_(:, :, 2:end))/2;
-    Yl_ = (Yl(1:end-1, :, :)+Yl(2:end, :, :))/2;
-    Yl_ = (Yl_(:, :, 1:end-1)+Yl_(:, :, 2:end))/2;
-    Zl_ = (Zl(1:end-1, :, :)+Zl(2:end, :, :))/2;
-    Zl_ = (Zl_(:, :, 1:end-1)+Zl_(:, :, 2:end))/2;
-    Ju = interp3(Xl, Yl, Zl, J, Xl_, Yl_, Zl_);
-    A = interp3(Xl, Yl, Zl, A, Xl_, Yl_, Zl_);
-    D = interp3(Xl, Yl, Zl, D, Xl_, Yl_, Zl_);
-    G = interp3(Xl, Yl, Zl, G, Xl_, Yl_, Zl_);
-    
-    Xl_ = (Xl(:, 1:end-1, :)+Xl(:, 2:end, :))/2;
-    Xl_ = (Xl_(:, :, 1:end-1)+Xl_(:, :, 2:end))/2;
-    Yl_ = (Yl(:, 1:end-1, :)+Yl(:, 2:end, :))/2;
-    Yl_ = (Yl_(:, :, 1:end-1)+Yl_(:, :, 2:end))/2;
-    Zl_ = (Zl(:, 1:end-1, :)+Zl(:, 2:end, :))/2;
-    Zl_ = (Zl_(:, :, 1:end-1)+Zl_(:, :, 2:end))/2;
-    Jv = interp3(Xl, Yl, Zl, J, Xl_, Yl_, Zl_);
-    B = interp3(Xl, Yl, Zl, B, Xl_, Yl_, Zl_);
-    E = interp3(Xl, Yl, Zl, E, Xl_, Yl_, Zl_);
-    H = interp3(Xl, Yl, Zl, H, Xl_, Yl_, Zl_);
-    
-    Xl_ = (Xl(1:end-1, :, :)+Xl(2:end, :, :))/2;
-    Xl_ = (Xl_(:, 1:end-1, :)+Xl_(:, 2:end, :))/2;
-    Yl_ = (Yl(1:end-1, :, :)+Yl(2:end, :, :))/2;
-    Yl_ = (Yl_(:, 1:end-1, :)+Yl_(:, 2:end, :))/2;
-    Zl_ = (Zl(1:end-1, :, :)+Zl(2:end, :, :))/2;
-    Zl_ = (Zl_(:, 1:end-1, :)+Zl_(:, 2:end, :))/2;
-    Jw = interp3(Xl, Yl, Zl, J, Xl_, Yl_, Zl_);
-    C = interp3(Xl, Yl, Zl, C, Xl_, Yl_, Zl_);
-    F = interp3(Xl, Yl, Zl, F, Xl_, Yl_, Zl_);
-    I = interp3(Xl, Yl, Zl, I, Xl_, Yl_, Zl_);
-    
-    % Convert metrics to diagonal matrices so they can be multiplied by the 
-    % logical operators
-    Ju = spdiags(1./reshape(permute(Ju, [2, 1, 3]), [], 1), 0, numel(Ju), numel(Ju));
-    Jv = spdiags(1./reshape(permute(Jv, [2, 1, 3]), [], 1), 0, numel(Jv), numel(Jv));
-    Jw = spdiags(1./reshape(permute(Jw, [2, 1, 3]), [], 1), 0, numel(Jw), numel(Jw));
-    A = spdiags(reshape(permute(A, [2, 1, 3]), [], 1), 0, numel(A), numel(A));
-    B = spdiags(reshape(permute(B, [2, 1, 3]), [], 1), 0, numel(B), numel(B));
-    C = spdiags(reshape(permute(C, [2, 1, 3]), [], 1), 0, numel(C), numel(C));
-    D = spdiags(reshape(permute(D, [2, 1, 3]), [], 1), 0, numel(D), numel(D));
-    E = spdiags(reshape(permute(E, [2, 1, 3]), [], 1), 0, numel(E), numel(E));
-    F = spdiags(reshape(permute(F, [2, 1, 3]), [], 1), 0, numel(F), numel(F));
-    G = spdiags(reshape(permute(G, [2, 1, 3]), [], 1), 0, numel(G), numel(G));
-    H = spdiags(reshape(permute(H, [2, 1, 3]), [], 1), 0, numel(H), numel(H));
-    I = spdiags(reshape(permute(I, [2, 1, 3]), [], 1), 0, numel(I), numel(I));
-    
-    % Construct 3D uniform mimetic gradient operator (d/de, d/dn, d/dc)
-    Grad = grad3D(k, m-1, 1, n-1, 1, o-1, 1);
-    Ge = Grad(1:m*(n-1)*(o-1), :);
-    Gn = Grad(m*(n-1)*(o-1)+1:m*(n-1)*(o-1)+(m-1)*n*(o-1), :);
-    Gc = Grad(m*(n-1)*(o-1)+(m-1)*n*(o-1)+1:end, :);
-    
+
+    % Where the scalar field lives. The grid is first moved to its
+    % centroid: the metrics are differences of these coordinates, and this
+    % keeps their roundoff relative to the size of the grid rather than to
+    % how far from the origin it happens to be.
+    [Xc, Yc, Zc] = grid3DCurv(k, X-mean(X(:)), Y-mean(Y(:)), Z-mean(Z(:)));
+    x = {mole_column(Xc), mole_column(Yc), mole_column(Zc)};
+
+    % One-dimensional operators along xi, eta and zeta
+    a = curvOperators1D(k, m-1);
+    b = curvOperators1D(k, n-1);
+    c = curvOperators1D(k, o-1);
+
+    % d/dxi, d/deta and d/dzeta at the u-faces
+    Ue = kron(c.S, kron(b.S, a.G));
+    Un = kron(c.S, kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib));
+    Uc = kron(c.Tg, kron(b.S, a.Ig))+kron(c.Tb, kron(b.S, a.Ib));
     % Apply transformation
-    Gx = Ju*(A*Ge+D*GI13(Gn, m-1, n-1, o-1, 'Gn')+G*GI13(Gc, m-1, n-1, o-1, 'Gc'));
-    Gy = Jv*(B*GI13(Ge, m-1, n-1, o-1, 'Ge')+E*Gn+H*GI13(Gc, m-1, n-1, o-1, 'Gcy'));
-    Gz = Jw*(C*GI13(Ge, m-1, n-1, o-1, 'Gee')+F*GI13(Gn, m-1, n-1, o-1, 'Gnn')+I*Gc);
-    
+    Gx = curvChainRule({Ue, Un, Uc}, x, 1);
+
+    % d/dxi, d/deta and d/dzeta at the v-faces
+    Ve = kron(c.S, kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb));
+    Vn = kron(c.S, kron(b.G, a.S));
+    Vc = kron(c.Tg, kron(b.Ig, a.S))+kron(c.Tb, kron(b.Ib, a.S));
+    Gy = curvChainRule({Ve, Vn, Vc}, x, 2);
+
+    % d/dxi, d/deta and d/dzeta at the w-faces
+    We = kron(c.Ig, kron(b.S, a.Tg))+kron(c.Ib, kron(b.S, a.Tb));
+    Wn = kron(c.Ig, kron(b.Tg, a.S))+kron(c.Ib, kron(b.Tb, a.S));
+    Wc = kron(c.G, kron(b.S, a.S));
+    Gz = curvChainRule({We, Wn, Wc}, x, 3);
+
     % Final 3D curvilinear mimetic gradient operator (d/dx, d/dy, d/dz)
     G = [Gx; Gy; Gz];
+end
+
+function x = mole_column(X)
+% Flattens a meshgrid-like array with xi running fastest
+    x = reshape(permute(X, [2 1 3]), [], 1);
 end

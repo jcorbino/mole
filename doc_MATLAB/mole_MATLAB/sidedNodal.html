@@ -1,0 +1,77 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of sidedNodal</title>
+  <meta name="keywords" content="sidedNodal">
+  <meta name="description" content="Returns a m+1 by m+1 one-dimensional sided approximation for uniformly">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>sidedNodal
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns a m+1 by m+1 one-dimensional sided approximation for uniformly</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function S = sidedNodal(m, dx, type) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns a m+1 by m+1 one-dimensional sided approximation for uniformly
+ spaced data points. This function is handy for advective terms.
+
+ Parameters:
+                m : Number of cells
+               dx : Step size
+             type : 'backward', 'forward' or 'centered'</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function S = sidedNodal(m, dx, type)</a>
+0002 <span class="comment">% Returns a m+1 by m+1 one-dimensional sided approximation for uniformly</span>
+0003 <span class="comment">% spaced data points. This function is handy for advective terms.</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%                m : Number of cells</span>
+0007 <span class="comment">%               dx : Step size</span>
+0008 <span class="comment">%             type : 'backward', 'forward' or 'centered'</span>
+0009 
+0010     <span class="keyword">switch</span> type
+0011         <span class="keyword">case</span> <span class="string">'backward'</span>
+0012             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [-1 0], m+1, m+1);
+0013             S(1, end-1) = -1;
+0014             S = S/dx;
+0015         <span class="keyword">case</span> <span class="string">'forward'</span>
+0016             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [0 1], m+1, m+1);
+0017             S(<span class="keyword">end</span>, 2) = 1;
+0018             S = S/dx;
+0019         <span class="keyword">otherwise</span> <span class="comment">% 'centered'</span>
+0020             S = spdiags([-ones(m+1, 1) zeros(m+1, 1) ones(m+1, 1)], [-1 0 1], m+1, m+1);
+0021             S(1, end-1) = -1;
+0022             S(<span class="keyword">end</span>, 2) = 1;
+0023             S = S/(2*dx);
+0024     <span class="keyword">end</span>
+0025 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

@@ -6,7 +6,7 @@
   <meta name="keywords" content="div3D">
   <meta name="description" content="Returns a three-dimensional mimetic divergence operator">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -23,7 +23,7 @@
 <div class="box"><strong>Returns a three-dimensional mimetic divergence operator</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function D = div3D(k, m, dx, n, dy, o, dz) </strong></div>
+<div class="box"><strong>function D = div3D(k, m, dx, n, dy, o, dz, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> Returns a three-dimensional mimetic divergence operator
@@ -35,22 +35,43 @@
                 n : Number of cells along y-axis
                dy : Step size along y-axis
                 o : Number of cells along z-axis
-               dz : Step size along z-axis</pre></div>
+               dz : Step size along z-axis
+               bc : (optional) boundary-condition flag. Pass 'periodic' (or a
+                    nonzero/true value) to build the PERIODIC operator, which
+                    wraps the interior staggered stencil around the domain
+                    instead of using one-sided boundary closures. Omit (or pass
+                    'none'/0) for the standard mimetic operator.
+
+                    The flag may also be given per axis, as a three-entry cell
+                    array or vector ordered {x, y, z}, e.g.
+                    {'periodic', 'periodic', 'none'} for a duct that is
+                    periodic in x and y only.
+
+                    Along a periodic axis the two boundary nodes are the same
+                    physical point, so the transverse components reaching them
+                    are taken as the order-k staggered midpoint interpolation
+                    of the cells straddling the seam rather than being left at
+                    zero. That makes every row of D -- boundary faces, edges
+                    and corners included -- an actual divergence, which is what
+                    a periodic problem needs, since there is no BC operator
+                    coming afterwards to overwrite those rows.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="div.html" class="code" title="function D = div(k, m, dx)">div</a>	Returns a m+2 by m+1 one-dimensional mimetic divergence operator</li></ul>
+<li><a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>	Returns a m+2 by m+1 one-dimensional mimetic divergence operator</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="div3DCurv.html" class="code" title="function D = div3DCurv(k, X, Y, Z)">div3DCurv</a>	Get the determinant of the jacobian and the metrics</li><li><a href="lap3D.html" class="code" title="function L = lap3D(k, m, dx, n, dy, o, dz)">lap3D</a>	Returns a three-dimensional mimetic laplacian operator</li></ul>
+<li><a href="lap3D.html" class="code" title="function L = lap3D(k, m, dx, n, dy, o, dz, bc)">lap3D</a>	Returns a three-dimensional mimetic laplacian operator</li></ul>
 <!-- crossreference -->
 
-
+<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="#_sub1" class="code">function P = mole_lift3D(m, k, is_periodic)</a></li><li><a href="#_sub2" class="code">function [periodic_x, periodic_y, periodic_z] = mole_periodic_flags3D(bc)</a></li><li><a href="#_sub3" class="code">function tf = mole_isperiodic3D(flag)</a></li></ul>
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function D = div3D(k, m, dx, n, dy, o, dz)</a>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function D = div3D(k, m, dx, n, dy, o, dz, bc)</a>
 0002 <span class="comment">% Returns a three-dimensional mimetic divergence operator</span>
 0003 <span class="comment">%</span>
 0004 <span class="comment">% Parameters:</span>
@@ -61,28 +82,113 @@ This function is called by:
 0009 <span class="comment">%               dy : Step size along y-axis</span>
 0010 <span class="comment">%                o : Number of cells along z-axis</span>
 0011 <span class="comment">%               dz : Step size along z-axis</span>
-0012 
-0013     Im = sparse(m + 2, m);
-0014     Im(2:(m + 2) - 1, :) = speye(m, m);
-0015     
-0016     Dx = <a href="div.html" class="code" title="function D = div(k, m, dx)">div</a>(k, m, dx);
-0017     
-0018     In = sparse(n + 2, n);
-0019     In(2:(n + 2) - 1, :) = speye(n, n);
-0020     
-0021     Dy = <a href="div.html" class="code" title="function D = div(k, m, dx)">div</a>(k, n, dy);
-0022     
-0023     Io = sparse(o + 2, o);
-0024     Io(2:(o + 2) - 1, :) = speye(o, o);
-0025     
-0026     Dz = <a href="div.html" class="code" title="function D = div(k, m, dx)">div</a>(k, o, dz);
-0027     
-0028     Sx = kron(kron(Io, In), Dx);
-0029     Sy = kron(kron(Io, Dy), Im);
-0030     Sz = kron(kron(Dz, In), Im);
-0031     
-0032     D = [Sx Sy Sz];
-0033 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0012 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic' (or a</span>
+0013 <span class="comment">%                    nonzero/true value) to build the PERIODIC operator, which</span>
+0014 <span class="comment">%                    wraps the interior staggered stencil around the domain</span>
+0015 <span class="comment">%                    instead of using one-sided boundary closures. Omit (or pass</span>
+0016 <span class="comment">%                    'none'/0) for the standard mimetic operator.</span>
+0017 <span class="comment">%</span>
+0018 <span class="comment">%                    The flag may also be given per axis, as a three-entry cell</span>
+0019 <span class="comment">%                    array or vector ordered {x, y, z}, e.g.</span>
+0020 <span class="comment">%                    {'periodic', 'periodic', 'none'} for a duct that is</span>
+0021 <span class="comment">%                    periodic in x and y only.</span>
+0022 <span class="comment">%</span>
+0023 <span class="comment">%                    Along a periodic axis the two boundary nodes are the same</span>
+0024 <span class="comment">%                    physical point, so the transverse components reaching them</span>
+0025 <span class="comment">%                    are taken as the order-k staggered midpoint interpolation</span>
+0026 <span class="comment">%                    of the cells straddling the seam rather than being left at</span>
+0027 <span class="comment">%                    zero. That makes every row of D -- boundary faces, edges</span>
+0028 <span class="comment">%                    and corners included -- an actual divergence, which is what</span>
+0029 <span class="comment">%                    a periodic problem needs, since there is no BC operator</span>
+0030 <span class="comment">%                    coming afterwards to overwrite those rows.</span>
+0031 
+0032     <span class="keyword">if</span> nargin &lt; 8
+0033         bc = <span class="string">'none'</span>;
+0034     <span class="keyword">end</span>
+0035 
+0036     [periodic_x, periodic_y, periodic_z] = <a href="#_sub2" class="code" title="subfunction [periodic_x, periodic_y, periodic_z] = mole_periodic_flags3D(bc)">mole_periodic_flags3D</a>(bc);
+0037 
+0038     Dx = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, dx, periodic_x);
+0039     Dy = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, n, dy, periodic_y);
+0040     Dz = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, o, dz, periodic_z);
+0041 
+0042     Im = <a href="#_sub1" class="code" title="subfunction P = mole_lift3D(m, k, is_periodic)">mole_lift3D</a>(m, k, periodic_x);
+0043     In = <a href="#_sub1" class="code" title="subfunction P = mole_lift3D(m, k, is_periodic)">mole_lift3D</a>(n, k, periodic_y);
+0044     Io = <a href="#_sub1" class="code" title="subfunction P = mole_lift3D(m, k, is_periodic)">mole_lift3D</a>(o, k, periodic_z);
+0045 
+0046     Sx = kron(kron(Io, In), Dx);
+0047     Sy = kron(kron(Io, Dy), Im);
+0048     Sz = kron(kron(Dz, In), Im);
+0049 
+0050     D = [Sx Sy Sz];
+0051 <span class="keyword">end</span>
+0052 
+0053 <a name="_sub1" href="#_subfunctions" class="code">function P = mole_lift3D(m, k, is_periodic)</a>
+0054 <span class="comment">% Returns the (m+2) by m matrix that lifts the m interior cell values of a</span>
+0055 <span class="comment">% transverse index into the (m+2)-long cell-space layout of the divergence</span>
+0056 <span class="comment">% output: the interior lands in rows 2:m+1 and the two boundary nodes are</span>
+0057 <span class="comment">% rows 1 and m+2.</span>
+0058     P = sparse(m+2, m);
+0059     P(2:(m+2)-1, :) = speye(m, m);
+0060 
+0061     <span class="keyword">if</span> is_periodic
+0062         <span class="comment">% Both boundary nodes are the same point, sitting halfway between the</span>
+0063         <span class="comment">% last cell and the first one, so each takes the order-k staggered</span>
+0064         <span class="comment">% midpoint interpolation of the cells straddling the seam. A plain</span>
+0065         <span class="comment">% [1/2 1/2] average would be second-order and would cap the whole</span>
+0066         <span class="comment">% boundary shell at second order however large k is, while the interior</span>
+0067         <span class="comment">% stayed order k.</span>
+0068         <span class="keyword">switch</span> k
+0069             <span class="keyword">case</span> 2
+0070                 w = [1/2 1/2];
+0071             <span class="keyword">case</span> 4
+0072                 w = [-1/16 9/16 9/16 -1/16];
+0073             <span class="keyword">case</span> 6
+0074                 w = [3/256 -25/256 150/256 150/256 -25/256 3/256];
+0075             <span class="keyword">case</span> 8
+0076                 w = [-5/2048 49/2048 -245/2048 1225/2048 <span class="keyword">...</span>
+0077                      1225/2048 -245/2048 49/2048 -5/2048];
+0078         <span class="keyword">end</span>
+0079 
+0080         <span class="comment">% Cells m-p+1..m and 1..p, straddling the seam. div already asserts</span>
+0081         <span class="comment">% m &gt;= 2k+1, so the stencil never wraps onto itself.</span>
+0082         p = numel(w)/2;
+0083         off = [(-p+1):0, 1:p];
+0084         <span class="keyword">for</span> t = 1 : numel(w)
+0085             col = mod(m + off(t) - 1, m) + 1;
+0086             P(1,   col) = P(1,   col) + w(t);
+0087             P(m+2, col) = P(m+2, col) + w(t);
+0088         <span class="keyword">end</span>
+0089     <span class="keyword">end</span>
+0090 <span class="keyword">end</span>
+0091 
+0092 <a name="_sub2" href="#_subfunctions" class="code">function [periodic_x, periodic_y, periodic_z] = mole_periodic_flags3D(bc)</a>
+0093 <span class="comment">% Normalizes the bc argument into one logical flag per axis.</span>
+0094     <span class="keyword">if</span> iscell(bc)
+0095         assert(numel(bc) == 3, <span class="string">'a cell-array bc needs one flag per axis'</span>);
+0096         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc{1});
+0097         periodic_y = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc{2});
+0098         periodic_z = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc{3});
+0099     <span class="keyword">elseif</span> ~ischar(bc) &amp;&amp; numel(bc) == 3
+0100         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc(1));
+0101         periodic_y = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc(2));
+0102         periodic_z = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc(3));
+0103     <span class="keyword">else</span>
+0104         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc);
+0105         periodic_y = periodic_x;
+0106         periodic_z = periodic_x;
+0107     <span class="keyword">end</span>
+0108 <span class="keyword">end</span>
+0109 
+0110 <a name="_sub3" href="#_subfunctions" class="code">function tf = mole_isperiodic3D(flag)</a>
+0111     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
+0112         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0113                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0114         tf = strcmpi(flag, <span class="string">'periodic'</span>);
+0115     <span class="keyword">else</span>
+0116         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
+0117     <span class="keyword">end</span>
+0118 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

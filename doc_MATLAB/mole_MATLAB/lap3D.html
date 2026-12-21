@@ -6,7 +6,7 @@
   <meta name="keywords" content="lap3D">
   <meta name="description" content="Returns a three-dimensional mimetic laplacian operator">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -23,7 +23,7 @@
 <div class="box"><strong>Returns a three-dimensional mimetic laplacian operator</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function L = lap3D(k, m, dx, n, dy, o, dz) </strong></div>
+<div class="box"><strong>function L = lap3D(k, m, dx, n, dy, o, dz, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> Returns a three-dimensional mimetic laplacian operator
@@ -35,13 +35,24 @@
                 n : Number of cells along y-axis
                dy : Step size along y-axis
                 o : Number of cells along z-axis
-               dz : Step size along z-axis</pre></div>
+               dz : Step size along z-axis
+               bc : (optional) boundary-condition flag, forwarded to div3D
+                    and grad3D. Pass 'periodic' (or a nonzero/true value) to
+                    build the PERIODIC Laplacian, which wraps the interior
+                    staggered stencils around the domain instead of using
+                    one-sided boundary closures. Omit (or pass 'none'/0) for
+                    the standard operator, whose boundary rows are placeholders
+                    meant to be overwritten by a BC operator such as
+                    robinBC3D. A periodic problem has no such operator, so
+                    every row of the periodic Laplacian is a real Laplacian.
+                    The flag may also be given per axis, as a three-entry cell
+                    array or vector ordered {x, y, z}.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="div3D.html" class="code" title="function D = div3D(k, m, dx, n, dy, o, dz)">div3D</a>	Returns a three-dimensional mimetic divergence operator</li><li><a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz)">grad3D</a>	Returns a three-dimensional mimetic gradient operator</li></ul>
+<li><a href="div3D.html" class="code" title="function D = div3D(k, m, dx, n, dy, o, dz, bc)">div3D</a>	Returns a three-dimensional mimetic divergence operator</li><li><a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz, bc)">grad3D</a>	Returns a three-dimensional mimetic gradient operator</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -50,7 +61,7 @@ This function is called by:
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function L = lap3D(k, m, dx, n, dy, o, dz)</a>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function L = lap3D(k, m, dx, n, dy, o, dz, bc)</a>
 0002 <span class="comment">% Returns a three-dimensional mimetic laplacian operator</span>
 0003 <span class="comment">%</span>
 0004 <span class="comment">% Parameters:</span>
@@ -61,12 +72,27 @@ This function is called by:
 0009 <span class="comment">%               dy : Step size along y-axis</span>
 0010 <span class="comment">%                o : Number of cells along z-axis</span>
 0011 <span class="comment">%               dz : Step size along z-axis</span>
-0012 
-0013     D = <a href="div3D.html" class="code" title="function D = div3D(k, m, dx, n, dy, o, dz)">div3D</a>(k, m, dx, n, dy, o, dz);
-0014     G = <a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz)">grad3D</a>(k, m, dx, n, dy, o, dz);
-0015     
-0016     L = D*G;
-0017 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0012 <span class="comment">%               bc : (optional) boundary-condition flag, forwarded to div3D</span>
+0013 <span class="comment">%                    and grad3D. Pass 'periodic' (or a nonzero/true value) to</span>
+0014 <span class="comment">%                    build the PERIODIC Laplacian, which wraps the interior</span>
+0015 <span class="comment">%                    staggered stencils around the domain instead of using</span>
+0016 <span class="comment">%                    one-sided boundary closures. Omit (or pass 'none'/0) for</span>
+0017 <span class="comment">%                    the standard operator, whose boundary rows are placeholders</span>
+0018 <span class="comment">%                    meant to be overwritten by a BC operator such as</span>
+0019 <span class="comment">%                    robinBC3D. A periodic problem has no such operator, so</span>
+0020 <span class="comment">%                    every row of the periodic Laplacian is a real Laplacian.</span>
+0021 <span class="comment">%                    The flag may also be given per axis, as a three-entry cell</span>
+0022 <span class="comment">%                    array or vector ordered {x, y, z}.</span>
+0023 
+0024     <span class="keyword">if</span> nargin &lt; 8
+0025         bc = <span class="string">'none'</span>;
+0026     <span class="keyword">end</span>
+0027 
+0028     D = <a href="div3D.html" class="code" title="function D = div3D(k, m, dx, n, dy, o, dz, bc)">div3D</a>(k, m, dx, n, dy, o, dz, bc);
+0029     G = <a href="grad3D.html" class="code" title="function G = grad3D(k, m, dx, n, dy, o, dz, bc)">grad3D</a>(k, m, dx, n, dy, o, dz, bc);
+0030     
+0031     L = D*G;
+0032 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

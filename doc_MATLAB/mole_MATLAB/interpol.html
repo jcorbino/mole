@@ -6,7 +6,7 @@
   <meta name="keywords" content="interpol">
   <meta name="description" content="Returns a m+1 by m+2 one-dimensional interpolator of 2nd-order">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -23,14 +23,28 @@
 <div class="box"><strong>Returns a m+1 by m+2 one-dimensional interpolator of 2nd-order</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function I = interpol(m, c) </strong></div>
+<div class="box"><strong>function I = interpol(m, c, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> Returns a m+1 by m+2 one-dimensional interpolator of 2nd-order
 
  Parameters:
                m : Number of cells
-               c : Left interpolation coeff.</pre></div>
+               c : Left interpolation coeff.
+              bc : (optional) boundary-condition flag. Pass 'periodic'
+                   (or a nonzero/true value) to build the PERIODIC
+                   interpolator, in which the two boundary nodes -- which
+                   are the same physical point -- carry the same wrapped
+                   average of the last and first cells that every interior
+                   node carries. Omit (or pass 'none'/0) for the standard
+                   interpolator, which copies the boundary values verbatim.
+
+                   Use this together with div(k, m, dx, 'periodic'). The
+                   default interpolator reads the two boundary unknowns
+                   instead of wrapping, which leaves eigenvalues of D*I off
+                   the imaginary axis; non-dissipative time integrators such
+                   as leapfrog are then weakly unstable no matter how small
+                   the time step is.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -39,41 +53,76 @@ This function calls:
 </ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="interpol2D.html" class="code" title="function I = interpol2D(m, n, c1, c2)">interpol2D</a>	Returns a two-dimensional interpolator of 2nd-order</li><li><a href="interpol3D.html" class="code" title="function I = interpol3D(m, n, o, c1, c2, c3)">interpol3D</a>	Returns a three-dimensional interpolator of 2nd-order</li></ul>
+<li><a href="interpol2D.html" class="code" title="function I = interpol2D(m, n, c1, c2, bc)">interpol2D</a>	Returns a two-dimensional interpolator of 2nd-order</li><li><a href="interpol3D.html" class="code" title="function I = interpol3D(m, n, o, c1, c2, c3, bc)">interpol3D</a>	Returns a three-dimensional interpolator of 2nd-order</li></ul>
 <!-- crossreference -->
 
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpol(m, c)</a>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpol(m, c, bc)</a>
 0002 <span class="comment">% Returns a m+1 by m+2 one-dimensional interpolator of 2nd-order</span>
 0003 <span class="comment">%</span>
 0004 <span class="comment">% Parameters:</span>
 0005 <span class="comment">%               m : Number of cells</span>
 0006 <span class="comment">%               c : Left interpolation coeff.</span>
-0007 
-0008     <span class="comment">% Assertions:</span>
-0009     assert(m &gt;= 4, <span class="string">'m &gt;= 4'</span>);
-0010     assert(c &gt;= 0 &amp;&amp; c &lt;= 1, <span class="string">'0 &lt;= c &lt;= 1'</span>);
-0011 
-0012     <span class="comment">% Dimensions of I:</span>
-0013     n_rows = m+1;
-0014     n_cols = m+2;
-0015     
-0016     I = sparse(n_rows, n_cols);
-0017     
-0018     I(1, 1) = 1;
-0019     I(<span class="keyword">end</span>, end) = 1;
-0020     
-0021     <span class="comment">% Average between two continuous cells</span>
-0022     avg = [c 1-c];
-0023     
-0024     j = 2;
-0025     <span class="keyword">for</span> i = 2 : n_rows - 1
-0026         I(i, j:j+2-1) = avg;
-0027         j = j + 1;
-0028     <span class="keyword">end</span>
-0029 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+0007 <span class="comment">%              bc : (optional) boundary-condition flag. Pass 'periodic'</span>
+0008 <span class="comment">%                   (or a nonzero/true value) to build the PERIODIC</span>
+0009 <span class="comment">%                   interpolator, in which the two boundary nodes -- which</span>
+0010 <span class="comment">%                   are the same physical point -- carry the same wrapped</span>
+0011 <span class="comment">%                   average of the last and first cells that every interior</span>
+0012 <span class="comment">%                   node carries. Omit (or pass 'none'/0) for the standard</span>
+0013 <span class="comment">%                   interpolator, which copies the boundary values verbatim.</span>
+0014 <span class="comment">%</span>
+0015 <span class="comment">%                   Use this together with div(k, m, dx, 'periodic'). The</span>
+0016 <span class="comment">%                   default interpolator reads the two boundary unknowns</span>
+0017 <span class="comment">%                   instead of wrapping, which leaves eigenvalues of D*I off</span>
+0018 <span class="comment">%                   the imaginary axis; non-dissipative time integrators such</span>
+0019 <span class="comment">%                   as leapfrog are then weakly unstable no matter how small</span>
+0020 <span class="comment">%                   the time step is.</span>
+0021 
+0022     <span class="keyword">if</span> nargin &lt; 3
+0023         bc = <span class="string">'none'</span>;
+0024     <span class="keyword">end</span>
+0025 
+0026     <span class="comment">% Assertions:</span>
+0027     assert(m &gt;= 4, <span class="string">'m &gt;= 4'</span>);
+0028     assert(c &gt;= 0 &amp;&amp; c &lt;= 1, <span class="string">'0 &lt;= c &lt;= 1'</span>);
+0029 
+0030     <span class="keyword">if</span> ischar(bc) || isa(bc, <span class="string">'string'</span>)
+0031         assert(any(strcmpi(bc, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0032                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0033         is_periodic = strcmpi(bc, <span class="string">'periodic'</span>);
+0034     <span class="keyword">else</span>
+0035         is_periodic = ~isempty(bc) &amp;&amp; all(logical(bc));
+0036     <span class="keyword">end</span>
+0037 
+0038     <span class="comment">% Dimensions of I:</span>
+0039     n_rows = m+1;
+0040     n_cols = m+2;
+0041 
+0042     I = sparse(n_rows, n_cols);
+0043 
+0044     <span class="comment">% Average between two continuous cells</span>
+0045     avg = [c 1-c];
+0046 
+0047     <span class="keyword">if</span> is_periodic
+0048         <span class="comment">% Nodes 1 and m+1 coincide, halfway between the last cell (column</span>
+0049         <span class="comment">% m+1) and the first one (column 2), so both rows get the interior</span>
+0050         <span class="comment">% stencil wrapped around the seam. Columns 1 and m+2 are left empty:</span>
+0051         <span class="comment">% a periodic problem carries no independent boundary unknowns.</span>
+0052         I(1,   [m+1 2]) = avg;
+0053         I(<span class="keyword">end</span>, [m+1 2]) = avg;
+0054     <span class="keyword">else</span>
+0055         I(1, 1) = 1;
+0056         I(<span class="keyword">end</span>, end) = 1;
+0057     <span class="keyword">end</span>
+0058 
+0059     j = 2;
+0060     <span class="keyword">for</span> i = 2 : n_rows - 1
+0061         I(i, j:j+2-1) = avg;
+0062         j = j + 1;
+0063     <span class="keyword">end</span>
+0064 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

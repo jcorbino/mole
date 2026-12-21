@@ -1,0 +1,230 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of lap3DCurv</title>
+  <meta name="keywords" content="lap3DCurv">
+  <meta name="description" content="Returns a three-dimensional curvilinear mimetic Laplacian operator">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>lap3DCurv
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns a three-dimensional curvilinear mimetic Laplacian operator</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function L = lap3DCurv(k, X, Y, Z) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns a three-dimensional curvilinear mimetic Laplacian operator
+
+ Parameters:
+                k : Order of accuracy
+                X : x-coordinates (physical) of meshgrid
+                Y : y-coordinates (physical) of meshgrid
+                Z : z-coordinates (physical) of meshgrid
+
+ The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
+ the least that div takes.
+
+ For an n by m by o nodal grid, L takes a scalar field given at the
+ (m+1)(n+1)(o+1) centers and returns its Laplacian at the cell centers.
+ grid3DCurv gives the coordinates of those points; the field should be
+ sampled there. As with lap3D, the rows of the boundary points are left
+ empty, for a boundary operator such as robinBC3D to fill.
+
+ L is the divergence of the gradient in conservative form,
+
+      lap(f) = (d(a_xi . grad f)/dxi + d(a_eta . grad f)/deta
+                                     + d(a_zeta . grad f)/dzeta)/J
+
+ where a_xi = r_eta x r_zeta, a_eta = r_zeta x r_xi and
+ a_zeta = r_xi x r_eta are the area vectors of the faces, r = (x, y, z),
+ and J is the volume of the cell. See lap2DCurv for why this, and not
+ div3DCurv*grad3DCurv, is the operator to solve with: L is as compact as
+ lap3D whichever way the grid is turned.
+
+ The gradient at a face is that of grad3DCurv, all three components of it
+ (see curvChainRule), so L vanishes on linear fields on any grid. The area
+ vectors are written as curls of quantities that live on the edges,
+
+      a_xi = d(r_i * dr_j/dzeta)/deta - d(r_i * dr_j/deta)/dzeta, ...
+
+ for (i, j) = (y, z), (z, x), (x, y), which makes the discrete surface of
+ every cell closed. On a Cartesian grid L reduces to lap3D.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>	Returns the staggered grid of the three-dimensional curvilinear mimetic</li><li><a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>	1D interpolation from faces to centers</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="#_sub1" class="code">function x = mole_column(X)</a></li></ul>
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function L = lap3DCurv(k, X, Y, Z)</a>
+0002 <span class="comment">% Returns a three-dimensional curvilinear mimetic Laplacian operator</span>
+0003 <span class="comment">%</span>
+0004 <span class="comment">% Parameters:</span>
+0005 <span class="comment">%                k : Order of accuracy</span>
+0006 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
+0007 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
+0008 <span class="comment">%                Z : z-coordinates (physical) of meshgrid</span>
+0009 <span class="comment">%</span>
+0010 <span class="comment">% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,</span>
+0011 <span class="comment">% the least that div takes.</span>
+0012 <span class="comment">%</span>
+0013 <span class="comment">% For an n by m by o nodal grid, L takes a scalar field given at the</span>
+0014 <span class="comment">% (m+1)(n+1)(o+1) centers and returns its Laplacian at the cell centers.</span>
+0015 <span class="comment">% grid3DCurv gives the coordinates of those points; the field should be</span>
+0016 <span class="comment">% sampled there. As with lap3D, the rows of the boundary points are left</span>
+0017 <span class="comment">% empty, for a boundary operator such as robinBC3D to fill.</span>
+0018 <span class="comment">%</span>
+0019 <span class="comment">% L is the divergence of the gradient in conservative form,</span>
+0020 <span class="comment">%</span>
+0021 <span class="comment">%      lap(f) = (d(a_xi . grad f)/dxi + d(a_eta . grad f)/deta</span>
+0022 <span class="comment">%                                     + d(a_zeta . grad f)/dzeta)/J</span>
+0023 <span class="comment">%</span>
+0024 <span class="comment">% where a_xi = r_eta x r_zeta, a_eta = r_zeta x r_xi and</span>
+0025 <span class="comment">% a_zeta = r_xi x r_eta are the area vectors of the faces, r = (x, y, z),</span>
+0026 <span class="comment">% and J is the volume of the cell. See lap2DCurv for why this, and not</span>
+0027 <span class="comment">% div3DCurv*grad3DCurv, is the operator to solve with: L is as compact as</span>
+0028 <span class="comment">% lap3D whichever way the grid is turned.</span>
+0029 <span class="comment">%</span>
+0030 <span class="comment">% The gradient at a face is that of grad3DCurv, all three components of it</span>
+0031 <span class="comment">% (see curvChainRule), so L vanishes on linear fields on any grid. The area</span>
+0032 <span class="comment">% vectors are written as curls of quantities that live on the edges,</span>
+0033 <span class="comment">%</span>
+0034 <span class="comment">%      a_xi = d(r_i * dr_j/dzeta)/deta - d(r_i * dr_j/deta)/dzeta, ...</span>
+0035 <span class="comment">%</span>
+0036 <span class="comment">% for (i, j) = (y, z), (z, x), (x, y), which makes the discrete surface of</span>
+0037 <span class="comment">% every cell closed. On a Cartesian grid L reduces to lap3D.</span>
+0038 
+0039     assert(ndims(X) == 3 &amp;&amp; isequal(size(X), size(Y), size(Z)), <span class="keyword">...</span>
+0040                          <span class="string">'X, Y and Z must be 3-D arrays of the same size'</span>);
+0041 
+0042     <span class="comment">% Number of nodes along eta, xi and zeta</span>
+0043     [n, m, o] = size(X);
+0044 
+0045     <span class="comment">% The grid is first moved to its centroid (see grad3DCurv)</span>
+0046     X = X-mean(X(:));
+0047     Y = Y-mean(Y(:));
+0048     Z = Z-mean(Z(:));
+0049     [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = <a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>(k, X, Y, Z);
+0050 
+0051     <span class="comment">% Coordinates of the nodes, of the centers and of the faces</span>
+0052     x = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(X), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Y), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Z)};
+0053     xc = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Zc)};
+0054     xu = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xu), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yu), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Zu)};
+0055     xv = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xv), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yv), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Zv)};
+0056     xw = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xw), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yw), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Zw)};
+0057 
+0058     <span class="comment">% One-dimensional operators along xi, eta and zeta</span>
+0059     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
+0060     b = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
+0061     c = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, o-1);
+0062 
+0063     <span class="comment">% d/dxi, d/deta and d/dzeta of the field at the u-, v- and w-faces</span>
+0064     Ue = kron(c.S, kron(b.S, a.G));
+0065     Un = kron(c.S, kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib));
+0066     Uc = kron(c.Tg, kron(b.S, a.Ig))+kron(c.Tb, kron(b.S, a.Ib));
+0067 
+0068     Ve = kron(c.S, kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb));
+0069     Vn = kron(c.S, kron(b.G, a.S));
+0070     Vc = kron(c.Tg, kron(b.Ig, a.S))+kron(c.Tb, kron(b.Ib, a.S));
+0071 
+0072     We = kron(c.Ig, kron(b.S, a.Tg))+kron(c.Ib, kron(b.S, a.Tb));
+0073     Wn = kron(c.Ig, kron(b.Tg, a.S))+kron(c.Ib, kron(b.Tb, a.S));
+0074     Wc = kron(c.G, kron(b.S, a.S));
+0075 
+0076     <span class="comment">% From the nodes of a line to its cell centers: derivative and</span>
+0077     <span class="comment">% interpolation, the latter as in grid3DCurv</span>
+0078     da = a.S*a.D;
+0079     db = b.S*b.D;
+0080     dc = c.S*c.D;
+0081     pa = a.S*<a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>(k+2, m-1);
+0082     pb = b.S*<a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>(k+2, n-1);
+0083     pc = c.S*<a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>(k+2, o-1);
+0084 
+0085     <span class="comment">% Identities on the nodes and on the cell centers of each axis</span>
+0086     na = speye(m);
+0087     nb = speye(n);
+0088     nc = speye(o);
+0089     ca = speye(m-1);
+0090     cb = speye(n-1);
+0091     cc = speye(o-1);
+0092 
+0093     <span class="comment">% Area vectors of the faces, one Cartesian component at a time</span>
+0094     au = cell(1, 3);
+0095     av = cell(1, 3);
+0096     aw = cell(1, 3);
+0097     <span class="keyword">for</span> i = 1 : 3
+0098         ri = x{mod(i, 3)+1};
+0099         rj = x{mod(i+1, 3)+1};
+0100 
+0101         <span class="comment">% r_i times the derivative of r_j along the edge, on the edges</span>
+0102         <span class="comment">% that run along xi, eta and zeta</span>
+0103         Ee = (kron(nc, kron(nb, pa))*ri).*<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(nc, kron(nb, da)), rj);
+0104         En = (kron(nc, kron(pb, na))*ri).*<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(nc, kron(db, na)), rj);
+0105         Ec = (kron(pc, kron(nb, na))*ri).*<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(dc, kron(nb, na)), rj);
+0106 
+0107         au{i} = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(cc, kron(db, na)), Ec) <span class="keyword">...</span>
+0108                -<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(dc, kron(cb, na)), En);
+0109         av{i} = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(dc, kron(nb, ca)), Ee) <span class="keyword">...</span>
+0110                -<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(cc, kron(nb, da)), Ec);
+0111         aw{i} = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(nc, kron(cb, da)), En) <span class="keyword">...</span>
+0112                -<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(kron(nc, kron(db, ca)), Ee);
+0113     <span class="keyword">end</span>
+0114 
+0115     <span class="comment">% Flux of the gradient across the faces</span>
+0116     Fu = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ue, Un, Uc}, xc, au);
+0117     Fv = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ve, Vn, Vc}, xc, av);
+0118     Fw = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({We, Wn, Wc}, xc, aw);
+0119 
+0120     <span class="comment">% Mimetic divergence along xi, eta and zeta</span>
+0121     De = kron(c.S', kron(b.S', a.D));
+0122     Dn = kron(c.S', kron(b.D, a.S'));
+0123     Dc = kron(c.D, kron(b.S', a.S'));
+0124 
+0125     <span class="comment">% Rows of the cell centers</span>
+0126     cells = false(m+1, n+1, o+1);
+0127     cells(2:end-1, 2:end-1, 2:end-1) = true;
+0128     cells = cells(:);
+0129 
+0130     <span class="comment">% Volume of the cells, from the divergence of the position vector</span>
+0131     J = (De*(au{1}.*xu{1}+au{2}.*xu{2}+au{3}.*xu{3}) <span class="keyword">...</span>
+0132         +Dn*(av{1}.*xv{1}+av{2}.*xv{2}+av{3}.*xv{3}) <span class="keyword">...</span>
+0133         +Dc*(aw{1}.*xw{1}+aw{2}.*xw{2}+aw{3}.*xw{3}))/3;
+0134     assert(all(isfinite(J(cells))) &amp;&amp; all(J(cells) ~= 0), <span class="keyword">...</span>
+0135            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
+0136 
+0137     w = zeros(size(J));
+0138     w(cells) = 1./J(cells);
+0139 
+0140     <span class="comment">% Final 3D curvilinear mimetic Laplacian operator</span>
+0141     L = spdiags(w, 0, numel(w), numel(w))*(De*Fu+Dn*Fv+Dc*Fw);
+0142 <span class="keyword">end</span>
+0143 
+0144 <a name="_sub1" href="#_subfunctions" class="code">function x = mole_column(X)</a>
+0145 <span class="comment">% Flattens a field laid out like meshgrid, with xi running fastest</span>
+0146     x = reshape(permute(X, [2 1 3]), [], 1);
+0147 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

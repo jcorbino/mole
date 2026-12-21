@@ -6,9 +6,9 @@ addpath('../mole_MATLAB')
 
 % Parameters
 e = 1; % Controls "rectangularity" of the grid, e = 0 -> completely rectangular
-k = 4;
-m = 100;
-n = 100;
+k = 4;   % Order of accuracy
+m = 100; % Number of nodes along the x-axis
+n = 100; % Number of nodes along the y-axis
 a = -pi;
 b = 2*pi;
 c = -pi;
@@ -18,9 +18,7 @@ d = pi;
 F = @(X, Y) sin(X)+cos(Y);
 f = @(X, Y) -sin(X)-cos(Y);
 
-dm = (b-a)/(m-1);
-dn = (d-c)/(n-1);
-[X, Y] = meshgrid(a:dm:b, c:dn:d);
+[X, Y] = meshgrid(linspace(a, b, m), linspace(c, d, n));
 Y = Y+e*cos(X);
 
 % Construct nodal Laplacian
@@ -66,5 +64,5 @@ xlabel('x')
 ylabel('y')
 colorbar
 
-fprintf('Maximum error: %.2f\n', max(max(abs(F(X, Y)-Comp))))
-fprintf('Relative error: %.2f%%\n', 100*max(max(abs(F(X, Y)-Comp)))/(max(max(F(X, Y))) - min(min(F(X, Y)))))
+fprintf('Maximum error: %.2e\n', max(max(abs(F(X, Y)-Comp))))
+fprintf('Relative error: %.2e%%\n', 100*max(max(abs(F(X, Y)-Comp)))/(max(max(F(X, Y))) - min(min(F(X, Y)))))

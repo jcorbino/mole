@@ -6,7 +6,7 @@
   <meta name="keywords" content="gradNonUniform">
   <meta name="description" content="Returns a m+1 by m+2 one-dimensional non-uniform mimetic gradient">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
-  <meta name="generator" content="m2html &copy; 2005 Guillaume Flandin">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
   <link type="text/css" rel="stylesheet" href="../m2html.css">
   <script type="text/javascript">
@@ -38,7 +38,7 @@
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="grad.html" class="code" title="function G = grad(k, m, dx, varargin)">grad</a>	Returns a m+1 by m+2 one-dimensional mimetic gradient operator</li></ul>
+<li><a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>	Returns a m+1 by m+2 one-dimensional mimetic gradient operator</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 <li><a href="grad2DNonUniform.html" class="code" title="function G = grad2DNonUniform(k, xticks, yticks)">grad2DNonUniform</a>	Returns a two-dimensional non-uniform mimetic gradient operator</li><li><a href="grad3DNonUniform.html" class="code" title="function G = grad3DNonUniform(k, xticks, yticks, zticks)">grad3DNonUniform</a>	Returns a three-dimensional non-uniform mimetic gradient operator</li></ul>
@@ -57,7 +57,7 @@ This function is called by:
 0008 <span class="comment">%                        (including the boundaries!)</span>
 0009 
 0010     <span class="comment">% Get uniform operator without scaling</span>
-0011     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, varargin)">grad</a>(k, length(ticks)-2, 1);
+0011     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, length(ticks)-2, 1);
 0012     
 0013     [m, ~] = size(G);
 0014     
@@ -71,6 +71,6 @@ This function is called by:
 0022     <span class="comment">% This is the non-uniform operator</span>
 0023     G = J*G;
 0024 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 27-Jan-2021 14:29:32 by <strong><a href="http://www.artefact.tk/software/matlab/m2html/" target="_parent">m2html</a></strong> &copy; 2005</address>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

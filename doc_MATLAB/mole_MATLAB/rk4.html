@@ -1,0 +1,126 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of rk4</title>
+  <meta name="keywords" content="rk4">
+  <meta name="description" content="Explicit Runge-Kutta 4th-order method">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>rk4
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Explicit Runge-Kutta 4th-order method</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function [t, y] = rk4(func, tspan, dt, y0, callback) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Explicit Runge-Kutta 4th-order method
+
+ Returns: t (evaluation points) and y (solutions) of the specified ODE
+
+ Parameters:
+                func : Function handler f(t, y) returning dy/dt, or, for the
+                       linear case dy/dt = A*y, the matrix A itself. Only the
+                       product A*y is ever needed, so the operator may be
+                       assembled however the problem requires -- or not
+                       assembled at all:
+                           f = @(t, s) D*(k*(G*s)) - D*(vel.*(I*s));
+               tspan : [t0 tf]
+                  dt : Step size
+                  y0 : Initial conditions
+            callback : (optional) handler called as callback(t, y, step) after
+                       every step, for plotting or diagnostics. When given,
+                       only the current state is kept and y returns just the
+                       final one, so the memory stays flat. A PDE needs this:
+                       storing the whole trajectory costs
+                       numel(y0)-by-number-of-steps.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function [t, y] = rk4(func, tspan, dt, y0, callback)</a>
+0002 <span class="comment">% Explicit Runge-Kutta 4th-order method</span>
+0003 <span class="comment">%</span>
+0004 <span class="comment">% Returns: t (evaluation points) and y (solutions) of the specified ODE</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                func : Function handler f(t, y) returning dy/dt, or, for the</span>
+0008 <span class="comment">%                       linear case dy/dt = A*y, the matrix A itself. Only the</span>
+0009 <span class="comment">%                       product A*y is ever needed, so the operator may be</span>
+0010 <span class="comment">%                       assembled however the problem requires -- or not</span>
+0011 <span class="comment">%                       assembled at all:</span>
+0012 <span class="comment">%                           f = @(t, s) D*(k*(G*s)) - D*(vel.*(I*s));</span>
+0013 <span class="comment">%               tspan : [t0 tf]</span>
+0014 <span class="comment">%                  dt : Step size</span>
+0015 <span class="comment">%                  y0 : Initial conditions</span>
+0016 <span class="comment">%            callback : (optional) handler called as callback(t, y, step) after</span>
+0017 <span class="comment">%                       every step, for plotting or diagnostics. When given,</span>
+0018 <span class="comment">%                       only the current state is kept and y returns just the</span>
+0019 <span class="comment">%                       final one, so the memory stays flat. A PDE needs this:</span>
+0020 <span class="comment">%                       storing the whole trajectory costs</span>
+0021 <span class="comment">%                       numel(y0)-by-number-of-steps.</span>
+0022 
+0023     <span class="comment">% Linear case: wrap the operator so the loop below only sees a handle</span>
+0024     <span class="keyword">if</span> ~isa(func, <span class="string">'function_handle'</span>)
+0025         A = func;
+0026         func = @(t, y) A*y;
+0027     <span class="keyword">end</span>
+0028 
+0029     t = tspan(1) : dt : tspan(2);
+0030 
+0031     streaming = nargin &gt;= 5 &amp;&amp; ~isempty(callback);
+0032 
+0033     <span class="keyword">if</span> streaming
+0034         y = y0(:);
+0035     <span class="keyword">else</span>
+0036         y = zeros(length(y0), length(t));
+0037         y(:, 1) = y0;
+0038     <span class="keyword">end</span>
+0039 
+0040     <span class="keyword">for</span> i = 1 : length(t) - 1
+0041         <span class="keyword">if</span> streaming
+0042             yi = y;
+0043         <span class="keyword">else</span>
+0044             yi = y(:, i);
+0045         <span class="keyword">end</span>
+0046 
+0047         k1 = func(t(i),        yi);
+0048         k2 = func(t(i) + dt/2, yi + dt/2*k1);
+0049         k3 = func(t(i) + dt/2, yi + dt/2*k2);
+0050         k4 = func(t(i) + dt,   yi + dt*k3);
+0051 
+0052         ynew = yi + dt/6*(k1 + 2*k2 + 2*k3 + k4);
+0053 
+0054         <span class="keyword">if</span> streaming
+0055             y = ynew;
+0056             callback(t(i + 1), y, i);
+0057         <span class="keyword">else</span>
+0058             y(:, i + 1) = ynew;
+0059         <span class="keyword">end</span>
+0060     <span class="keyword">end</span>
+0061 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

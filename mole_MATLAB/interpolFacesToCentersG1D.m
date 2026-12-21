@@ -2,6 +2,7 @@ function I = interpolFacesToCentersG1D(k, m)
 % 1D interpolation from faces to centers
 % centers logical coordinates [1,1.5:m-0.5,m]
 % m is the number of cells in the logical x-axis
+% k is the order of accuracy: 2, 4, 6, 8 or 10
 
     I = sparse(m+2, m+1);
 
@@ -45,6 +46,22 @@ function I = interpolFacesToCentersG1D(k, m)
                 I(i, i-4:i+3) = (1/2048).*[-5 49 -245 1225 1225 -245 49 -5];
             end
             denom = 1;   
+
+        case 10
+            % Not an order the operators themselves reach: it is here for
+            % the staggered grid of the curvilinear operators, which is
+            % interpolated two orders above theirs (see grid2DCurv)
+            I(1, 1) = 262144; I(end, end) = 262144;
+            A = [46189 461890 -692835 1108536 -1385670 1293292 -881790 426360 -138567 27170 -2431; ...
+                 -2431  72930  328185 -291720   306306 -262548  170170 -79560   25245 -4862   429; ...
+                   429  -7150   96525  257400  -150150  108108  -64350  28600   -8775  1650  -143; ...
+                  -143   2002  -15015  120120   210210  -84084   42042 -17160    5005  -910    77];
+            I(2:5, 1:11) = A;
+            I(m-2:m+1, m-9:end) = flipud(fliplr(A));%#ok
+            for i = 6:m-3
+                I(i, i-5:i+4) = 4.*[35 -405 2268 -8820 39690 39690 -8820 2268 -405 35];
+            end
+            denom = 262144;
 
     end
     I = (1/denom).*I;

@@ -15,7 +15,7 @@ for k = ks
     
     sol = D * field;
     
-    if (norm(sol) > tol)
+    if ~(norm(sol) <= tol) % Written so that a NaN fails too
         fprintf("Test FAILED!\n");
     end
 end

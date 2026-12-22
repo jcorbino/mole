@@ -33,7 +33,8 @@ endif
 endif
 
 all: transport1D schrodinger1D maxwell1D elliptic1D elliptic2D vorticity2D amr_elliptic2D taylor_green_vortex \
-     parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D
+     parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D \
+     elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv
 
 transport1D: transport1D.cpp
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o transport1D transport1D.cpp $(LIBS)
@@ -74,6 +75,15 @@ hyperbolic1D: hyperbolic1D.cpp
 elliptic3D: elliptic3D.cpp
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o elliptic3D elliptic3D.cpp $(LIBS)
 
+elliptic2DCurv: elliptic2DCurv.cpp
+	$(CXX) $(CXXFLAGS) $(INCPATH) -o elliptic2DCurv elliptic2DCurv.cpp $(LIBS)
+
+elliptic2DCurvRobin: elliptic2DCurvRobin.cpp
+	$(CXX) $(CXXFLAGS) $(INCPATH) -o elliptic2DCurvRobin elliptic2DCurvRobin.cpp $(LIBS)
+
+elliptic3DCurv: elliptic3DCurv.cpp
+	$(CXX) $(CXXFLAGS) $(INCPATH) -o elliptic3DCurv elliptic3DCurv.cpp $(LIBS)
+
 wave2D: wave2D.cpp
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o wave2D wave2D.cpp $(LIBS)
 
@@ -82,4 +92,5 @@ maxwell2D: maxwell2D.cpp
 
 clean:
 	rm -f transport1D schrodinger1D maxwell1D elliptic1D elliptic2D vorticity2D amr_elliptic2D taylor_green_vortex \
-	      parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D
+	      parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D \
+	      elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv

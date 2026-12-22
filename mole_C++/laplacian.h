@@ -2,7 +2,7 @@
  * @file laplacian.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Header file for the Laplacian operator
- * @version 0.1
+ * @version 3.0
  * @date 2024-05-25
  *
  * @copyright Copyright (c) 2024

@@ -38,7 +38,7 @@ xc = [a a+dx/2 : dx : b-dx/2 b];   % cell space, m+2 long
 xf = a : dx : b;                   % faces/nodes, m+1 long
 ```
 
-## Curvilinear operators (MATLAB only)
+## Curvilinear operators
 
 `div2DCurv`/`grad2DCurv`/`div3DCurv`/`grad3DCurv` take the **nodal** grid as
 `meshgrid` arrays (`[n, m] = size(X)`, so m nodes along ξ) and use the chain
@@ -79,6 +79,20 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
   follow `robinBC2D`/`robinBC3D`), from the grid and not from `G`: `G` holds one
   Cartesian component per face, which is the normal derivative only on a
   boundary aligned with the axes. For Robin add `robinBC2D(k, m-1, 1, n-1, 1, a, 0)`.
+- **C++ port** (`mole_C++/curvilinear.{h,cpp}`): the operators are extra
+  constructors, `Divergence(k, X, Y)`, `Gradient(k, X, Y)`, `Laplacian(k, X, Y)`
+  (flux form) and `RobinBC(k, X, Y, a, b)` (true normal), with `cube`s in 3-D;
+  `Curvilinear::grid` gives the staggered points. They match the MATLAB ones
+  entry by entry to roundoff, with three differences:
+  - **Node arrays are `ndgrid`-like**, `X(i, j)` with i along ξ, so `vectorise`
+    is the flattening. MATLAB takes `meshgrid` arrays, the transposes.
+  - **k = 2, 4, 6 only**, because `Divergence` asserts `k < 7`.
+  - `RobinBC(k, X, Y, a, b)` is MATLAB's
+    `robinBC2D(k, m, 1, n, 1, a, 0) + neumann2DCurv(k, X, Y, b)` in one call.
+
+  `curvilinear.cpp` multiplies sparse by dense with its own loops: Armadillo's
+  product calls BLAS through its wrapper, which `libmole` never links, and the
+  tests would stop linking.
 - At k = 2 the new and the old gradient share the boundary stencil of `grad2D`,
   so neither wins on every field: over random fields the new one has the
   smaller max error on most grids, the old one on an affine grid whose two

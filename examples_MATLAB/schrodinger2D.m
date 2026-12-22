@@ -7,21 +7,21 @@ addpath('../mole_MATLAB')
 % Parameters
 Lxy = 1;              % Length of box in x and y
 k = 2;                % Order of accuracy
-m = 50;               % Grid points in x
-n = 50;               % Grid points in y
+m = 50;               % Number of cells in x
+n = 50;               % Number of cells in y
 nx = 2;               % Energy level in x
 ny = 2;               % Energy level in y
 kx = @(nx) nx*pi/Lxy; % Wave vector in x
 ky = @(ny) ny*pi/Lxy; % Wave vector in y
 dx = Lxy/m;           % Step in x
 dy = Lxy/n;           % Step in y
-dt = dx;              % Time step
+dt = min(dx, dy);     % Time step
 
 % 2D Staggered grid
 xgrid = [0 dx/2:dx:Lxy-dx/2 Lxy]; % Staggered grid x
 ygrid = [0 dy/2:dy:Lxy-dy/2 Lxy]; % Staggered grid y
 
-[X, Y] = meshgrid(xgrid, ygrid);  % Grid
+[X, Y] = ndgrid(xgrid, ygrid);    % Grid. ndgrid, so that x runs fastest
 
 % Mimetic Laplacian operator and interpolator
 L = lap2D(k, m, dx, n, dy);
@@ -47,7 +47,6 @@ for i = 0:105
     psi_old = psi_old + I2*v_old;
     v_new = v_old + I*H(psi_old);
     psi_new = psi_old + I2*v_new;
-    Psi_re = reshape(psi_new, m+2, n+2);
     
     % Plotting
     surf(X, Y, reshape(psi_new, m+2, n+2))

@@ -81,7 +81,7 @@ function N = neumann3DCurv(k, X, Y, Z, b)
     % Outward normal: J*grad(xi) = r_eta x r_zeta,
     % J*grad(eta) = r_zeta x r_xi and J*grad(zeta) = r_xi x r_eta, normalized
     nrm = cell(1, 3);
-    det = zeros(size(se));
+    vol = zeros(size(se));
     for i = 1 : 3
         i1 = mod(i, 3)+1;
         i2 = mod(i+1, 3)+1;
@@ -89,11 +89,11 @@ function N = neumann3DCurv(k, X, Y, Z, b)
         gn = r{i1, 3}.*r{i2, 1}-r{i2, 3}.*r{i1, 1};
         gc = r{i1, 1}.*r{i2, 2}-r{i2, 1}.*r{i1, 2};
         nrm{i} = se.*ge+sn.*gn+sc.*gc;
-        det = det+r{i, 1}.*ge;
+        vol = vol+r{i, 1}.*ge;
     end
     len = sqrt(nrm{1}.^2+nrm{2}.^2+nrm{3}.^2);
     % Handedness of the grid, a property of the whole of it
-    s = sign(sum(det));
+    s = sign(sum(vol));
     assert(s ~= 0 && all(len(rows) > 0), ...
            'The grid is degenerate: its Jacobian vanishes at some points.');
     for i = 1 : 3

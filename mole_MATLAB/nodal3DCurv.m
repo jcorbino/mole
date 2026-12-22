@@ -1,4 +1,7 @@
 function [Nx, Ny, Nz] = nodal3DCurv(k, X, Y, Z, nu)
+% Returns the three-dimensional curvilinear nodal operators: Nx, Ny and Nz
+% give the derivatives along x, y and z of a field sampled at the nodes
+%
 % Parameters:
 %                k : Order of accuracy
 %                X : x-coordinates (physical) of meshgrid

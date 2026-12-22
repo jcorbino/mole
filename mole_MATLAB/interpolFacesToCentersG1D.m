@@ -26,7 +26,7 @@ function I = interpolFacesToCentersG1D(k, m)
 
         case 6
             I(1, 1) = 1024; I(end, end) = 1024;
-            A = [231 1386 -1155  924 -495 154 -21; ... % (2,2) 1278
+            A = [231 1386 -1155  924 -495 154 -21; ...
                  -21  378   945 -420  189 -54   7];
             I(2:3, 1:7) = A;
             I(m:m+1, m-5:end) = flipud(fliplr(A));%#ok

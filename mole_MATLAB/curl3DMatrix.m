@@ -37,10 +37,11 @@ function C = curl3DMatrix(k, m, dx, n, dy, o, dz)
 %                 kron(kron(Gz, In2), Im2)]
 %
 %   Construction (block structure):
-%     C = [  0     -dz    +dy  ]   where dx = I_o1 ⊗ I_n2 ⊗ Gx
-%         [ +dz     0     -dx  ]         dy = I_o1 ⊗ Gy  ⊗ I_m2
-%         [ -dy    +dx     0   ]         dz = Gz  ⊗ I_n? ⊗ I_m?
-%     with appropriate identity sizes for each block.
+%     C = [  0     -dz    +dy  ]   where dx, dy and dz apply Gx, Gy and Gz
+%         [ +dz     0     -dx  ]   along their own axis, times identities
+%         [ -dy    +dx     0   ]   sized to the component each block acts on
+%     (m+1, n+1 or o+1 along the component's own axis, m+2, n+2 or o+2
+%     along the others).
 %
 %   Requires: grad.m
 %

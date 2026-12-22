@@ -1,4 +1,7 @@
 function [Nx, Ny] = nodal2DCurv(k, X, Y, nu)
+% Returns the two-dimensional curvilinear nodal operators: Nx and Ny give
+% the derivatives along x and y of a field sampled at the nodes
+%
 % Parameters:
 %                k : Order of accuracy
 %                X : x-coordinates (physical) of meshgrid

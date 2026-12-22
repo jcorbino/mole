@@ -7,11 +7,23 @@ function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)
 %        grid_name : String with the name of the grid folder
 %                m : Number of nodes along the horizontal axis
 %                n : Number of nodes along the vertical axis
-%        plot_grid : If defined -> grid will be plotted
+%            iters : Maximum number of iterations
+%        plot_grid : (Optional) If true -> plot the grid (default = false)
+%
+% X(i, j) is the node i along the horizontal (xi) axis and j along the
+% vertical (eta) one, which is the ndgrid layout. The curvilinear operators
+% take meshgrid arrays: pass them X' and Y'.
+    
+    if nargin < 5
+        plot_grid = false;
+    end
     
     assert(m > 4 && n > 4, 'm and n must be greater than 4')
     
-    addpath(['grids/' grid_name])
+    % The grid's folder lives next to this file
+    folder = fullfile(fileparts(mfilename('fullpath')), 'grids', grid_name);
+    assert(exist(folder, 'dir') == 7, 'There is no grid named ''%s''', grid_name)
+    addpath(folder) % Ahead of any grid loaded before
     
     % Error tolerance for iterative method
     tol = 10^-6;
@@ -49,7 +61,7 @@ function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)
     errX = zeros(1, iters);
     errY = zeros(1, iters);
     
-    % SOR
+    % Jacobi iteration
     for t = 1 : iters
         i = 2 : m-1;
         j = 2 : n-1;

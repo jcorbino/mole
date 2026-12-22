@@ -7,11 +7,22 @@ function [X, Y] = tfi(grid_name, m, n, plot_grid)
 %        grid_name : String with the name of the grid folder
 %                m : Number of nodes along the horizontal axis
 %                n : Number of nodes along the vertical axis
-%        plot_grid : If defined -> grid will be plotted
+%        plot_grid : (Optional) If true -> plot the grid (default = false)
+%
+% X(i, j) is the node i along the horizontal (xi) axis and j along the
+% vertical (eta) one, which is the ndgrid layout. The curvilinear operators
+% take meshgrid arrays: pass them X' and Y'.
+    
+    if nargin < 4
+        plot_grid = false;
+    end
     
     assert(m > 4 && n > 4, 'm and n must be greater than 4')
     
-    addpath(['grids/' grid_name])
+    % The grid's folder lives next to this file
+    folder = fullfile(fileparts(mfilename('fullpath')), 'grids', grid_name);
+    assert(exist(folder, 'dir') == 7, 'There is no grid named ''%s''', grid_name)
+    addpath(folder) % Ahead of any grid loaded before
     
     % Logical grid
     xi = linspace(0, 1, m);

@@ -10,6 +10,10 @@ function [X, Y] = gridGen(method, grid_name, m, n, plot_grid, varargin)
 %                n : Number of nodes along the vertical axis
 %        plot_grid : If true -> plot the grid
 %         varargin : Maximum number of iterations (Required for TTM)
+%
+% X(i, j) is the node i along the horizontal (xi) axis and j along the
+% vertical (eta) one, which is the ndgrid layout. The curvilinear operators
+% take meshgrid arrays: pass them X' and Y'.
     
     if strcmp(method, 'TFI')
         [X, Y] = tfi(grid_name, m, n, plot_grid);

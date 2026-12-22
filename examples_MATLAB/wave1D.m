@@ -43,7 +43,7 @@ vold = [vold; vold(end)];
 theta = 1/(2-2^(1/3)); % From Peter Young's paper
 
 % Time integration loop
-for t = 0 : TIME/dt
+for t = 1 : TIME/dt % After t steps the solution is at time t*dt
     % Apply "position Verlet" algorithm (2nd-order in time)----------------
     if verlet
         uold = uold + 0.5*dt*vold;

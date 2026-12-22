@@ -4,5 +4,5 @@ all clean: $(SUBDIRS)
 $(SUBDIRS):
 	$(MAKE) -C $@ $(MAKECMDGOALS)
 
-.PHONY: all $(SUBDIRS)
+.PHONY: all clean $(SUBDIRS)
 .NOTPARALLEL:

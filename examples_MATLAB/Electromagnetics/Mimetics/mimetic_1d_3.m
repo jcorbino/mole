@@ -70,7 +70,7 @@ for n = 1:NSTEPS
     % Update Ex
     ex = ex - D * hy;
 
-    % Gaussian soft source at the center
+    % Gaussian soft source near the left end
     ex(5) = ex(5) + exp(-0.5*((t0 - n) / spread)^2);
 
     % Absorbing boundary conditions

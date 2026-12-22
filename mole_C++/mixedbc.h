@@ -2,7 +2,7 @@
  * @file mixedbc.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Header file for the Mixed Boundary Condition operator
- * @version 0.1
+ * @version 3.0
  * @date 2024-08-03
  *
  * @copyright Copyright (c) 2024

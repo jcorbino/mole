@@ -29,7 +29,7 @@ page = SOL(:, :, p);
 
 imagesc(page)
 title([num2str(p) ' page'])
-xlabel('m')
-ylabel('n')
+xlabel('n')
+ylabel('m')
 set(gca, 'YDir', 'Normal')
 colorbar

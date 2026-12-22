@@ -71,7 +71,7 @@ dt2 = (dx/max(V))/3;
 % Select minimum dt
 dt = min(dt1, dt2);
 
-iters = 120;  % 90 = 30s  if dt = 0.3333 because CFL
+iters = 120;  % The time loop below takes 3*iters steps of size dt
 
 % Premultiplication of Laplacian operator
 L = dt*D*spdiags(K, 0, numel(K), numel(K))*G;

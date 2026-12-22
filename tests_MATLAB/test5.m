@@ -34,7 +34,7 @@ for k = ks
         % Solve a linear system of equations
         computed_solution = L\U;
 
-        % Compute error using L2 norm
+        % Compute error using the max norm
         analytical_solution = exp(grid);
         errors(i) = max(abs(computed_solution' - analytical_solution));
     end

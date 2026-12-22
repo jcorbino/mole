@@ -74,6 +74,37 @@ public:
            bool periodic = false);
   
   /**
+   * @brief 2-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1): X(i, j) is the node
+   *        i along xi and j along eta
+   * @param Y y-coordinates of the nodes
+   *
+   * G takes a scalar field given at the (m+2)(n+2) centers and returns its
+   * x-derivative at the (m+1)n u-faces, followed by its y-derivative at the
+   * m(n+1) v-faces. Curvilinear::grid gives the coordinates of all those
+   * points; the field should be sampled there. The grid needs at least 2k+1
+   * cells along each axis. G is of order k, reduces to the Cartesian
+   * Gradient on a Cartesian grid, and never reads the four corner values.
+   */
+  Gradient(u16 k, const mat &X, const mat &Y);
+
+  /**
+   * @brief 3-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1) by (o+1)
+   * @param Y y-coordinates of the nodes
+   * @param Z z-coordinates of the nodes
+   *
+   * G returns the x-derivative at the u-faces, followed by the y-derivative
+   * at the v-faces and the z-derivative at the w-faces. See the 2-D
+   * curvilinear constructor.
+   */
+  Gradient(u16 k, const cube &X, const cube &Y, const cube &Z);
+
+  /**
    * @brief P Vector for the weighted inner product
    * 
    * @return vec Weights depend on the order of accuracy

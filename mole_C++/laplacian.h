@@ -68,6 +68,38 @@ public:
    */
   Laplacian(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
             bool periodic = false);
+
+  /**
+   * @brief 2-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1): X(i, j) is the node
+   *        i along xi and j along eta
+   * @param Y y-coordinates of the nodes
+   *
+   * L takes a scalar field given at the (m+2)(n+2) centers (see
+   * Curvilinear::grid) and returns its Laplacian at the cell centers; the
+   * rows of the boundary points are left empty, for a boundary operator such
+   * as RobinBC to fill. It is the divergence of the gradient in flux form:
+   * each face carries the flux across itself. Use it rather than the product
+   * of the curvilinear Divergence and Gradient, which exchange Cartesian
+   * components and are nearly singular where the grid is turned by 90
+   * degrees. L vanishes on linear fields on any grid and reduces to the
+   * Cartesian Laplacian on a Cartesian grid.
+   */
+  Laplacian(u16 k, const mat &X, const mat &Y);
+
+  /**
+   * @brief 3-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1) by (o+1)
+   * @param Y y-coordinates of the nodes
+   * @param Z z-coordinates of the nodes
+   *
+   * See the 2-D curvilinear constructor.
+   */
+  Laplacian(u16 k, const cube &X, const cube &Y, const cube &Z);
 };
 
 #endif // LAPLACIAN_H

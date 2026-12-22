@@ -79,6 +79,37 @@ public:
              bool periodic = false);
 
   /**
+   * @brief 2-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1): X(i, j) is the node
+   *        i along xi and j along eta
+   * @param Y y-coordinates of the nodes
+   *
+   * D takes the x-component of a vector field at the (m+1)n u-faces,
+   * followed by its y-component at the m(n+1) v-faces, and returns their
+   * divergence at the (m+2)(n+2) centers. Curvilinear::grid gives the
+   * coordinates of all those points; the fields should be sampled there. As
+   * with the Cartesian operator, the rows of the boundary points are left
+   * empty. The grid needs at least 2k+1 cells along each axis. D is of order
+   * k and reduces to the Cartesian Divergence on a Cartesian grid.
+   */
+  Divergence(u16 k, const mat &X, const mat &Y);
+
+  /**
+   * @brief 3-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1) by (o+1)
+   * @param Y y-coordinates of the nodes
+   * @param Z z-coordinates of the nodes
+   *
+   * D takes the x-, y- and z-components at the u-, v- and w-faces. See the
+   * 2-D curvilinear constructor.
+   */
+  Divergence(u16 k, const cube &X, const cube &Y, const cube &Z);
+
+  /**
    * @brief Q Vector for the weighted inner product
    * 
    * @return vec Weights depend on the order of accuracy

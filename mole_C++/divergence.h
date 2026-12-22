@@ -81,7 +81,7 @@ public:
   /**
    * @brief 2-D Curvilinear Constructor
    *
-   * @param k Order of accuracy (2, 4 or 6)
+   * @param k Order of accuracy (2, 4, 6 or 8)
    * @param X x-coordinates of the nodes, (m+1) by (n+1): X(i, j) is the node
    *        i along xi and j along eta
    * @param Y y-coordinates of the nodes
@@ -99,7 +99,7 @@ public:
   /**
    * @brief 3-D Curvilinear Constructor
    *
-   * @param k Order of accuracy (2, 4 or 6)
+   * @param k Order of accuracy (2, 4, 6 or 8)
    * @param X x-coordinates of the nodes, (m+1) by (n+1) by (o+1)
    * @param Y y-coordinates of the nodes
    * @param Z z-coordinates of the nodes

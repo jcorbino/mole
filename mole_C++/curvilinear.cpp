@@ -206,7 +206,7 @@ sp_mat maskedDiagonal(const uvec &rows, Real a) {
 void checkGrid(u16 k, u32 nodes) {
   (void)k;
   (void)nodes;
-  assert(k == 2 || k == 4 || k == 6);
+  assert(k == 2 || k == 4 || k == 6 || k == 8);
   // At least 2k+1 cells (2k+2 nodes) along each axis
   assert(nodes >= (u32)(2 * k + 2));
 }

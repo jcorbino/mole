@@ -28,7 +28,7 @@ int main() {
   Interpol I(m, 0.5);
 
   // Allocate fields
-  vec C(m + 2); // Scalar field (concentrations)
+  vec C(m + 2, fill::zeros); // Scalar field (concentrations)
   vec V(m + 1); // Vector field (velocities)
 
   // Impose initial conditions
@@ -42,7 +42,7 @@ int main() {
   dt /= R;
 
   // Time integration loop
-  for (int i = 0; i <= iter; i++) {
+  for (int i = 0; i < iter; i++) {
 
     // First-order forward-time scheme
     C += dt * (D * (dis * (G * C)) - D * (V % (I * C)));

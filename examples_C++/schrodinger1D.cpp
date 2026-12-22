@@ -11,7 +11,7 @@ int main() {
   int k = 4;   // Operators' order of accuracy
   Real a = -5; // Left boundary
   Real b = 5;  // Right boundary
-  int m = 500; // Number of cells
+  int m = 500; // Number of grid points (m-2 cells)
   vec grid = linspace(a, b, m);
   Real dx = grid(1) - grid(0); // Step size
 

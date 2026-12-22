@@ -45,14 +45,15 @@ int main() {
   grid(m + 1) = east;
 
   // MATLAB's colon operator treats a limit that is a hair under an integer as
-  // that integer, so "0 : t/dt+1" runs one step further than a plain cast
+  // that integer, so "0 : t/dt" runs one step further than a plain cast
   // would. Match it, or the run stops one step early.
-  Real last = t / dt + 1;
+  Real last = t / dt;
   int nsteps = (int)std::floor(last);
   if (last - nsteps > 1.0 - 1e-8)
     nsteps += 1;
 
-  for (int i = 0; i <= nsteps; ++i)
+  // nsteps steps of size dt reach t
+  for (int i = 0; i < nsteps; ++i)
     U = A * U;
 
   for (int i = 0; i < m + 2; ++i)

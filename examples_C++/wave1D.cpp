@@ -43,14 +43,15 @@ int main() {
   auto F = [&](const vec &x) { return vec(c * c * (Lsp * x)); };
 
   // MATLAB's colon operator treats a limit that is a hair under an integer as
-  // that integer, so "0 : TIME/dt" runs one step further than a plain cast
+  // that integer, so "1 : TIME/dt" runs one step further than a plain cast
   // would. Match it, or the run stops one step early.
   Real last = TIME / dt;
   int nsteps = (int)std::floor(last);
   if (last - nsteps > 1.0 - 1e-8)
     nsteps += 1;
 
-  for (int t = 0; t <= nsteps; ++t) {
+  // nsteps steps of size dt reach TIME
+  for (int t = 0; t < nsteps; ++t) {
     // Position Verlet, 2nd-order in time
     uold = uold + 0.5 * dt * vold;
     vec vnew = vold + dt * F(uold);

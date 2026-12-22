@@ -30,6 +30,8 @@
  coordinates
 
  Parameters:
+           method : 'TFI' (transfinite interpolation) or 'TTM'
+                    (Thompson-Thames-Mastin)
         grid_name : String with the name of the grid folder
                 m : Number of nodes along the horizontal axis
                 n : Number of nodes along the vertical axis
@@ -54,24 +56,26 @@ This function is called by:
 0003 <span class="comment">% coordinates</span>
 0004 <span class="comment">%</span>
 0005 <span class="comment">% Parameters:</span>
-0006 <span class="comment">%        grid_name : String with the name of the grid folder</span>
-0007 <span class="comment">%                m : Number of nodes along the horizontal axis</span>
-0008 <span class="comment">%                n : Number of nodes along the vertical axis</span>
-0009 <span class="comment">%        plot_grid : If true -&gt; plot the grid</span>
-0010 <span class="comment">%         varargin : Maximum number of iterations (Required for TTM)</span>
-0011     
-0012     <span class="keyword">if</span> strcmp(method, <span class="string">'TFI'</span>)
-0013         [X, Y] = <a href="tfi.html" class="code" title="function [X, Y] = tfi(grid_name, m, n, plot_grid)">tfi</a>(grid_name, m, n, plot_grid);
-0014     <span class="keyword">elseif</span> strcmp(method, <span class="string">'TTM'</span>)
-0015         <span class="keyword">if</span> ~isempty(varargin)
-0016             [X, Y] = <a href="ttm.html" class="code" title="function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)">ttm</a>(grid_name, m, n, varargin{1}, plot_grid);
-0017         <span class="keyword">else</span>
-0018             disp(<span class="string">'Must specify maximum number of iterations for SOR algorithm.'</span>)
-0019         <span class="keyword">end</span>
-0020     <span class="keyword">else</span>
-0021         disp(<span class="string">'Method must be TFI or TTM.'</span>)
-0022     <span class="keyword">end</span>
-0023 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0006 <span class="comment">%           method : 'TFI' (transfinite interpolation) or 'TTM'</span>
+0007 <span class="comment">%                    (Thompson-Thames-Mastin)</span>
+0008 <span class="comment">%        grid_name : String with the name of the grid folder</span>
+0009 <span class="comment">%                m : Number of nodes along the horizontal axis</span>
+0010 <span class="comment">%                n : Number of nodes along the vertical axis</span>
+0011 <span class="comment">%        plot_grid : If true -&gt; plot the grid</span>
+0012 <span class="comment">%         varargin : Maximum number of iterations (Required for TTM)</span>
+0013     
+0014     <span class="keyword">if</span> strcmp(method, <span class="string">'TFI'</span>)
+0015         [X, Y] = <a href="tfi.html" class="code" title="function [X, Y] = tfi(grid_name, m, n, plot_grid)">tfi</a>(grid_name, m, n, plot_grid);
+0016     <span class="keyword">elseif</span> strcmp(method, <span class="string">'TTM'</span>)
+0017         <span class="keyword">if</span> ~isempty(varargin)
+0018             [X, Y] = <a href="ttm.html" class="code" title="function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)">ttm</a>(grid_name, m, n, varargin{1}, plot_grid);
+0019         <span class="keyword">else</span>
+0020             error(<span class="string">'Must specify the maximum number of iterations for TTM.'</span>)
+0021         <span class="keyword">end</span>
+0022     <span class="keyword">else</span>
+0023         error(<span class="string">'Method must be TFI or TTM.'</span>)
+0024     <span class="keyword">end</span>
+0025 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

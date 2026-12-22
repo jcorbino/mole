@@ -155,7 +155,7 @@ This function is called by:
 0081     <span class="comment">% Outward normal: J*grad(xi) = r_eta x r_zeta,</span>
 0082     <span class="comment">% J*grad(eta) = r_zeta x r_xi and J*grad(zeta) = r_xi x r_eta, normalized</span>
 0083     nrm = cell(1, 3);
-0084     det = zeros(size(se));
+0084     vol = zeros(size(se));
 0085     <span class="keyword">for</span> i = 1 : 3
 0086         i1 = mod(i, 3)+1;
 0087         i2 = mod(i+1, 3)+1;
@@ -163,11 +163,11 @@ This function is called by:
 0089         gn = r{i1, 3}.*r{i2, 1}-r{i2, 3}.*r{i1, 1};
 0090         gc = r{i1, 1}.*r{i2, 2}-r{i2, 1}.*r{i1, 2};
 0091         nrm{i} = se.*ge+sn.*gn+sc.*gc;
-0092         det = det+r{i, 1}.*ge;
+0092         vol = vol+r{i, 1}.*ge;
 0093     <span class="keyword">end</span>
 0094     len = sqrt(nrm{1}.^2+nrm{2}.^2+nrm{3}.^2);
 0095     <span class="comment">% Handedness of the grid, a property of the whole of it</span>
-0096     s = sign(sum(det));
+0096     s = sign(sum(vol));
 0097     assert(s ~= 0 &amp;&amp; all(len(rows) &gt; 0), <span class="keyword">...</span>
 0098            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
 0099     <span class="keyword">for</span> i = 1 : 3
@@ -182,6 +182,6 @@ This function is called by:
 0108 <span class="comment">% Flattens a field laid out like meshgrid, with xi running fastest</span>
 0109     x = reshape(permute(X, [2 1 3]), [], 1);
 0110 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

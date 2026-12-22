@@ -34,22 +34,22 @@ D = div2DCurv(k, X, Y);
 % Gradient of the scalar field: its x-component on the u-faces, followed by
 % its y-component on the v-faces. Fields are flattened with xi running
 % fastest.
-grad = G*reshape(F(Xc, Yc)', [], 1);
-Gx = reshape(grad(1 : (m+1)*n), m+1, n)';
-Gy = reshape(grad((m+1)*n+1 : end), m, n+1)';
+GF = G*reshape(F(Xc, Yc)', [], 1);
+Gx = reshape(GF(1 : (m+1)*n), m+1, n)';
+Gy = reshape(GF((m+1)*n+1 : end), m, n+1)';
 
 % Divergence of the vector field, at the cell centers. As with div2D, the
 % rows of the boundary points are empty.
-div = D*[reshape(Fx(Xu, Yu)', [], 1); reshape(Fy(Xv, Yv)', [], 1)];
-div = reshape(div, m+2, n+2)';
-div = div(2:end-1, 2:end-1);
+DF = D*[reshape(Fx(Xu, Yu)', [], 1); reshape(Fy(Xv, Yv)', [], 1)];
+DF = reshape(DF, m+2, n+2)';
+DF = DF(2:end-1, 2:end-1);
 Xd = Xc(2:end-1, 2:end-1);
 Yd = Yc(2:end-1, 2:end-1);
 
 fprintf('Maximum error of the gradient:   %.2e\n', ...
         max(max(max(abs(Gx-Fx(Xu, Yu)))), max(max(abs(Gy-Fy(Xv, Yv))))))
 fprintf('Maximum error of the divergence: %.2e\n', ...
-        max(max(abs(div-divF(Xd, Yd)))))
+        max(max(abs(DF-divF(Xd, Yd)))))
 
 % Plot the grid
 figure
@@ -65,7 +65,7 @@ axis equal
 % error, and the same for the divergence
 figure
 set(gcf, 'Color', 'w')
-fields = {Fx(Xu, Yu), Gx, Gx-Fx(Xu, Yu), divF(Xd, Yd), div, div-divF(Xd, Yd)};
+fields = {Fx(Xu, Yu), Gx, Gx-Fx(Xu, Yu), divF(Xd, Yd), DF, DF-divF(Xd, Yd)};
 names = {'Exact df/dx', ['Approximation, k = ' num2str(k)], 'Error', ...
          'Exact divergence', ['Approximation, k = ' num2str(k)], 'Error'};
 for i = 1 : 6

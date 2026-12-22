@@ -46,7 +46,7 @@ theta = 1/(2-2^(1/3)); % From Peter Young's paper
 %open(v);
 
 % Time integration loop
-for t = 0 : TIME/dt
+for t = 1 : TIME/dt % After t steps the solution is at time t*dt
     % Apply "position Verlet" algorithm -----------------------------------
     if verlet
         uold = uold + 0.5*dt*vold;

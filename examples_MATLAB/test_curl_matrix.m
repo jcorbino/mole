@@ -59,7 +59,7 @@ subplot(1, 3, 1);
 pcolor(Xn', Yn', curlF');
 shading interp;
 colorbar;
-title('Computed curl (curl2D)');
+title('Computed curl (curl2DMatrix)');
 xlabel('x'); ylabel('y');
 clim([min(curlF(:)) - 0.1, max(curlF(:)) + 0.1]);
 axis equal tight;
@@ -84,7 +84,7 @@ title('Error (computed - analytical)');
 xlabel('x'); ylabel('y');
 axis equal tight;
 
-sgtitle(sprintf('Mimetic curl2D test: F = (-y, x), order = %d, %dx%d grid', order, m, n));
+sgtitle(sprintf('Mimetic curl2DMatrix test: F = (-y, x), order = %d, %dx%d grid', order, m, n));
 
 fprintf('Analytical curl = 2\n');
 fprintf('Computed curl:   min = %.10f, max = %.10f\n', min(curlF(:)), max(curlF(:)));

@@ -10,7 +10,7 @@ dx = 0.314;
 RBC = robinBC(k, m, dx, 1, 0);
 MBC = mixedBC(k, m, dx, 'Dirichlet', 1, 'Dirichlet', 1);
 
-if nnz(RBC(1) - MBC(1)) || nnz(RBC(end) - MBC(end))
+if nnz(RBC(1, :) - MBC(1, :)) || nnz(RBC(end, :) - MBC(end, :))
     fprintf("Test FAILED in 1-D case\n");
     return
 end

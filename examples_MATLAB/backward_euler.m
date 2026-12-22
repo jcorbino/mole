@@ -23,7 +23,7 @@ plot(t, y, 'ro-');
 hold on;
 plot(t, y_exact, 'b--');
 title('IVP solved with backward Euler');
-xlabel('x');
+xlabel('t');
 ylabel('y');
 legend('Approximation', 'Exact', 'Location', 'northwest');
 grid on;

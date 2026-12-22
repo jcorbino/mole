@@ -39,18 +39,18 @@ column = @(A) reshape(permute(A, [2 1 3]), [], 1);
 
 % Gradient of the scalar field: its x-component on the u-faces, followed by
 % its y-component on the v-faces and its z-component on the w-faces
-grad = G*column(F(Xc, Yc, Zc));
+GF = G*column(F(Xc, Yc, Zc));
 nu = (m+1)*n*o;
 nv = m*(n+1)*o;
-Gx = permute(reshape(grad(1 : nu), m+1, n, o), [2 1 3]);
-Gy = permute(reshape(grad(nu+1 : nu+nv), m, n+1, o), [2 1 3]);
-Gz = permute(reshape(grad(nu+nv+1 : end), m, n, o+1), [2 1 3]);
+Gx = permute(reshape(GF(1 : nu), m+1, n, o), [2 1 3]);
+Gy = permute(reshape(GF(nu+1 : nu+nv), m, n+1, o), [2 1 3]);
+Gz = permute(reshape(GF(nu+nv+1 : end), m, n, o+1), [2 1 3]);
 
 % Divergence of the vector field, at the cell centers. As with div3D, the
 % rows of the boundary points are empty.
-div = D*[column(Fx(Xu, Yu, Zu)); column(Fy(Xv, Yv, Zv)); column(Fz(Xw, Yw, Zw))];
-div = permute(reshape(div, m+2, n+2, o+2), [2 1 3]);
-div = div(2:end-1, 2:end-1, 2:end-1);
+DF = D*[column(Fx(Xu, Yu, Zu)); column(Fy(Xv, Yv, Zv)); column(Fz(Xw, Yw, Zw))];
+DF = permute(reshape(DF, m+2, n+2, o+2), [2 1 3]);
+DF = DF(2:end-1, 2:end-1, 2:end-1);
 Xd = Xc(2:end-1, 2:end-1, 2:end-1);
 Yd = Yc(2:end-1, 2:end-1, 2:end-1);
 Zd = Zc(2:end-1, 2:end-1, 2:end-1);
@@ -58,7 +58,7 @@ Zd = Zc(2:end-1, 2:end-1, 2:end-1);
 Ex = Gx-Fx(Xu, Yu, Zu);
 Ey = Gy-Fy(Xv, Yv, Zv);
 Ez = Gz-Fz(Xw, Yw, Zw);
-Ed = div-divF(Xd, Yd, Zd);
+Ed = DF-divF(Xd, Yd, Zd);
 fprintf('Maximum error of the gradient:   %.2e\n', ...
         max([max(abs(Ex(:))), max(abs(Ey(:))), max(abs(Ez(:)))]))
 fprintf('Maximum error of the divergence: %.2e\n', max(abs(Ed(:))))
@@ -84,7 +84,7 @@ axis equal
 % error, and the same for the divergence
 figure
 set(gcf, 'Color', 'w')
-fields = {Fx(Xu, Yu, Zu), Gx, Ex, divF(Xd, Yd, Zd), div, Ed};
+fields = {Fx(Xu, Yu, Zu), Gx, Ex, divF(Xd, Yd, Zd), DF, Ed};
 names = {'Exact df/dx', ['Approximation, k = ' num2str(k)], 'Error', ...
          'Exact divergence', ['Approximation, k = ' num2str(k)], 'Error'};
 for i = 1 : 6

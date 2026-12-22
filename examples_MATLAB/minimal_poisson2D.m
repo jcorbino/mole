@@ -24,7 +24,7 @@ SOL = reshape(SOL, m+2, n+2);
 
 imagesc(SOL)
 title('2D Poisson''s equation')
-xlabel('m')
-ylabel('n')
+xlabel('n')
+ylabel('m')
 set(gca, 'YDir', 'Normal')
 colorbar

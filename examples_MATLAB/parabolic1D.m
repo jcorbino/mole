@@ -35,7 +35,7 @@ if explicit
     L = alpha*dt*L + speye(size(L));
     
     % Time integration loop
-    for i = 0 : t/dt+1
+    for i = 0 : round(t/dt) % The last plot is at t
         plot(grid, U, 'o-')
         axis([0 1 0 105])
         str = sprintf('Explicit \t t = %.2f', i*dt);
@@ -52,7 +52,7 @@ else
     L = -alpha*dt*L + speye(size(L));
     
     % Time integration loop
-    for i = 0 : t/dt+1
+    for i = 0 : round(t/dt) % The last plot is at t
         plot(grid, U, 'o-')
         axis([0 1 0 105])
         str = sprintf('Implicit \t t = %.2f', i*dt);

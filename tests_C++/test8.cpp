@@ -26,7 +26,7 @@ int main() {
   Real tol = 1e-10;
 
   // ---- 1D ----
-  for (int k : {2, 4, 6}) {
+  for (int k : {2, 4, 6, 8}) {
     int m = 30;
     Real L = 2 * datum::pi;
     Real dx = L / m;

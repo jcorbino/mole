@@ -30,7 +30,7 @@
  * take meshgrid arrays instead, which are the transposes of these.)
  *
  * A grid with m by n cells has (m+1) by (n+1) nodes. It needs at least 2k+1
- * cells along each axis, and k = 2, 4 or 6.
+ * cells along each axis, and k = 2, 4, 6 or 8.
  */
 class Curvilinear {
 

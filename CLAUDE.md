@@ -83,10 +83,9 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
   constructors, `Divergence(k, X, Y)`, `Gradient(k, X, Y)`, `Laplacian(k, X, Y)`
   (flux form) and `RobinBC(k, X, Y, a, b)` (true normal), with `cube`s in 3-D;
   `Curvilinear::grid` gives the staggered points. They match the MATLAB ones
-  entry by entry to roundoff, with three differences:
+  entry by entry to roundoff, for k = 2, 4, 6, 8, with two differences:
   - **Node arrays are `ndgrid`-like**, `X(i, j)` with i along ξ, so `vectorise`
     is the flattening. MATLAB takes `meshgrid` arrays, the transposes.
-  - **k = 2, 4, 6 only**, because `Divergence` asserts `k < 7`.
   - `RobinBC(k, X, Y, a, b)` is MATLAB's
     `robinBC2D(k, m, 1, n, 1, a, 0) + neumann2DCurv(k, X, Y, b)` in one call.
 
@@ -136,8 +135,10 @@ interior. Discrete mass is conserved to roundoff.
 - **The default (non-periodic) Laplacian is order k−1**, not k, in the max norm.
   The loss is entirely localised at the rows touching the one-sided closures; the
   deep interior is order k. The periodic Laplacian is uniformly order k.
-- **C++ `Divergence` asserts `k < 7`** while `Gradient` goes to k = 8. MATLAB has
-  no such gap.
+- **At k = 8 the default `Divergence`/`Gradient` reach roundoff on the coarsest
+  grid they allow** (2k+1 cells) for a smooth field, so an order-8 rate cannot
+  be measured there: check the closures by polynomial exactness instead, as
+  `tests_C++/test9.cpp` does.
 
 ## Building and testing
 

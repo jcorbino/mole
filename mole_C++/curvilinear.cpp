@@ -203,12 +203,12 @@ sp_mat maskedDiagonal(const uvec &rows, Real a) {
   return sp_mat(locations, values, rows.n_elem, rows.n_elem, true);
 }
 
-void checkGrid(u16 k, u32 cells) {
+void checkGrid(u16 k, u32 nodes) {
   (void)k;
-  (void)cells;
+  (void)nodes;
   assert(k == 2 || k == 4 || k == 6);
   // At least 2k+1 cells (2k+2 nodes) along each axis
-  assert(cells >= (u32)(2 * k + 1));
+  assert(nodes >= (u32)(2 * k + 2));
 }
 
 // Derivative along a line of centers, at the centers themselves: the boundary
@@ -475,7 +475,7 @@ void Curvilinear::grid(u16 k, const mat &X, const mat &Y, mat &Xc, mat &Yc) {
   assert(X.n_rows == Y.n_rows && X.n_cols == Y.n_cols);
   u32 m = X.n_rows; // Nodes along xi
   u32 n = X.n_cols; // Nodes along eta
-  checkGrid(k, std::min(m, n) - 1);
+  checkGrid(k, std::min(m, n));
 
   // Nodes to centers along xi and along eta
   sp_mat Pm = nodesToCenters(k + 2, m - 1);
@@ -490,7 +490,7 @@ void Curvilinear::grid(u16 k, const mat &X, const mat &Y, mat &Xc, mat &Yc,
   assert(X.n_rows == Y.n_rows && X.n_cols == Y.n_cols);
   u32 m = X.n_rows;
   u32 n = X.n_cols;
-  checkGrid(k, std::min(m, n) - 1);
+  checkGrid(k, std::min(m, n));
 
   sp_mat Pm = nodesToCenters(k + 2, m - 1);
   sp_mat Pn = nodesToCenters(k + 2, n - 1);
@@ -510,10 +510,14 @@ void Curvilinear::grid(u16 k, const mat &X, const mat &Y, mat &Xc, mat &Yc,
 
 void Curvilinear::grid(u16 k, const cube &X, const cube &Y, const cube &Z,
                        cube &Xc, cube &Yc, cube &Zc) {
+  assert(X.n_rows == Y.n_rows && X.n_cols == Y.n_cols &&
+         X.n_slices == Y.n_slices);
+  assert(X.n_rows == Z.n_rows && X.n_cols == Z.n_cols &&
+         X.n_slices == Z.n_slices);
   u32 m = X.n_rows;
   u32 n = X.n_cols;
   u32 o = X.n_slices;
-  checkGrid(k, std::min(m, std::min(n, o)) - 1);
+  checkGrid(k, std::min(m, std::min(n, o)));
 
   sp_mat Pm = nodesToCenters(k + 2, m - 1);
   sp_mat Pn = nodesToCenters(k + 2, n - 1);

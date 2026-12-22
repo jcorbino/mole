@@ -3,6 +3,8 @@ function [X, Y] = gridGen(method, grid_name, m, n, plot_grid, varargin)
 % coordinates
 %
 % Parameters:
+%           method : 'TFI' (transfinite interpolation) or 'TTM'
+%                    (Thompson-Thames-Mastin)
 %        grid_name : String with the name of the grid folder
 %                m : Number of nodes along the horizontal axis
 %                n : Number of nodes along the vertical axis
@@ -15,9 +17,9 @@ function [X, Y] = gridGen(method, grid_name, m, n, plot_grid, varargin)
         if ~isempty(varargin)
             [X, Y] = ttm(grid_name, m, n, varargin{1}, plot_grid);
         else
-            disp('Must specify maximum number of iterations for SOR algorithm.')
+            error('Must specify the maximum number of iterations for TTM.')
         end
     else
-        disp('Method must be TFI or TTM.')
+        error('Method must be TFI or TTM.')
     end
 end

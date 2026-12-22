@@ -25,36 +25,39 @@ LIBS += -lsuperlu
 endif
 endif
 
+# The library and its headers: a change to either rebuilds every program
+MOLE_DEPS = $(wildcard $(MOLE)/*.h $(MOLE)/libmole.a $(MOLE)/libmole.so)
+
 all: test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11 test12 run
 
-test1: test1.cpp
+test1: test1.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test1 test1.cpp $(LIBS)
 
-test2: test2.cpp
+test2: test2.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test2 test2.cpp $(LIBS)
 
-test3: test3.cpp
+test3: test3.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test3 test3.cpp $(LIBS)
 
-test4: test4.cpp
+test4: test4.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test4 test4.cpp $(LIBS)
 
-test5: test5.cpp
+test5: test5.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test5 test5.cpp $(LIBS)
 
-test6: test6.cpp
+test6: test6.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test6 test6.cpp $(LIBS)
-test7: test7.cpp
+test7: test7.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test7 test7.cpp $(LIBS)
-test8: test8.cpp
+test8: test8.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test8 test8.cpp $(LIBS)
-test9: test9.cpp
+test9: test9.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test9 test9.cpp $(LIBS)
-test10: test10.cpp
+test10: test10.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test10 test10.cpp $(LIBS)
-test11: test11.cpp
+test11: test11.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test11 test11.cpp $(LIBS)
-test12: test12.cpp
+test12: test12.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test12 test12.cpp $(LIBS)
 
 run: test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11 test12

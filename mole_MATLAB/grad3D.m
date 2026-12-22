@@ -64,6 +64,8 @@ function [periodic_x, periodic_y, periodic_z] = mole_periodic_flags3D(bc)
         periodic_y = mole_isperiodic3D(bc(2));
         periodic_z = mole_isperiodic3D(bc(3));
     else
+        assert(ischar(bc) || numel(bc) <= 1, ...
+               'a vector bc needs one flag per axis');
         periodic_x = mole_isperiodic3D(bc);
         periodic_y = periodic_x;
         periodic_z = periodic_x;

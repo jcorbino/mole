@@ -121,20 +121,22 @@ This function is called by:
 0055         periodic_x = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc(1));
 0056         periodic_y = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc(2));
 0057     <span class="keyword">else</span>
-0058         periodic_x = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc);
-0059         periodic_y = periodic_x;
-0060     <span class="keyword">end</span>
-0061 <span class="keyword">end</span>
-0062 
-0063 <a name="_sub2" href="#_subfunctions" class="code">function tf = mole_isperiodic2D(flag)</a>
-0064     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
-0065         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
-0066                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
-0067         tf = strcmpi(flag, <span class="string">'periodic'</span>);
-0068     <span class="keyword">else</span>
-0069         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
-0070     <span class="keyword">end</span>
-0071 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0058         assert(ischar(bc) || numel(bc) &lt;= 1, <span class="keyword">...</span>
+0059                <span class="string">'a vector bc needs one flag per axis'</span>);
+0060         periodic_x = <a href="#_sub2" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc);
+0061         periodic_y = periodic_x;
+0062     <span class="keyword">end</span>
+0063 <span class="keyword">end</span>
+0064 
+0065 <a name="_sub2" href="#_subfunctions" class="code">function tf = mole_isperiodic2D(flag)</a>
+0066     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
+0067         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0068                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0069         tf = strcmpi(flag, <span class="string">'periodic'</span>);
+0070     <span class="keyword">else</span>
+0071         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
+0072     <span class="keyword">end</span>
+0073 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

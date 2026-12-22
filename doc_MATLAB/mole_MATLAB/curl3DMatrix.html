@@ -64,10 +64,11 @@
                  kron(kron(Gz, In2), Im2)]
 
    Construction (block structure):
-     C = [  0     -dz    +dy  ]   where dx = I_o1 ⊗ I_n2 ⊗ Gx
-         [ +dz     0     -dx  ]         dy = I_o1 ⊗ Gy  ⊗ I_m2
-         [ -dy    +dx     0   ]         dz = Gz  ⊗ I_n? ⊗ I_m?
-     with appropriate identity sizes for each block.
+     C = [  0     -dz    +dy  ]   where dx, dy and dz apply Gx, Gy and Gz
+         [ +dz     0     -dx  ]   along their own axis, times identities
+         [ -dy    +dx     0   ]   sized to the component each block acts on
+     (m+1, n+1 or o+1 along the component's own axis, m+2, n+2 or o+2
+     along the others).
 
    Requires: grad.m</pre></div>
 
@@ -123,63 +124,64 @@ This function is called by:
 0037 <span class="comment">%                 kron(kron(Gz, In2), Im2)]</span>
 0038 <span class="comment">%</span>
 0039 <span class="comment">%   Construction (block structure):</span>
-0040 <span class="comment">%     C = [  0     -dz    +dy  ]   where dx = I_o1 ⊗ I_n2 ⊗ Gx</span>
-0041 <span class="comment">%         [ +dz     0     -dx  ]         dy = I_o1 ⊗ Gy  ⊗ I_m2</span>
-0042 <span class="comment">%         [ -dy    +dx     0   ]         dz = Gz  ⊗ I_n? ⊗ I_m?</span>
-0043 <span class="comment">%     with appropriate identity sizes for each block.</span>
-0044 <span class="comment">%</span>
-0045 <span class="comment">%   Requires: grad.m</span>
-0046 <span class="comment">%</span>
-0047 
-0048     <span class="comment">% 1D mimetic gradient operators</span>
-0049     Gx = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, dx);  <span class="comment">% (m+1) x (m+2)</span>
-0050     Gy = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, n, dy);  <span class="comment">% (n+1) x (n+2)</span>
-0051     Gz = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, o, dz);  <span class="comment">% (o+1) x (o+2)</span>
-0052 
-0053     <span class="comment">% Identity matrices</span>
-0054     Im1 = speye(m + 1);  Im2 = speye(m + 2);
-0055     In1 = speye(n + 1);  In2 = speye(n + 2);
-0056     Io1 = speye(o + 1);  Io2 = speye(o + 2);
-0057 
-0058     <span class="comment">% --- Face-based input sizes ---</span>
-0059     sFx = (m + 1) * (n + 2) * (o + 2);
-0060     sFy = (m + 2) * (n + 1) * (o + 2);
-0061     sFz = (m + 2) * (n + 2) * (o + 1);
-0062 
-0063     <span class="comment">% --- Edge-based output sizes ---</span>
-0064     sCx = (m + 2) * (n + 1) * (o + 1);
-0065     sCy = (m + 1) * (n + 2) * (o + 1);
-0066     sCz = (m + 1) * (n + 1) * (o + 2);
-0067 
-0068     <span class="comment">% === Row 1: Cx = dFz/dy - dFy/dz ===</span>
-0069     <span class="comment">% dFz/dy: Fz has grid (m+2, n+2, o+1), apply Gy along y</span>
-0070     dFz_dy = kron(kron(Io1, Gy), Im2);    <span class="comment">% (o+1)(n+1)(m+2) x (o+1)(n+2)(m+2)</span>
-0071     <span class="comment">% dFy/dz: Fy has grid (m+2, n+1, o+2), apply Gz along z</span>
-0072     dFy_dz = kron(kron(Gz, In1), Im2);    <span class="comment">% (o+1)(n+1)(m+2) x (o+2)(n+1)(m+2)</span>
-0073 
-0074     <span class="comment">% === Row 2: Cy = dFx/dz - dFz/dx ===</span>
-0075     <span class="comment">% dFx/dz: Fx has grid (m+1, n+2, o+2), apply Gz along z</span>
-0076     dFx_dz = kron(kron(Gz, In2), Im1);    <span class="comment">% (o+1)(n+2)(m+1) x (o+2)(n+2)(m+1)</span>
-0077     <span class="comment">% dFz/dx: Fz has grid (m+2, n+2, o+1), apply Gx along x</span>
-0078     dFz_dx = kron(kron(Io1, In2), Gx);    <span class="comment">% (o+1)(n+2)(m+1) x (o+1)(n+2)(m+2)</span>
-0079 
-0080     <span class="comment">% === Row 3: Cz = dFy/dx - dFx/dy ===</span>
-0081     <span class="comment">% dFy/dx: Fy has grid (m+2, n+1, o+2), apply Gx along x</span>
-0082     dFy_dx = kron(kron(Io2, In1), Gx);    <span class="comment">% (o+2)(n+1)(m+1) x (o+2)(n+1)(m+2)</span>
-0083     <span class="comment">% dFx/dy: Fx has grid (m+1, n+2, o+2), apply Gy along y</span>
-0084     dFx_dy = kron(kron(Io2, Gy), Im1);    <span class="comment">% (o+2)(n+1)(m+1) x (o+2)(n+2)(m+1)</span>
-0085 
-0086     <span class="comment">% === Zero blocks ===</span>
-0087     Z1 = sparse(sCx, sFx);
-0088     Z2 = sparse(sCy, sFy);
-0089     Z3 = sparse(sCz, sFz);
-0090 
-0091     <span class="comment">% === Assemble the 3x3 block curl matrix ===</span>
-0092     <span class="comment">%          [   Fx       Fy        Fz    ]</span>
-0093     C = [ Z1,    -dFy_dz,   dFz_dy;   <span class="keyword">...</span><span class="comment">  % Cx = dFz/dy - dFy/dz</span>
-0094           dFx_dz, Z2,      -dFz_dx;   <span class="keyword">...</span><span class="comment">  % Cy = dFx/dz - dFz/dx</span>
-0095          -dFx_dy,  dFy_dx,  Z3      ];     <span class="comment">% Cz = dFy/dx - dFx/dy</span>
-0096 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0040 <span class="comment">%     C = [  0     -dz    +dy  ]   where dx, dy and dz apply Gx, Gy and Gz</span>
+0041 <span class="comment">%         [ +dz     0     -dx  ]   along their own axis, times identities</span>
+0042 <span class="comment">%         [ -dy    +dx     0   ]   sized to the component each block acts on</span>
+0043 <span class="comment">%     (m+1, n+1 or o+1 along the component's own axis, m+2, n+2 or o+2</span>
+0044 <span class="comment">%     along the others).</span>
+0045 <span class="comment">%</span>
+0046 <span class="comment">%   Requires: grad.m</span>
+0047 <span class="comment">%</span>
+0048 
+0049     <span class="comment">% 1D mimetic gradient operators</span>
+0050     Gx = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, dx);  <span class="comment">% (m+1) x (m+2)</span>
+0051     Gy = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, n, dy);  <span class="comment">% (n+1) x (n+2)</span>
+0052     Gz = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, o, dz);  <span class="comment">% (o+1) x (o+2)</span>
+0053 
+0054     <span class="comment">% Identity matrices</span>
+0055     Im1 = speye(m + 1);  Im2 = speye(m + 2);
+0056     In1 = speye(n + 1);  In2 = speye(n + 2);
+0057     Io1 = speye(o + 1);  Io2 = speye(o + 2);
+0058 
+0059     <span class="comment">% --- Face-based input sizes ---</span>
+0060     sFx = (m + 1) * (n + 2) * (o + 2);
+0061     sFy = (m + 2) * (n + 1) * (o + 2);
+0062     sFz = (m + 2) * (n + 2) * (o + 1);
+0063 
+0064     <span class="comment">% --- Edge-based output sizes ---</span>
+0065     sCx = (m + 2) * (n + 1) * (o + 1);
+0066     sCy = (m + 1) * (n + 2) * (o + 1);
+0067     sCz = (m + 1) * (n + 1) * (o + 2);
+0068 
+0069     <span class="comment">% === Row 1: Cx = dFz/dy - dFy/dz ===</span>
+0070     <span class="comment">% dFz/dy: Fz has grid (m+2, n+2, o+1), apply Gy along y</span>
+0071     dFz_dy = kron(kron(Io1, Gy), Im2);    <span class="comment">% (o+1)(n+1)(m+2) x (o+1)(n+2)(m+2)</span>
+0072     <span class="comment">% dFy/dz: Fy has grid (m+2, n+1, o+2), apply Gz along z</span>
+0073     dFy_dz = kron(kron(Gz, In1), Im2);    <span class="comment">% (o+1)(n+1)(m+2) x (o+2)(n+1)(m+2)</span>
+0074 
+0075     <span class="comment">% === Row 2: Cy = dFx/dz - dFz/dx ===</span>
+0076     <span class="comment">% dFx/dz: Fx has grid (m+1, n+2, o+2), apply Gz along z</span>
+0077     dFx_dz = kron(kron(Gz, In2), Im1);    <span class="comment">% (o+1)(n+2)(m+1) x (o+2)(n+2)(m+1)</span>
+0078     <span class="comment">% dFz/dx: Fz has grid (m+2, n+2, o+1), apply Gx along x</span>
+0079     dFz_dx = kron(kron(Io1, In2), Gx);    <span class="comment">% (o+1)(n+2)(m+1) x (o+1)(n+2)(m+2)</span>
+0080 
+0081     <span class="comment">% === Row 3: Cz = dFy/dx - dFx/dy ===</span>
+0082     <span class="comment">% dFy/dx: Fy has grid (m+2, n+1, o+2), apply Gx along x</span>
+0083     dFy_dx = kron(kron(Io2, In1), Gx);    <span class="comment">% (o+2)(n+1)(m+1) x (o+2)(n+1)(m+2)</span>
+0084     <span class="comment">% dFx/dy: Fx has grid (m+1, n+2, o+2), apply Gy along y</span>
+0085     dFx_dy = kron(kron(Io2, Gy), Im1);    <span class="comment">% (o+2)(n+1)(m+1) x (o+2)(n+2)(m+1)</span>
+0086 
+0087     <span class="comment">% === Zero blocks ===</span>
+0088     Z1 = sparse(sCx, sFx);
+0089     Z2 = sparse(sCy, sFy);
+0090     Z3 = sparse(sCz, sFz);
+0091 
+0092     <span class="comment">% === Assemble the 3x3 block curl matrix ===</span>
+0093     <span class="comment">%          [   Fx       Fy        Fz    ]</span>
+0094     C = [ Z1,    -dFy_dz,   dFz_dy;   <span class="keyword">...</span><span class="comment">  % Cx = dFz/dy - dFy/dz</span>
+0095           dFx_dz, Z2,      -dFz_dx;   <span class="keyword">...</span><span class="comment">  % Cy = dFx/dz - dFz/dx</span>
+0096          -dFx_dy,  dFy_dx,  Z3      ];     <span class="comment">% Cz = dFy/dx - dFx/dy</span>
+0097 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

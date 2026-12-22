@@ -51,10 +51,10 @@ laplacian.o: laplacian.cpp laplacian.h divergence.h gradient.h utils.h
 interpol.o: interpol.cpp interpol.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o interpol.o interpol.cpp
 
-mixedbc.o: mixedbc.cpp mixedbc.h utils.h
+mixedbc.o: mixedbc.cpp mixedbc.h gradient.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o mixedbc.o mixedbc.cpp
 
-robinbc.o: robinbc.cpp robinbc.h utils.h
+robinbc.o: robinbc.cpp robinbc.h gradient.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o robinbc.o robinbc.cpp
 
 rk4.o: rk4.cpp rk4.h utils.h

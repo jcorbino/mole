@@ -70,7 +70,7 @@ This function is called by:
 0018     len = k + 2*ceil(nu/2) - 1;
 0019 
 0020     <span class="comment">% Validate inputs</span>
-0021     assert(mod(k, 2) == 0, <span class="keyword">...</span>
+0021     assert(k &gt;= 2 &amp;&amp; mod(k, 2) == 0, <span class="keyword">...</span>
 0022         <span class="string">'k must be a positive even integer (got k=%d).'</span>, k);
 0023     assert(nu &gt;= 1 &amp;&amp; mod(nu, 1) == 0, <span class="keyword">...</span>
 0024         <span class="string">'nu must be a positive integer (got nu=%d).'</span>, nu);
@@ -158,6 +158,6 @@ This function is called by:
 0106 
 0107     w = C(nu+1, :);
 0108 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

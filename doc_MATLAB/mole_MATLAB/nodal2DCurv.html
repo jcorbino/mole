@@ -4,7 +4,7 @@
 <head>
   <title>Description of nodal2DCurv</title>
   <meta name="keywords" content="nodal2DCurv">
-  <meta name="description" content="Parameters:">
+  <meta name="description" content="Returns the two-dimensional curvilinear nodal operators: Nx and Ny give">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
   <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
@@ -20,13 +20,16 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Parameters:</strong></div>
+<div class="box"><strong>Returns the two-dimensional curvilinear nodal operators: Nx and Ny give</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="box"><strong>function [Nx, Ny] = nodal2DCurv(k, X, Y, nu) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Parameters:
+<div class="fragment"><pre class="comment"> Returns the two-dimensional curvilinear nodal operators: Nx and Ny give
+ the derivatives along x and y of a field sampled at the nodes
+
+ Parameters:
                 k : Order of accuracy
                 X : x-coordinates (physical) of meshgrid
                 Y : y-coordinates (physical) of meshgrid
@@ -51,55 +54,58 @@ This function is called by:
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function [Nx, Ny] = nodal2DCurv(k, X, Y, nu)</a>
-0002 <span class="comment">% Parameters:</span>
-0003 <span class="comment">%                k : Order of accuracy</span>
-0004 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
-0005 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
-0006 <span class="comment">%               nu : (Optional) Order of the derivative (default = 1)</span>
-0007 <span class="comment">%</span>
-0008 <span class="comment">% Note: the curvilinear chain-rule transformation is exact only for nu = 1.</span>
-0009 <span class="comment">% For nu &gt; 1, the operator applies nu-th order computational-space</span>
-0010 <span class="comment">% differences and then multiplies by the first-order metric coefficients;</span>
-0011 <span class="comment">% this does NOT yield the nu-th physical partial derivatives in general.</span>
-0012 
-0013     <span class="keyword">if</span> nargin &lt; 4
-0014         nu = 1;
-0015     <span class="keyword">end</span>
-0016 
-0017     <span class="comment">% Dimensions of nodal grid</span>
-0018     [n, m] = size(X);
+0002 <span class="comment">% Returns the two-dimensional curvilinear nodal operators: Nx and Ny give</span>
+0003 <span class="comment">% the derivatives along x and y of a field sampled at the nodes</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%                k : Order of accuracy</span>
+0007 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
+0008 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
+0009 <span class="comment">%               nu : (Optional) Order of the derivative (default = 1)</span>
+0010 <span class="comment">%</span>
+0011 <span class="comment">% Note: the curvilinear chain-rule transformation is exact only for nu = 1.</span>
+0012 <span class="comment">% For nu &gt; 1, the operator applies nu-th order computational-space</span>
+0013 <span class="comment">% differences and then multiplies by the first-order metric coefficients;</span>
+0014 <span class="comment">% this does NOT yield the nu-th physical partial derivatives in general.</span>
+0015 
+0016     <span class="keyword">if</span> nargin &lt; 4
+0017         nu = 1;
+0018     <span class="keyword">end</span>
 0019 
-0020     <span class="comment">% Validate grid dimensions (k, nu compatibility is checked inside nodal)</span>
-0021     assert(k + 2*ceil(nu/2) - 1 &lt;= m, <span class="keyword">...</span>
-0022         <span class="string">'Not enough cells along x for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
-0023         k, nu, m-1);
-0024     assert(k + 2*ceil(nu/2) - 1 &lt;= n, <span class="keyword">...</span>
-0025         <span class="string">'Not enough cells along y for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
-0026         k, nu, n-1);
-0027 
-0028     <span class="comment">% Get the determinant of the jacobian and the metrics</span>
-0029     [J, Xe, Xn, Ye, Yn] = <a href="jacobian2D.html" class="code" title="function [J, Xe, Xn, Ye, Yn] = jacobian2D(k, X, Y)">jacobian2D</a>(k, X, Y);
-0030     
-0031     len = n*m;
-0032     
-0033     <span class="comment">% Convert metrics to diagonal matrices</span>
-0034     J = spdiags(1./J, 0, len, len);
-0035     Xe = spdiags(Xe, 0, len, len);
-0036     Xn = spdiags(Xn, 0, len, len);
-0037     Ye = spdiags(Ye, 0, len, len);
-0038     Yn = spdiags(Yn, 0, len, len);
-0039     
-0040     <span class="comment">% Construct 2D uniform nodal operator</span>
-0041     N = <a href="nodal2D.html" class="code" title="function N = nodal2D(k, m, dx, n, dy, nu)">nodal2D</a>(k, m, 1, n, 1, nu); <span class="comment">% N is tall and skinny</span>
-0042     Ne = N(1:len, :);
-0043     Nn = N(len+1:<span class="keyword">end</span>, :);
-0044     
-0045     <span class="comment">% Apply transformation</span>
-0046     Nx = J*(Yn*Ne-Ye*Nn);
-0047     Ny = J*(-Xn*Ne+Xe*Nn);
-0048     
-0049     <span class="comment">% [J*Yn -J*Ye; J*-Xn J*Xe]*[Ne; Nn]</span>
-0050 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0020     <span class="comment">% Dimensions of nodal grid</span>
+0021     [n, m] = size(X);
+0022 
+0023     <span class="comment">% Validate grid dimensions (k, nu compatibility is checked inside nodal)</span>
+0024     assert(k + 2*ceil(nu/2) - 1 &lt;= m, <span class="keyword">...</span>
+0025         <span class="string">'Not enough cells along x for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0026         k, nu, m-1);
+0027     assert(k + 2*ceil(nu/2) - 1 &lt;= n, <span class="keyword">...</span>
+0028         <span class="string">'Not enough cells along y for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0029         k, nu, n-1);
+0030 
+0031     <span class="comment">% Get the determinant of the jacobian and the metrics</span>
+0032     [J, Xe, Xn, Ye, Yn] = <a href="jacobian2D.html" class="code" title="function [J, Xe, Xn, Ye, Yn] = jacobian2D(k, X, Y)">jacobian2D</a>(k, X, Y);
+0033     
+0034     len = n*m;
+0035     
+0036     <span class="comment">% Convert metrics to diagonal matrices</span>
+0037     J = spdiags(1./J, 0, len, len);
+0038     Xe = spdiags(Xe, 0, len, len);
+0039     Xn = spdiags(Xn, 0, len, len);
+0040     Ye = spdiags(Ye, 0, len, len);
+0041     Yn = spdiags(Yn, 0, len, len);
+0042     
+0043     <span class="comment">% Construct 2D uniform nodal operator</span>
+0044     N = <a href="nodal2D.html" class="code" title="function N = nodal2D(k, m, dx, n, dy, nu)">nodal2D</a>(k, m, 1, n, 1, nu); <span class="comment">% N is tall and skinny</span>
+0045     Ne = N(1:len, :);
+0046     Nn = N(len+1:<span class="keyword">end</span>, :);
+0047     
+0048     <span class="comment">% Apply transformation</span>
+0049     Nx = J*(Yn*Ne-Ye*Nn);
+0050     Ny = J*(-Xn*Ne+Xe*Nn);
+0051     
+0052     <span class="comment">% [J*Yn -J*Ye; J*-Xn J*Xe]*[Ne; Nn]</span>
+0053 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

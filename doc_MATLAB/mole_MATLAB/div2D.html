@@ -46,12 +46,12 @@
 
                     Along a periodic axis the two boundary nodes are the same
                     physical point, so the transverse component reaching them
-                    is taken as the wrapped average of the last and the first
-                    cell rather than being left at zero. That makes every row
-                    of D -- boundary nodes and corners included -- an actual
-                    divergence, which is what a periodic problem needs, since
-                    there is no BC operator coming afterwards to overwrite
-                    those rows.</pre></div>
+                    is taken as the order-k staggered midpoint interpolation
+                    of the cells straddling the seam rather than being left at
+                    zero. That makes every row of D -- boundary nodes and
+                    corners included -- an actual divergence, which is what a
+                    periodic problem needs, since there is no BC operator
+                    coming afterwards to overwrite those rows.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -89,12 +89,12 @@ This function is called by:
 0019 <span class="comment">%</span>
 0020 <span class="comment">%                    Along a periodic axis the two boundary nodes are the same</span>
 0021 <span class="comment">%                    physical point, so the transverse component reaching them</span>
-0022 <span class="comment">%                    is taken as the wrapped average of the last and the first</span>
-0023 <span class="comment">%                    cell rather than being left at zero. That makes every row</span>
-0024 <span class="comment">%                    of D -- boundary nodes and corners included -- an actual</span>
-0025 <span class="comment">%                    divergence, which is what a periodic problem needs, since</span>
-0026 <span class="comment">%                    there is no BC operator coming afterwards to overwrite</span>
-0027 <span class="comment">%                    those rows.</span>
+0022 <span class="comment">%                    is taken as the order-k staggered midpoint interpolation</span>
+0023 <span class="comment">%                    of the cells straddling the seam rather than being left at</span>
+0024 <span class="comment">%                    zero. That makes every row of D -- boundary nodes and</span>
+0025 <span class="comment">%                    corners included -- an actual divergence, which is what a</span>
+0026 <span class="comment">%                    periodic problem needs, since there is no BC operator</span>
+0027 <span class="comment">%                    coming afterwards to overwrite those rows.</span>
 0028 
 0029     <span class="keyword">if</span> nargin &lt; 6
 0030         bc = <span class="string">'none'</span>;
@@ -163,20 +163,22 @@ This function is called by:
 0093         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc(1));
 0094         periodic_y = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc(2));
 0095     <span class="keyword">else</span>
-0096         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc);
-0097         periodic_y = periodic_x;
-0098     <span class="keyword">end</span>
-0099 <span class="keyword">end</span>
-0100 
-0101 <a name="_sub3" href="#_subfunctions" class="code">function tf = mole_isperiodic2D(flag)</a>
-0102     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
-0103         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
-0104                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
-0105         tf = strcmpi(flag, <span class="string">'periodic'</span>);
-0106     <span class="keyword">else</span>
-0107         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
-0108     <span class="keyword">end</span>
-0109 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0096         assert(ischar(bc) || numel(bc) &lt;= 1, <span class="keyword">...</span>
+0097                <span class="string">'a vector bc needs one flag per axis'</span>);
+0098         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic2D(flag)">mole_isperiodic2D</a>(bc);
+0099         periodic_y = periodic_x;
+0100     <span class="keyword">end</span>
+0101 <span class="keyword">end</span>
+0102 
+0103 <a name="_sub3" href="#_subfunctions" class="code">function tf = mole_isperiodic2D(flag)</a>
+0104     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
+0105         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0106                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0107         tf = strcmpi(flag, <span class="string">'periodic'</span>);
+0108     <span class="keyword">else</span>
+0109         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
+0110     <span class="keyword">end</span>
+0111 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

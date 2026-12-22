@@ -28,8 +28,8 @@
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> interpolation operator from staggered to nodes
  m, n, o, are the number of cells in the logical x-, y-, z- axes
- nodal logical coordinates are [1:1:m]x[1:1:n]x[1:1:o]
- centers logical coordinates [1,1.5:m-0.5,m]x[1,1.5:n-0.5,n]x[1,1.5:o-0.5,o]</pre></div>
+ nodal logical coordinates are [0:1:m]x[0:1:n]x[0:1:o]
+ centers logical coordinates [0,0.5:m-0.5,m]x[0,0.5:n-0.5,n]x[0,0.5:o-0.5,o]</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -47,8 +47,8 @@ This function is called by:
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpolCentersToNodes3D(k, m, n, o)</a>
 0002 <span class="comment">% interpolation operator from staggered to nodes</span>
 0003 <span class="comment">% m, n, o, are the number of cells in the logical x-, y-, z- axes</span>
-0004 <span class="comment">% nodal logical coordinates are [1:1:m]x[1:1:n]x[1:1:o]</span>
-0005 <span class="comment">% centers logical coordinates [1,1.5:m-0.5,m]x[1,1.5:n-0.5,n]x[1,1.5:o-0.5,o]</span>
+0004 <span class="comment">% nodal logical coordinates are [0:1:m]x[0:1:n]x[0:1:o]</span>
+0005 <span class="comment">% centers logical coordinates [0,0.5:m-0.5,m]x[0,0.5:n-0.5,n]x[0,0.5:o-0.5,o]</span>
 0006 
 0007     I1 = <a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>(k, m);
 0008     I2 = <a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>(k, n);
@@ -56,6 +56,6 @@ This function is called by:
 0010 
 0011     I = kron(I3, kron(I2, I1));
 0012 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

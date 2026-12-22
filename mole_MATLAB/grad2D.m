@@ -55,6 +55,8 @@ function [periodic_x, periodic_y] = mole_periodic_flags2D(bc)
         periodic_x = mole_isperiodic2D(bc(1));
         periodic_y = mole_isperiodic2D(bc(2));
     else
+        assert(ischar(bc) || numel(bc) <= 1, ...
+               'a vector bc needs one flag per axis');
         periodic_x = mole_isperiodic2D(bc);
         periodic_y = periodic_x;
     end

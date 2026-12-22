@@ -10,8 +10,8 @@
 
 int main() {
   int k = 2; // Operators' order of accuracy
-  int m = 9; // Vertical resolution
-  int n = 9; // Horizontal resolution
+  int m = 9; // Number of cells along the x-axis
+  int n = 9; // Number of cells along the y-axis
 
   // Get mimetic operators
   Laplacian L(k, m, n, 1, 1);
@@ -20,7 +20,7 @@ int main() {
 
   // Build RHS for system of equations
   mat rhs(m + 2, n + 2, fill::zeros);
-  rhs.row(0) = 100 * ones(1, n + 2); // Known value at the bottom boundary
+  rhs.row(0) = 100 * ones(1, n + 2); // Known value at the west boundary
 
   // Solve the system of linear equations
 #ifdef EIGEN

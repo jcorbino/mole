@@ -174,21 +174,23 @@ This function is called by:
 0101         periodic_y = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc(2));
 0102         periodic_z = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc(3));
 0103     <span class="keyword">else</span>
-0104         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc);
-0105         periodic_y = periodic_x;
-0106         periodic_z = periodic_x;
-0107     <span class="keyword">end</span>
-0108 <span class="keyword">end</span>
-0109 
-0110 <a name="_sub3" href="#_subfunctions" class="code">function tf = mole_isperiodic3D(flag)</a>
-0111     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
-0112         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
-0113                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
-0114         tf = strcmpi(flag, <span class="string">'periodic'</span>);
-0115     <span class="keyword">else</span>
-0116         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
-0117     <span class="keyword">end</span>
-0118 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0104         assert(ischar(bc) || numel(bc) &lt;= 1, <span class="keyword">...</span>
+0105                <span class="string">'a vector bc needs one flag per axis'</span>);
+0106         periodic_x = <a href="#_sub3" class="code" title="subfunction tf = mole_isperiodic3D(flag)">mole_isperiodic3D</a>(bc);
+0107         periodic_y = periodic_x;
+0108         periodic_z = periodic_x;
+0109     <span class="keyword">end</span>
+0110 <span class="keyword">end</span>
+0111 
+0112 <a name="_sub3" href="#_subfunctions" class="code">function tf = mole_isperiodic3D(flag)</a>
+0113     <span class="keyword">if</span> ischar(flag) || isa(flag, <span class="string">'string'</span>)
+0114         assert(any(strcmpi(flag, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0115                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0116         tf = strcmpi(flag, <span class="string">'periodic'</span>);
+0117     <span class="keyword">else</span>
+0118         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
+0119     <span class="keyword">end</span>
+0120 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

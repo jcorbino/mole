@@ -19,12 +19,12 @@ function D = div2D(k, m, dx, n, dy, bc)
 %
 %                    Along a periodic axis the two boundary nodes are the same
 %                    physical point, so the transverse component reaching them
-%                    is taken as the wrapped average of the last and the first
-%                    cell rather than being left at zero. That makes every row
-%                    of D -- boundary nodes and corners included -- an actual
-%                    divergence, which is what a periodic problem needs, since
-%                    there is no BC operator coming afterwards to overwrite
-%                    those rows.
+%                    is taken as the order-k staggered midpoint interpolation
+%                    of the cells straddling the seam rather than being left at
+%                    zero. That makes every row of D -- boundary nodes and
+%                    corners included -- an actual divergence, which is what a
+%                    periodic problem needs, since there is no BC operator
+%                    coming afterwards to overwrite those rows.
 
     if nargin < 6
         bc = 'none';
@@ -93,6 +93,8 @@ function [periodic_x, periodic_y] = mole_periodic_flags2D(bc)
         periodic_x = mole_isperiodic2D(bc(1));
         periodic_y = mole_isperiodic2D(bc(2));
     else
+        assert(ischar(bc) || numel(bc) <= 1, ...
+               'a vector bc needs one flag per axis');
         periodic_x = mole_isperiodic2D(bc);
         periodic_y = periodic_x;
     end

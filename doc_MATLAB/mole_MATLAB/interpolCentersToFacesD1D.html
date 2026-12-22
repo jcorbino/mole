@@ -27,7 +27,7 @@
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> 1D interpolation from centers to faces.
- logical centers are [1 1.5 2.5 ... m-1.5 m-0.5 m]
+ logical centers are [0 0.5 1.5 ... m-1.5 m-0.5 m]
  m is the number of cells in the logic x-axis</pre></div>
 
 <!-- crossreference -->
@@ -37,7 +37,7 @@ This function calls:
 </ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="interpolCentersToFacesD2D.html" class="code" title="function I = interpolCentersToFacesD2D(k, m, n)">interpolCentersToFacesD2D</a>	2D interpolation from centers to faces.</li><li><a href="interpolCentersToFacesD3D.html" class="code" title="function I = interpolCentersToFacesD3D(k, m, n, o)">interpolCentersToFacesD3D</a>	3D interpolation from centers to faces</li><li><a href="interpolCentersToNodes1D.html" class="code" title="function I = interpolCentersToNodes1D(k, m)">interpolCentersToNodes1D</a>	interpolation operator from nodal coordinates to staggered centers</li><li><a href="interpolCentersToNodes2D.html" class="code" title="function I = interpolCentersToNodes2D(k, m, n)">interpolCentersToNodes2D</a>	interpolation operator from staggered to nodes</li><li><a href="interpolCentersToNodes3D.html" class="code" title="function I = interpolCentersToNodes3D(k, m, n, o)">interpolCentersToNodes3D</a>	interpolation operator from staggered to nodes</li></ul>
+<li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="interpolCentersToFacesD2D.html" class="code" title="function I = interpolCentersToFacesD2D(k, m, n)">interpolCentersToFacesD2D</a>	2D interpolation from centers to faces.</li><li><a href="interpolCentersToFacesD3D.html" class="code" title="function I = interpolCentersToFacesD3D(k, m, n, o)">interpolCentersToFacesD3D</a>	3D interpolation from centers to faces</li><li><a href="interpolCentersToNodes1D.html" class="code" title="function I = interpolCentersToNodes1D(k, m)">interpolCentersToNodes1D</a>	interpolation operator from staggered centers to nodes</li><li><a href="interpolCentersToNodes2D.html" class="code" title="function I = interpolCentersToNodes2D(k, m, n)">interpolCentersToNodes2D</a>	interpolation operator from staggered to nodes</li><li><a href="interpolCentersToNodes3D.html" class="code" title="function I = interpolCentersToNodes3D(k, m, n, o)">interpolCentersToNodes3D</a>	interpolation operator from staggered to nodes</li></ul>
 <!-- crossreference -->
 
 
@@ -45,7 +45,7 @@ This function is called by:
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpolCentersToFacesD1D(k, m)</a>
 0002 <span class="comment">% 1D interpolation from centers to faces.</span>
-0003 <span class="comment">% logical centers are [1 1.5 2.5 ... m-1.5 m-0.5 m]</span>
+0003 <span class="comment">% logical centers are [0 0.5 1.5 ... m-1.5 m-0.5 m]</span>
 0004 <span class="comment">% m is the number of cells in the logic x-axis</span>
 0005 
 0006     I = sparse(m+1, m+2);
@@ -94,6 +94,6 @@ This function is called by:
 0049     <span class="keyword">end</span>
 0050     I = (1/denom).*I;
 0051 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

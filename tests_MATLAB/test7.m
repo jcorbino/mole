@@ -6,6 +6,9 @@ addpath('../mole_MATLAB')
 col2 = @(A) reshape(A', [], 1);
 col3 = @(A) reshape(permute(A, [2 1 3]), [], 1);
 tol = 1e-9;
+% Largest magnitude, NaN if anything is: max alone skips a NaN. The checks
+% below are all written as ~(... <= ...), so that a NaN fails them.
+mx = @(A) full(max(abs(A(:)))+0*sum(A(:)));
 
 for k = [2 4]
     % 1. On a Cartesian grid they are the Cartesian operators
@@ -14,8 +17,8 @@ for k = [2 4]
     D = div2DCurv(k, X, Y); Dc = div2D(k, m-1, dx, n-1, dy);
     G = grad2DCurv(k, X, Y); Gc = grad2D(k, m-1, dx, n-1, dy);
     L = lap2DCurv(k, X, Y); Lc = lap2D(k, m-1, dx, n-1, dy);
-    if max(max(abs(D-Dc))) > tol || max(max(abs(G-Gc))) > tol || ...
-       max(max(abs(L-Lc))) > tol || ...
+    if ~(mx(D-Dc) <= tol) || ~(mx(G-Gc) <= tol) || ...
+       ~(mx(L-Lc) <= tol) || ...
        nnz(D) ~= nnz(Dc) || nnz(G) ~= nnz(Gc) || nnz(L) ~= nnz(Lc)
         fprintf("Test FAILED! (Cartesian grid, 2-D, k = %d)\n", k);
         return
@@ -33,9 +36,9 @@ for k = [2 4]
     d = D*[col2(2+3*Xu-1.5*Yu); col2(-1+0.5*Xv+4*Yv)];
     g = G*col2(1.5+2*Xc-3*Yc);
     l = L*col2(1.5+2*Xc-3*Yc);
-    if max(abs(d(cells(:))-7)) > tol || nnz(D(~cells(:), :)) || ...
-       max(abs(g-[2*ones(numel(Xu), 1); -3*ones(numel(Xv), 1)])) > tol || ...
-       max(abs(l)) > tol*max(max(abs(L))) || nnz(L(~cells(:), :))
+    if ~(mx(d(cells(:))-7) <= tol) || nnz(D(~cells(:), :)) || ...
+       ~(mx(g-[2*ones(numel(Xu), 1); -3*ones(numel(Xv), 1)]) <= tol) || ...
+       ~(mx(l) <= tol*mx(L)) || nnz(L(~cells(:), :))
         fprintf("Test FAILED! (linear fields, 2-D, k = %d)\n", k);
         return
     end
@@ -54,7 +57,7 @@ for k = [2 4]
     e = zeros(n+1, m+1);
     e(:, 1) = -[2 -3]*[1.5; -0.6]/norm([1.5 -0.6]); e(:, end) = -e(:, 1);
     e(1, :) = -[2 -3]*[-0.3; 2]/norm([-0.3 2]); e(end, :) = -e(1, :);
-    if max(max(abs(N-Nc))) > tol || nnz(N) ~= nnz(Nc) || max(max(abs(d-e))) > tol
+    if ~(mx(N-Nc) <= tol) || nnz(N) ~= nnz(Nc) || ~(mx(d-e) <= tol)
         fprintf("Test FAILED! (Neumann operator, 2-D, k = %d)\n", k);
         return
     end
@@ -70,12 +73,12 @@ for k = [2 4]
         d = div2DCurv(k, X, Y)*[col2(sin(1.3*Xu+0.7*Yu)); col2(cos(0.9*Xv-1.1*Yv))];
         d = reshape(d, N(r)+1, N(r)+3)';
         e = d-(1.3*cos(1.3*Xc+0.7*Yc)+1.1*sin(0.9*Xc-1.1*Yc));
-        err(1, r) = max(max(abs(e(2:end-1, 2:end-1))));
+        err(1, r) = mx(e(2:end-1, 2:end-1));
         g = grad2DCurv(k, X, Y)*col2(exp(0.5*Xc).*sin(1.2*Yc+0.3));
         e = g-[col2(0.5*exp(0.5*Xu).*sin(1.2*Yu+0.3)); col2(1.2*exp(0.5*Xv).*cos(1.2*Yv+0.3))];
-        err(2, r) = max(abs(e));
+        err(2, r) = mx(e);
     end
-    if any(log2(err(:, 1)./err(:, 2)) < k-0.5)
+    if ~all(log2(err(:, 1)./err(:, 2)) >= k-0.5)
         fprintf("Test FAILED! (order of accuracy, 2-D, k = %d)\n", k);
         return
     end
@@ -95,13 +98,13 @@ for k = [2 4]
         exact = col2(exp(0.5*Xc).*sin(1.2*Yc+0.3));
         rhs = -1.19*exact;
         rhs(~inner) = exact(~inner);
-        err(r) = max(abs((L+BC)\rhs-exact));
-        if r == 1 && max(real(eig(full(L(inner, inner))))) >= 0
+        err(r) = mx((L+BC)\rhs-exact);
+        if r == 1 && ~(max(real(eig(full(L(inner, inner))))) < 0)
             fprintf("Test FAILED! (spectrum of the Laplacian, k = %d)\n", k);
             return
         end
     end
-    if log2(err(1)/err(2)) < k-0.5
+    if ~(log2(err(1)/err(2)) >= k-0.5)
         fprintf("Test FAILED! (Poisson's equation, 2-D, k = %d)\n", k);
         return
     end
@@ -114,15 +117,15 @@ m = 7; n = 8; o = 6; dx = 0.37; dy = 0.21; dz = 0.5;
 D = div3DCurv(k, X, Y, Z); Dc = div3D(k, m-1, dx, n-1, dy, o-1, dz);
 G = grad3DCurv(k, X, Y, Z); Gc = grad3D(k, m-1, dx, n-1, dy, o-1, dz);
 L = lap3DCurv(k, X, Y, Z); Lc = lap3D(k, m-1, dx, n-1, dy, o-1, dz);
-if max(max(abs(D-Dc))) > tol || max(max(abs(G-Gc))) > tol || ...
-   max(max(abs(L-Lc))) > tol || ...
+if ~(mx(D-Dc) <= tol) || ~(mx(G-Gc) <= tol) || ...
+   ~(mx(L-Lc) <= tol) || ...
    nnz(D) ~= nnz(Dc) || nnz(G) ~= nnz(Gc) || nnz(L) ~= nnz(Lc)
     fprintf("Test FAILED! (Cartesian grid, 3-D)\n");
     return
 end
 
 N = neumann3DCurv(k, X, Y, Z, 1.7); Nc = robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, 1.7);
-if max(max(abs(N-Nc))) > tol || nnz(N) ~= nnz(Nc)
+if ~(mx(N-Nc) <= tol) || nnz(N) ~= nnz(Nc)
     fprintf("Test FAILED! (Neumann operator, 3-D)\n");
     return
 end
@@ -139,10 +142,37 @@ cells = false(m+1, n+1, o+1); cells(2:end-1, 2:end-1, 2:end-1) = true;
 d = D*[col3(2+3*Xu-1.5*Yu+0.7*Zu); col3(-1+0.5*Xv+4*Yv-2*Zv); col3(1-Xw+2*Yw-5*Zw)];
 g = G*col3(1.5+2*Xc-3*Yc+0.5*Zc);
 l = L*col3(1.5+2*Xc-3*Yc+0.5*Zc);
-if max(abs(d(cells(:))-2)) > tol || nnz(D(~cells(:), :)) || ...
-   max(abs(g-[2*ones(numel(Xu), 1); -3*ones(numel(Xv), 1); 0.5*ones(numel(Xw), 1)])) > tol || ...
-   max(abs(l)) > tol*max(max(abs(L))) || nnz(L(~cells(:), :))
+if ~(mx(d(cells(:))-2) <= tol) || nnz(D(~cells(:), :)) || ...
+   ~(mx(g-[2*ones(numel(Xu), 1); -3*ones(numel(Xv), 1); 0.5*ones(numel(Xw), 1)]) <= tol) || ...
+   ~(mx(l) <= tol*mx(L)) || nnz(L(~cells(:), :))
     fprintf("Test FAILED! (linear fields, 3-D)\n");
+    return
+end
+
+% The Neumann operator on a rough grid whose boundary is a parallelepiped:
+% the exact normal derivative of a linear field. Edges and corners follow
+% robinBC3D: the zeta faces own theirs, then the eta faces, then the xi faces.
+[S, T, V] = meshgrid(linspace(0, 1, m), linspace(0, 1, n), linspace(0, 1, o));
+W = 0.5*S.*(1-S).*T.*(1-T).*V.*(1-V);
+S = S+W.*sin(12.9*I+78.2*J+3.1*K);
+T = T+W.*cos(39.3*I-11.1*J+K.^2);
+V = V+W.*sin(5.1*I.*K+2.9*J.^2);
+A = [2 0.6 0.2; 0.3 1.5 -0.4; 0.1 0.5 1.2]; % Columns: the edges along xi, eta, zeta
+X = A(1, 1)*S+A(1, 2)*T+A(1, 3)*V;
+Y = A(2, 1)*S+A(2, 2)*T+A(2, 3)*V;
+Z = A(3, 1)*S+A(3, 2)*T+A(3, 3)*V;
+[Xc, Yc, Zc] = grid3DCurv(k, X, Y, Z);
+d = reshape(neumann3DCurv(k, X, Y, Z)*col3(1.5+2*Xc-3*Yc+0.5*Zc), m+1, n+1, o+1);
+% Outward normals of the faces xi = 1, eta = 1 and zeta = 1
+nxi = cross(A(:, 2), A(:, 3)); nxi = nxi/norm(nxi)*sign(nxi'*A(:, 1));
+net = cross(A(:, 3), A(:, 1)); net = net/norm(net)*sign(net'*A(:, 2));
+nze = cross(A(:, 1), A(:, 2)); nze = nze/norm(nze)*sign(nze'*A(:, 3));
+e = zeros(m+1, n+1, o+1);
+e(1, :, :) = -[2 -3 0.5]*nxi; e(end, :, :) = [2 -3 0.5]*nxi;
+e(:, 1, :) = -[2 -3 0.5]*net; e(:, end, :) = [2 -3 0.5]*net;
+e(:, :, 1) = -[2 -3 0.5]*nze; e(:, :, end) = [2 -3 0.5]*nze;
+if ~(mx(d-e) <= tol)
+    fprintf("Test FAILED! (Neumann operator on a rough grid, 3-D)\n");
     return
 end
 

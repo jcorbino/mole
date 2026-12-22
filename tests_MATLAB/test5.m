@@ -44,7 +44,7 @@ for k = ks
     for i = 1:numel(errors) - 1
         order(i) = log2(errors(i) / errors(i + 1));
 
-        if order(i) - k < -0.5
+        if ~(order(i) - k >= -0.5) % Written so that a NaN fails too
             fprintf("Test FAILED for k = %d!\n", k);
             return
         end

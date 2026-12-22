@@ -36,7 +36,11 @@
                 m : Number of nodes along the horizontal axis
                 n : Number of nodes along the vertical axis
         plot_grid : If true -&gt; plot the grid
-         varargin : Maximum number of iterations (Required for TTM)</pre></div>
+         varargin : Maximum number of iterations (Required for TTM)
+
+ X(i, j) is the node i along the horizontal (xi) axis and j along the
+ vertical (eta) one, which is the ndgrid layout. The curvilinear operators
+ take meshgrid arrays: pass them X' and Y'.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -63,19 +67,23 @@ This function is called by:
 0010 <span class="comment">%                n : Number of nodes along the vertical axis</span>
 0011 <span class="comment">%        plot_grid : If true -&gt; plot the grid</span>
 0012 <span class="comment">%         varargin : Maximum number of iterations (Required for TTM)</span>
-0013     
-0014     <span class="keyword">if</span> strcmp(method, <span class="string">'TFI'</span>)
-0015         [X, Y] = <a href="tfi.html" class="code" title="function [X, Y] = tfi(grid_name, m, n, plot_grid)">tfi</a>(grid_name, m, n, plot_grid);
-0016     <span class="keyword">elseif</span> strcmp(method, <span class="string">'TTM'</span>)
-0017         <span class="keyword">if</span> ~isempty(varargin)
-0018             [X, Y] = <a href="ttm.html" class="code" title="function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)">ttm</a>(grid_name, m, n, varargin{1}, plot_grid);
-0019         <span class="keyword">else</span>
-0020             error(<span class="string">'Must specify the maximum number of iterations for TTM.'</span>)
-0021         <span class="keyword">end</span>
-0022     <span class="keyword">else</span>
-0023         error(<span class="string">'Method must be TFI or TTM.'</span>)
-0024     <span class="keyword">end</span>
-0025 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0013 <span class="comment">%</span>
+0014 <span class="comment">% X(i, j) is the node i along the horizontal (xi) axis and j along the</span>
+0015 <span class="comment">% vertical (eta) one, which is the ndgrid layout. The curvilinear operators</span>
+0016 <span class="comment">% take meshgrid arrays: pass them X' and Y'.</span>
+0017     
+0018     <span class="keyword">if</span> strcmp(method, <span class="string">'TFI'</span>)
+0019         [X, Y] = <a href="tfi.html" class="code" title="function [X, Y] = tfi(grid_name, m, n, plot_grid)">tfi</a>(grid_name, m, n, plot_grid);
+0020     <span class="keyword">elseif</span> strcmp(method, <span class="string">'TTM'</span>)
+0021         <span class="keyword">if</span> ~isempty(varargin)
+0022             [X, Y] = <a href="ttm.html" class="code" title="function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)">ttm</a>(grid_name, m, n, varargin{1}, plot_grid);
+0023         <span class="keyword">else</span>
+0024             error(<span class="string">'Must specify the maximum number of iterations for TTM.'</span>)
+0025         <span class="keyword">end</span>
+0026     <span class="keyword">else</span>
+0027         error(<span class="string">'Method must be TFI or TTM.'</span>)
+0028     <span class="keyword">end</span>
+0029 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 21-Dec-2026 16:57:13 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

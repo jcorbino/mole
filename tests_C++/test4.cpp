@@ -14,7 +14,7 @@ int main() {
   int m = 500;
   vec grid = linspace(a, b, m);
   Real dx = grid(1) - grid(0);
-  Real tol = 1e-10;
+  Real tol = 1e-6;
 
   Laplacian L(k, m - 2, dx);
 
@@ -33,15 +33,14 @@ int main() {
 
   vec expected{1, 3, 5, 7, 9};
 
-  bool failed = false;
-  for (int i = 0; i < expected.size(); ++i)
-    if (std::norm(real(eigval(i) / eigval(0)) - expected(i)) > tol) {
+  // Written so that a NaN fails too
+  for (u32 i = 0; i < expected.size(); ++i)
+    if (!(std::abs(real(eigval(i) / eigval(0)) - expected(i)) <= tol)) {
       cout << "\033[1;31mTest FAILED!\033[0m\n";
-      failed = true;
+      exit(1);
     }
 
-  if (!failed)
-    cout << "\033[1;32mTest PASSED!\033[0m\n";
+  cout << "\033[1;32mTest PASSED!\033[0m\n";
 
   return 0;
 }

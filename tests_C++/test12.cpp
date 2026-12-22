@@ -139,8 +139,9 @@ int main() {
                       vectorise(1.2 * exp(0.5 * Xv) % cos(1.2 * Yv + 0.3)));
         err[1][q] = abs(g - gexact).max();
       }
-      if (log2(err[0][0] / err[0][1]) < k - 0.5 ||
-          log2(err[1][0] / err[1][1]) < k - 0.5)
+      // Written so that a NaN fails too
+      if (!(log2(err[0][0] / err[0][1]) >= k - 0.5 &&
+            log2(err[1][0] / err[1][1]) >= k - 0.5))
         fail("order of accuracy, 2-D");
     }
 
@@ -188,7 +189,7 @@ int main() {
         vec sol = solve(A, vectorise(rhs));
         err[q] = abs(sol - vectorise(F)).max();
       }
-      if (log(err[0] / err[1]) / log(2.0) < k - 0.5)
+      if (!(log2(err[0] / err[1]) >= k - 0.5))
         fail("Poisson's equation, 2-D");
     }
   }

@@ -53,7 +53,7 @@ void run_test(int k, vec grid_sizes) {
   for (int i = 0; i < errors.size() - 1; ++i) {
     order(i) = log2(errors(i) / errors(i + 1));
 
-    if (order(i) - k < -0.5) {
+    if (!(order(i) - k >= -0.5)) { // Written so that a NaN fails too
       cout << "\033[1;31mTest FAILED for k = " << k << "!\033[0m\n";
       exit(1);
     }

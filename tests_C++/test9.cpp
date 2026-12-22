@@ -198,7 +198,7 @@ static Real curl_poly_err(int k, int m) {
 // Observed rate must reach 90% of the nominal order
 static void check(Real coarse, Real fine, int k) {
   Real rate = std::log2(coarse / fine);
-  if (rate < 0.9 * k)
+  if (!(rate >= 0.9 * k)) // Written so that a NaN fails too
     fail();
 }
 

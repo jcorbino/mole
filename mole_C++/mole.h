@@ -13,6 +13,7 @@
 #define MOLE_H
 
 #include "curl.h"
+#include "curvilinear.h"
 #include "divergence.h"
 #include "gradient.h"
 #include "interpol.h"

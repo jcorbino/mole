@@ -62,6 +62,40 @@ public:
    */
   RobinBC(u16 k, u32 m, Real dx, u32 n, Real dy, u32 o, Real dz, Real a,
           Real b);
+
+  /**
+   * @brief 2-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1): X(i, j) is the node
+   *        i along xi and j along eta
+   * @param Y y-coordinates of the nodes
+   * @param a Dirichlet coefficient
+   * @param b Neumann coefficient
+   *
+   * Imposes a*f + b*df/dn at the boundary points of the (m+2)(n+2) centers
+   * (see Curvilinear::grid), n being the outward normal of the boundary
+   * itself, whichever way it is turned. As in the Cartesian operator, the
+   * four corners belong to the eta-boundaries. It is exact for linear fields
+   * on any grid, and on a Cartesian grid it reduces to
+   * RobinBC(k, m, dx, n, dy, a, b). Add it to the curvilinear Laplacian.
+   */
+  RobinBC(u16 k, const mat &X, const mat &Y, Real a, Real b);
+
+  /**
+   * @brief 3-D Curvilinear Constructor
+   *
+   * @param k Order of accuracy (2, 4 or 6)
+   * @param X x-coordinates of the nodes, (m+1) by (n+1) by (o+1)
+   * @param Y y-coordinates of the nodes
+   * @param Z z-coordinates of the nodes
+   * @param a Dirichlet coefficient
+   * @param b Neumann coefficient
+   *
+   * See the 2-D curvilinear constructor. The edges and the corners belong
+   * to the zeta-boundaries first and to the eta-boundaries next.
+   */
+  RobinBC(u16 k, const cube &X, const cube &Y, const cube &Z, Real a, Real b);
 };
 
 #endif // ROBINBC_H

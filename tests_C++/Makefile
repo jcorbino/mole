@@ -25,7 +25,7 @@ LIBS += -lsuperlu
 endif
 endif
 
-all: test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11 run
+all: test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11 test12 run
 
 test1: test1.cpp
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test1 test1.cpp $(LIBS)
@@ -54,8 +54,10 @@ test10: test10.cpp
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test10 test10.cpp $(LIBS)
 test11: test11.cpp
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o test11 test11.cpp $(LIBS)
+test12: test12.cpp
+	$(CXX) $(CXXFLAGS) $(INCPATH) -o test12 test12.cpp $(LIBS)
 
-run: test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11
+run: test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11 test12
 	LD_LIBRARY_PATH=../mole_C++ ./test1
 	LD_LIBRARY_PATH=../mole_C++ ./test2
 	LD_LIBRARY_PATH=../mole_C++ ./test3
@@ -67,6 +69,7 @@ run: test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11
 	LD_LIBRARY_PATH=../mole_C++ ./test9
 	LD_LIBRARY_PATH=../mole_C++ ./test10
 	LD_LIBRARY_PATH=../mole_C++ ./test11
+	LD_LIBRARY_PATH=../mole_C++ ./test12
 
 clean:
-	rm -f test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11
+	rm -f test1 test2 test3 test4 test5 test6 test7 test8 test9 test10 test11 test12

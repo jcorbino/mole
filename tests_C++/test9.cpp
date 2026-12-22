@@ -203,28 +203,27 @@ static void check(Real coarse, Real fine, int k) {
 }
 
 int main() {
-  // Grid pairs chosen so the fine error stays well above roundoff
+  // Grid pairs chosen so the fine error stays well above roundoff. At k = 8
+  // the default operators are at roundoff on the coarsest grid they allow, so
+  // their closures are checked by polynomial exactness below instead.
   for (int k : {2, 4, 6}) {
     int m = (k == 2 ? 40 : k == 4 ? 20 : 16);
     check(div_default_err(k, m), div_default_err(k, 2 * m), k);
     check(grad_default_err(k, m), grad_default_err(k, 2 * m), k);
   }
 
-  for (int k : {2, 4, 6}) {
+  for (int k : {2, 4, 6, 8}) {
     int m = (k <= 4 ? 24 : 32);
     check(div_periodic_err(k, m), div_periodic_err(k, 2 * m), k);
     check(grad_periodic_err(k, m), grad_periodic_err(k, 2 * m), k);
   }
-
-  // Gradient reaches k = 8; Divergence asserts k < 7, so it is not exercised here
-  check(grad_periodic_err(8, 32), grad_periodic_err(8, 64), 8);
 
   // Polynomial exactness of the boundary closures, at every supported order.
   // This is what catches a closure coefficient that is merely close.
   for (int k : {2, 4, 6, 8})
     if (grad_poly_err(k, 2 * k + 4) > 1e-12)
       fail();
-  for (int k : {2, 4, 6})
+  for (int k : {2, 4, 6, 8})
     if (div_poly_err(k, 2 * k + 4) > 1e-12)
       fail();
   for (int k : {2, 4, 6, 8}) {

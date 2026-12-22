@@ -19,7 +19,7 @@ static void fail() {
 int main() {
   Real tol = 1e-10;
 
-  for (int k : {2, 4, 6}) {
+  for (int k : {2, 4, 6, 8}) {
     int m = 2 * k + 1;
     int n = 2 * k + 2;
     int o = 2 * k + 3;

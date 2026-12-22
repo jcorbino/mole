@@ -23,7 +23,7 @@ void run_nullity_test(int k, Real tol) {
 int main() {
   Real tol = 1e-10;
 
-  for (int k : {2, 4, 6})
+  for (int k : {2, 4, 6, 8})
     run_nullity_test(k, tol);
 
   cout << "\033[1;32mTest PASSED!\033[0m\n";

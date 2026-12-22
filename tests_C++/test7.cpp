@@ -20,7 +20,7 @@ int main() {
   Real tol = 1e-10;
 
   // ---- 1D ----
-  for (int k : {2, 4, 6}) {
+  for (int k : {2, 4, 6, 8}) {
     int m = 2 * k + 1;
     Real dx = 0.7;
 
@@ -47,7 +47,7 @@ int main() {
   }
 
   // ---- 2D ----
-  for (int k : {2, 4, 6}) {
+  for (int k : {2, 4, 6, 8}) {
     int m = 2 * k + 1;
     int n = 2 * k + 3;
     Real dx = 0.7, dy = 1.3;

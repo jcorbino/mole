@@ -30,10 +30,10 @@ eigval = sort(eigval);
 % Expected eigenvalues
 expected = [1, 3, 5, 7, 9];
 
-% Test for failure
+% Test for failure. Written as ~(... <= ...), so that a NaN fails too
 failed = false;
 for i = 1:length(expected)
-    if (abs(real(eigval(i) / eigval(1)) - expected(i)) > tol)
+    if ~(abs(real(eigval(i) / eigval(1)) - expected(i)) <= tol)
         fprintf(2, 'Test FAILED!\n');
         failed = true;
     end

@@ -1,9 +1,11 @@
-% Tests for the curl operators (curl2DMatrix, curl3DMatrix)
+% Tests for the curl operators (curl2DMatrix, curl3DMatrix, curl2D)
 %
 %   1. Correct dimensions
 %   2. The curl of a gradient vanishes identically
 %   3. The 3D curl of a linear field is exact; the 2D one is checked by
 %      polynomial exactness in test10
+%   4. curl2D, which takes the field as two functions, is exact for
+%      polynomials of degree k: that fixes its sign
 
 addpath('../mole_MATLAB')
 
@@ -29,6 +31,25 @@ for k = [2 4 6 8]
     if ~(norm(C*G, inf) <= tol*norm(C, inf)*norm(G, inf))
         fprintf("Test FAILED! (curl of a gradient, 2-D, k = %d)\n", k);
         return
+    end
+
+    % curl2D takes the field as two functions and returns dV/dx-dU/dy at
+    % the cell centres, which is exact for polynomials of degree k
+    dx = 0.5; dy = 0.25;
+    [Xc, Yc] = ndgrid(dx/2 : dx : m*dx, dy/2 : dy : n*dy);
+    for d = [1 k]
+        C = curl2D(k, m, dx, n, dy, 0, m*dx, 0, n*dy, ...
+                   @(x, y) 3*y.^d+x, @(x, y) 2*x.^d-y);
+        exact = 2*d*Xc.^(d-1)-3*d*Yc.^(d-1);
+        if ~isequal(size(C), [m n])
+            fprintf("Test FAILED! (dimensions of curl2D, k = %d)\n", k);
+            return
+        end
+        E = full(C)-exact;
+        if ~(max(abs(E(:)))+0*sum(E(:)) <= 1e-9*max(abs(exact(:))))
+            fprintf("Test FAILED! (curl2D of a polynomial field, k = %d)\n", k);
+            return
+        end
     end
 
     % ---- 3D ----

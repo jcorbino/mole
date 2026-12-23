@@ -1,6 +1,7 @@
 function I = interpolFacesToCentersG1D(k, m)
 % 1D interpolation from faces to centers
-% centers logical coordinates [1,1.5:m-0.5,m]
+% faces logical coordinates are [0:1:m]
+% centers logical coordinates [0,0.5:m-0.5,m]
 % m is the number of cells in the logical x-axis
 % k is the order of accuracy: 2, 4, 6, 8 or 10
 

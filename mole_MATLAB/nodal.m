@@ -69,8 +69,9 @@ function N = nodal(k, m, dx, nu)
     % Insert A' into N
     N(n_rows-p+1:n_rows, n_cols-q+1:n_cols) = A;
 
-    % Scale N. With len = k + 2*ceil(nu/2) - 1, the order of accuracy is
-    % exactly k for all nu.
+    % Scale N. With len = k + 2*ceil(nu/2) - 1 points, the centered rows are
+    % of order k for all nu. The one-sided rows next to the two ends are of
+    % order k for odd nu and of order k-1 for even nu.
     N = N/dx^nu;
 end
 

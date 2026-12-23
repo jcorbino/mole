@@ -42,9 +42,9 @@ int main() {
   // "Force" function, c^2 DivGrad u
   auto F = [&](const vec &x) { return vec(c * c * (Lsp * x)); };
 
-  // MATLAB's colon operator treats a limit that is a hair under an integer as
-  // that integer, so "1 : TIME/dt" runs one step further than a plain cast
-  // would. Match it, or the run stops one step early.
+  // TIME/dt is an integer but for roundoff, and can come out a hair under
+  // it: take that integer, or the run stops one step early. Octave's colon
+  // operator does the same in "1 : TIME/dt"; MATLAB's does not.
   Real last = TIME / dt;
   int nsteps = (int)std::floor(last);
   if (last - nsteps > 1.0 - 1e-8)

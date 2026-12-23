@@ -24,6 +24,17 @@ static void fail() {
   exit(1);
 }
 
+// Largest magnitude in A, and NaN if any of its entries is: max and the
+// infinity norm skip a NaN
+static Real maxabs(const mat &A) {
+  return A.has_nan() ? datum::nan : abs(A).max();
+}
+
+// The larger of the two, and NaN if b is one, which the max of the standard
+// library would skip. The comparisons below are written so that a NaN fails
+// them
+static Real worse(Real a, Real b) { return b > a || b != b ? b : a; }
+
 // d/dx exp(x) on [0,1], interior cell rows only
 static Real div_default_err(int k, int m) {
   Real dx = 1.0 / m;
@@ -34,7 +45,7 @@ static Real div_default_err(int k, int m) {
   for (int i = 1; i <= m; ++i)
     ex(i) = exp((i - 0.5) * dx);
   vec r = (sp_mat)D * f;
-  return norm(r.subvec(1, m) - ex.subvec(1, m), "inf");
+  return maxabs(r.subvec(1, m) - ex.subvec(1, m));
 }
 
 static Real grad_default_err(int k, int m) {
@@ -47,7 +58,7 @@ static Real grad_default_err(int k, int m) {
     f(i) = exp((i - 0.5) * dx);
   for (int i = 0; i <= m; ++i)
     ex(i) = exp(i * dx);
-  return norm((sp_mat)G * f - ex, "inf");
+  return maxabs((sp_mat)G * f - ex);
 }
 
 // d/dx sin(x) on [0,2pi], every row
@@ -62,7 +73,7 @@ static Real div_periodic_err(int k, int m) {
   ex(m + 1) = cos(L);
   for (int i = 1; i <= m; ++i)
     ex(i) = cos((i - 0.5) * dx);
-  return norm((sp_mat)D * f - ex, "inf");
+  return maxabs((sp_mat)D * f - ex);
 }
 
 static Real grad_periodic_err(int k, int m) {
@@ -74,7 +85,7 @@ static Real grad_periodic_err(int k, int m) {
     f(i) = sin((i - 0.5) * dx);
   for (int i = 0; i <= m; ++i)
     ex(i) = cos(i * dx);
-  return norm((sp_mat)G * f - ex, "inf");
+  return maxabs((sp_mat)G * f - ex);
 }
 
 // Polynomial exactness. Sampling x^p on the grid an operator expects, its output
@@ -97,7 +108,7 @@ static Real grad_poly_err(int k, int m) {
       f(i) = pow(xc(i), p);
     for (int i = 0; i <= m; ++i)
       ex(i) = (p == 0) ? 0.0 : p * pow(xf(i), p - 1);
-    worst = std::max(worst, norm((sp_mat)G * f - ex, "inf"));
+    worst = worse(worst, maxabs((sp_mat)G * f - ex));
   }
   return worst;
 }
@@ -120,7 +131,7 @@ static Real div_poly_err(int k, int m) {
       ex(i) = (p == 0) ? 0.0 : p * pow(xc(i), p - 1);
     // The boundary rows of a default Divergence are empty by construction
     vec r = (sp_mat)D * f;
-    worst = std::max(worst, norm(r.subvec(1, m) - ex.subvec(1, m), "inf"));
+    worst = worse(worst, maxabs(r.subvec(1, m) - ex.subvec(1, m)));
   }
   return worst;
 }
@@ -148,8 +159,8 @@ static Real robin_poly_err(int k, int m) {
     vec r = (sp_mat)BC * f;
     Real dwest = (p == 0) ? 0.0 : p * pow(0.0, p - 1);
     Real deast = (p == 0) ? 0.0 : p * pow(1.0, p - 1);
-    worst = std::max(worst, std::fabs(r(0) - (-dwest)));
-    worst = std::max(worst, std::fabs(r(m + 1) - deast));
+    worst = worse(worst, std::fabs(r(0) - (-dwest)));
+    worst = worse(worst, std::fabs(r(m + 1) - deast));
   }
   return worst;
 }
@@ -189,7 +200,7 @@ static Real curl_poly_err(int k, int m) {
       for (int i = 0; i <= m; ++i) {
         Real ex =
             (p == 0) ? 0.0 : p * pow(xn(i), p - 1) - p * pow(yn(j), p - 1);
-        worst = std::max(worst, std::fabs(r(j * (m + 1) + i) - ex));
+        worst = worse(worst, std::fabs(r(j * (m + 1) + i) - ex));
       }
   }
   return worst;
@@ -221,15 +232,15 @@ int main() {
   // Polynomial exactness of the boundary closures, at every supported order.
   // This is what catches a closure coefficient that is merely close.
   for (int k : {2, 4, 6, 8})
-    if (grad_poly_err(k, 2 * k + 4) > 1e-12)
+    if (!(grad_poly_err(k, 2 * k + 4) <= 1e-12))
       fail();
   for (int k : {2, 4, 6, 8})
-    if (div_poly_err(k, 2 * k + 4) > 1e-12)
+    if (!(div_poly_err(k, 2 * k + 4) <= 1e-12))
       fail();
   for (int k : {2, 4, 6, 8}) {
-    if (robin_poly_err(k, 2 * k + 4) > 1e-12)
+    if (!(robin_poly_err(k, 2 * k + 4) <= 1e-12))
       fail();
-    if (curl_poly_err(k, 2 * k + 4) > 1e-12)
+    if (!(curl_poly_err(k, 2 * k + 4) <= 1e-12))
       fail();
   }
 

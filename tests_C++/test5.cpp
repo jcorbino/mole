@@ -5,6 +5,11 @@
 #include "mole.h"
 #include <iostream>
 
+// Largest magnitude in A, and NaN if any of its entries is: max skips a NaN
+static Real maxabs(const mat &A) {
+  return A.has_nan() ? datum::nan : abs(A).max();
+}
+
 void run_test(int k, vec grid_sizes) {
   Real west = 0; // Domain's limits
   Real east = 1;
@@ -45,7 +50,7 @@ void run_test(int k, vec grid_sizes) {
 
     // Compute error
     vec analytical_solution = exp(grid);
-    errors(i) = max(abs(computed_solution - analytical_solution));
+    errors(i) = maxabs(computed_solution - analytical_solution);
   }
 
   // Compute order of accuracy

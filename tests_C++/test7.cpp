@@ -6,6 +6,10 @@
  *      they are the same physical point
  *   3. A periodic Gradient leaves the boundary columns empty: a periodic
  *      problem carries no independent boundary unknowns
+ *   4. At its boundary nodes, a periodic Divergence in 2D and 3D takes the
+ *      components along the other axes from across the seam at order k
+ *
+ * The comparisons are written as !(... <= tol), so that a NaN fails them.
  */
 
 #include "mole.h"
@@ -28,21 +32,22 @@ int main() {
     Gradient G(k, m, dx, true);
     Laplacian L(k, m, dx, true);
 
-    if (norm((sp_mat)D * vec(m + 1, fill::ones)) > tol)
+    if (!(norm((sp_mat)D * vec(m + 1, fill::ones)) <= tol))
       fail();
-    if (norm((sp_mat)G * vec(m + 2, fill::ones)) > tol)
+    if (!(norm((sp_mat)G * vec(m + 2, fill::ones)) <= tol))
       fail();
-    if (norm((sp_mat)L * vec(m + 2, fill::ones)) > tol)
+    if (!(norm((sp_mat)L * vec(m + 2, fill::ones)) <= tol))
       fail();
 
     // The west and east boundary nodes are the same point, so the rows agree
     sp_mat Ds = D;
-    if (norm(vec(mat(Ds.row(0) - Ds.row(m + 1)).t())) > tol)
+    if (!(norm(vec(mat(Ds.row(0) - Ds.row(m + 1)).t())) <= tol))
       fail();
 
     // No independent boundary unknowns, so those columns are empty
     sp_mat Gs = G;
-    if (norm(vec(mat(Gs.col(0)))) > tol || norm(vec(mat(Gs.col(m + 1)))) > tol)
+    if (!(norm(vec(mat(Gs.col(0)))) <= tol) ||
+        !(norm(vec(mat(Gs.col(m + 1)))) <= tol))
       fail();
   }
 
@@ -64,11 +69,11 @@ int main() {
     if (G.n_rows != (u32)nfaces || G.n_cols != (u32)ncells)
       fail();
 
-    if (norm((sp_mat)D * vec(nfaces, fill::ones)) > tol)
+    if (!(norm((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
       fail();
-    if (norm((sp_mat)G * vec(ncells, fill::ones)) > tol)
+    if (!(norm((sp_mat)G * vec(ncells, fill::ones)) <= tol))
       fail();
-    if (norm((sp_mat)L * vec(ncells, fill::ones)) > tol)
+    if (!(norm((sp_mat)L * vec(ncells, fill::ones)) <= tol))
       fail();
   }
 
@@ -90,11 +95,89 @@ int main() {
     if (G.n_rows != (u32)nfaces || G.n_cols != (u32)ncells)
       fail();
 
-    if (norm((sp_mat)D * vec(nfaces, fill::ones)) > tol)
+    if (!(norm((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
       fail();
-    if (norm((sp_mat)G * vec(ncells, fill::ones)) > tol)
+    if (!(norm((sp_mat)G * vec(ncells, fill::ones)) <= tol))
       fail();
   }
+
+  // ---- The boundary nodes of a periodic divergence ----
+  // A boundary node of a periodic axis takes the components along the other
+  // axes from the cells that straddle the seam, by a midpoint interpolation
+  // of order k. Take one component as x*s^d and the others as zero, x running
+  // along that component's own axis and s being the signed distance to the
+  // seam of another one: at a node of that seam the divergence is 0^d for
+  // d < k, and it is not for d = k
+  for (int dim : {2, 3})
+    for (int k : {2, 4, 6, 8}) {
+      int N[3] = {2 * k + 1, 2 * k + 2, dim == 3 ? 2 * k + 3 : 1};
+      Real h[3] = {0.7, 1.3, 0.9};
+
+      sp_mat D;
+      if (dim == 2)
+        D = Divergence(k, N[0], N[1], h[0], h[1], true);
+      else
+        D = Divergence(k, N[0], N[1], N[2], h[0], h[1], h[2], true);
+      sp_mat Dabs = abs(D);
+
+      // Signed distance of the cell centres to the seam, and the faces
+      vec s[3], xf[3];
+      for (int a = 0; a < dim; ++a) {
+        s[a].set_size(N[a]);
+        for (int i = 0; i < N[a]; ++i) {
+          s[a](i) = (i + 0.5) * h[a];
+          if (s[a](i) > N[a] * h[a] / 2)
+            s[a](i) -= N[a] * h[a];
+        }
+        xf[a].set_size(N[a] + 1);
+        for (int i = 0; i <= N[a]; ++i)
+          xf[a](i) = i * h[a];
+      }
+
+      Real worst = 0, least = datum::inf;
+      u32 before = 0; // Faces of the components before this one
+      for (int c = 0; c < dim; ++c) {
+        // The faces of this component: nodes along c, centres across
+        int F[3] = {1, 1, 1};
+        for (int a = 0; a < dim; ++a)
+          F[a] = N[a] + (a == c);
+
+        for (int a = 0; a < dim; ++a) { // The periodic axis it is lifted along
+          if (a == c)
+            continue;
+          for (int d = 0; d <= k; ++d) {
+            vec f(D.n_cols, fill::zeros);
+            for (int l = 0; l < F[2]; ++l)
+              for (int j = 0; j < F[1]; ++j)
+                for (int i = 0; i < F[0]; ++i) {
+                  int idx[3] = {i, j, l};
+                  f(before + i + F[0] * (j + F[1] * l)) =
+                      xf[c](idx[c]) * std::pow(s[a](idx[a]), d);
+                }
+            vec v = D * f, scale = Dabs * abs(f);
+
+            for (int e : {0, N[a] + 1}) {
+              // A cell in the middle of the grid, but on the seam of a
+              int idx[3] = {k + 1, k + 1, dim == 3 ? k + 1 : 0};
+              idx[a] = e;
+              u32 row = idx[0] + (N[0] + 2) * (idx[1] + (N[1] + 2) * idx[2]);
+              if (d < k) {
+                Real err = std::abs(v(row) - (d == 0)) /
+                           std::max(scale(row), (Real)1);
+                // The larger of the two, and a NaN if the error is one
+                worst = err > worst || err != err ? err : worst;
+              } else {
+                Real rel = std::abs(v(row)) / scale(row);
+                least = rel < least || rel != rel ? rel : least;
+              }
+            }
+          }
+        }
+        before += F[0] * F[1] * F[2];
+      }
+      if (!(worst <= tol) || !(least > 1e-6))
+        fail();
+    }
 
   cout << "\033[1;32mTest PASSED!\033[0m\n";
 

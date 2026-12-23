@@ -16,6 +16,13 @@ static void fail() {
   exit(1);
 }
 
+// Largest magnitude in A, and NaN if any of its entries is: max and the
+// infinity norm skip a NaN. The comparisons below are written as
+// !(... <= tol), so that a NaN fails them
+static Real maxabs(const mat &A) {
+  return A.has_nan() ? datum::nan : abs(A).max();
+}
+
 int main() {
   Real tol = 1e-10;
 
@@ -41,16 +48,16 @@ int main() {
       fail();
 
     // ---- nullity ----
-    if (norm((sp_mat)D * vec(nfaces, fill::ones)) > tol)
+    if (!(norm((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
       fail();
-    if (norm((sp_mat)G * vec(ncells, fill::ones)) > tol)
+    if (!(norm((sp_mat)G * vec(ncells, fill::ones)) <= tol))
       fail();
-    if (norm((sp_mat)L * vec(ncells, fill::ones)) > tol)
+    if (!(norm((sp_mat)L * vec(ncells, fill::ones)) <= tol))
       fail();
 
     // ---- L is exactly div(grad(.)) ----
     sp_mat DG = (sp_mat)D * (sp_mat)G;
-    if (norm(mat(DG - (sp_mat)L), "inf") > tol)
+    if (!(maxabs(mat(DG - (sp_mat)L)) <= tol))
       fail();
   }
 
@@ -91,12 +98,13 @@ int main() {
     Real worst = 0;
     for (int p = 1; p <= o; ++p)
       for (int j = 1; j <= n; ++j)
-        for (int i = 1; i <= m; ++i)
-          worst = std::max(
-              worst,
-              std::abs(r(p * (m + 2) * (n + 2) + j * (m + 2) + i) - 6.0));
+        for (int i = 1; i <= m; ++i) {
+          Real err = std::abs(r(p * (m + 2) * (n + 2) + j * (m + 2) + i) - 6.0);
+          // The larger of the two, and a NaN if the error is one
+          worst = err > worst || err != err ? err : worst;
+        }
 
-    if (worst > 1e-8)
+    if (!(worst <= 1e-8))
       fail();
   }
 

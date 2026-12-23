@@ -5,6 +5,8 @@
 %      they are the same physical point
 %   3. A periodic gradient leaves the boundary columns empty: a periodic
 %      problem carries no independent boundary unknowns
+%   4. At its boundary nodes, a periodic divergence in 2D and 3D takes the
+%      components along the other axes from across the seam at order k
 
 addpath('../mole_MATLAB')
 
@@ -86,6 +88,69 @@ for k = [2 4]
     if ~(norm(D*ones(nfaces, 1)) <= tol) || ~(norm(G*ones(ncells, 1)) <= tol)
         fprintf("Test FAILED! (nullity, 3-D, k = %d)\n", k);
         return
+    end
+end
+
+% ---- The boundary nodes of a periodic divergence ----
+% A boundary node of a periodic axis takes the components along the other
+% axes from the cells that straddle the seam, by a midpoint interpolation
+% of order k. Take one component as x*s^d and the others as zero, x running
+% along that component's own axis and s being the signed distance to the
+% seam of another one: at a node of that seam the divergence is 0^d for
+% d < k, and it is not for d = k
+for dim = [2 3]
+    for k = [2 4 6 8]
+        N = 2*k+(1 : dim);
+        h = [0.7 1.3 0.9];
+        if dim == 2
+            D = div2D(k, N(1), h(1), N(2), h(2), 'periodic');
+        else
+            D = div3D(k, N(1), h(1), N(2), h(2), N(3), h(3), 'periodic');
+        end
+        s = cell(1, dim); xf = cell(1, dim);
+        for a = 1 : dim
+            s{a} = ((1 : N(a))-0.5)*h(a);
+            far = s{a} > N(a)*h(a)/2;
+            s{a}(far) = s{a}(far)-N(a)*h(a);
+            xf{a} = (0 : N(a))*h(a);
+        end
+        stride = cumprod([1 N(1 : end-1)+2]);
+        worst = zeros(dim, dim, k);
+        least = Inf;
+        for c = 1 : dim                 % The component
+            % The faces of this component: nodes along c, centres across
+            g = s; g{c} = xf{c};
+            A = cell(1, dim);
+            [A{:}] = ndgrid(g{:});
+            before = 0;
+            for q = 1 : c-1
+                before = before+prod(N+((1 : dim) == q));
+            end
+            for a = [1 : c-1, c+1 : dim]   % The periodic axis it is lifted along
+                for d = 0 : k
+                    f = A{c}.*A{a}.^d;
+                    F = sparse(before+(1 : numel(f))', 1, f(:), size(D, 2), 1);
+                    for e = [1 N(a)+2]
+                        % A cell in the middle of the grid, but on the seam of a
+                        idx = (k+2)*ones(1, dim);
+                        idx(a) = e;
+                        row = D(1+sum((idx-1).*stride), :);
+                        v = full(row*F);
+                        scale = full(abs(row)*abs(F));
+                        if d < k
+                            worst(c, a, d+1) = max(worst(c, a, d+1), ...
+                                                   abs(v-(d == 0))/max(scale, 1));
+                        else
+                            least = min(least, abs(v)/scale);
+                        end
+                    end
+                end
+            end
+        end
+        if ~all(worst(:) <= tol) || ~(least > 1e-6)
+            fprintf("Test FAILED! (boundary nodes of D, %d-D, k = %d)\n", dim, k);
+            return
+        end
     end
 end
 

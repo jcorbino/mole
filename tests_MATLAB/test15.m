@@ -21,12 +21,13 @@ for k = [2 4 6 8]
     x = (0 : m-1)'*dx;
     N1 = nodal(k, m, dx);
     N2 = nodal(k, m, dx, 2);
-    worst = 0;
+    % Every error is kept, and not just the largest so far: max skips a NaN
+    worst = zeros(2, k+1);
     for p = 0 : k
-        worst = max(worst, norm(N1*x.^p-p*x.^max(p-1, 0)*(p > 0), inf));
-        worst = max(worst, norm(N2*x.^p-p*(p-1)*x.^max(p-2, 0)*(p > 1), inf));
+        worst(1, p+1) = norm(N1*x.^p-p*x.^max(p-1, 0)*(p > 0), inf);
+        worst(2, p+1) = norm(N2*x.^p-p*(p-1)*x.^max(p-2, 0)*(p > 1), inf);
     end
-    if ~(worst <= tol)
+    if ~all(worst(:) <= tol)
         fprintf("Test FAILED! (polynomial exactness, 1-D, k = %d)\n", k);
         return
     end

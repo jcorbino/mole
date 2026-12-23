@@ -12,6 +12,7 @@
  */
 
 #include "mole.h"
+#include <algorithm>
 #include <iostream>
 
 using namespace std;
@@ -38,7 +39,7 @@ int main() {
 
   Real speed = 1;  // (T/p) Tension over density
   Real TIME = 1;   // Simulation time
-  Real dt = dx / (2 * speed); // CFL
+  Real dt = std::min(dx, dy) / (2 * speed); // CFL
 
   // 2D staggered grid
   vec xgrid(m + 2), ygrid(n + 2);

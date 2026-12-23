@@ -44,9 +44,9 @@ int main() {
     grid(i) = west + (i - 0.5) * dx;
   grid(m + 1) = east;
 
-  // MATLAB's colon operator treats a limit that is a hair under an integer as
-  // that integer, so "0 : t/dt" runs one step further than a plain cast
-  // would. Match it, or the run stops one step early.
+  // t/dt is an integer but for roundoff, and can come out a hair under it:
+  // take that integer, or the run stops one step early. The MATLAB example
+  // rounds it.
   Real last = t / dt;
   int nsteps = (int)std::floor(last);
   if (last - nsteps > 1.0 - 1e-8)

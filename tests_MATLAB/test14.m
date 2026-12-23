@@ -15,7 +15,13 @@ addpath('../mole_MATLAB')
 for k = [2 4 6]
     % ---- 1D: u = exp(x) on [0, 1], Dirichlet on the left, Robin on the right
     err = zeros(1, 2);
-    ms = [20 40];
+    % At order 6 the error on a finer pair of grids is down at the roundoff
+    % of the solve, where the rate measured depends on the solver
+    if k < 6
+        ms = [20 40];
+    else
+        ms = [13 26];
+    end
     for r = 1 : 2
         m = ms(r);
         dx = 1/m;

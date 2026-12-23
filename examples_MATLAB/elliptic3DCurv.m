@@ -67,7 +67,7 @@ axis equal
 figure
 set(gcf, 'Color', 'w')
 subplot(1, 3, 1)
-scatter3(Xc(:), Yc(:), Zc(:), 30, exact, 'Filled')
+scatter3(Xc(:), Yc(:), Zc(:), 30, F(Xc(:), Yc(:), Zc(:)), 'Filled')
 title('Exact')
 xlabel('x')
 ylabel('y')

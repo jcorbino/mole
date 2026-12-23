@@ -4,8 +4,9 @@
 %   2. Constants are reproduced exactly (the weights sum to one)
 %   3. Second-order accurate at c = 0.5, but only first-order for any other
 %      coefficient -- upwinding trades that order for its numerical diffusion
-%   4. The periodic interpolator wraps: its two boundary-node rows agree, and
-%      it never reads the boundary unknowns
+%   4. The periodic interpolator wraps: its two boundary-node rows agree, it
+%      never reads the boundary unknowns, and the seam takes the two weights
+%      the way every other node does
 
 addpath('../mole_MATLAB')
 
@@ -60,6 +61,20 @@ I = interpol(m, 0.5, 'periodic');
 if ~(norm(full(I(1, :)-I(end, :))) <= tol) || ...
    ~(norm(full(I(:, 1))) <= tol) || ~(norm(full(I(:, end))) <= tol)
     fprintf("Test FAILED! (periodic interpolator)\n");
+    return
+end
+
+% With an off-centre coefficient the two weights differ, and the seam has to
+% take them as every other node does: c for the cell to its left, which
+% there is the last one. Between the m cells and the m distinct nodes the
+% interpolator is then a circulant
+c = 0.3;
+I = interpol(m, c, 'periodic');
+C = full(I(2:end, 2:end-1));
+if ~(norm(full(I(1, :)-I(end, :))) <= tol) || ...
+   ~(norm(C-circshift(C, [1 1]), 1) <= tol) || ...
+   ~(abs(C(1, 1)-c) <= tol) || ~(abs(C(1, 2)-(1-c)) <= tol)
+    fprintf("Test FAILED! (periodic interpolator, off-centre)\n");
     return
 end
 

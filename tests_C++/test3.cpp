@@ -14,7 +14,8 @@ void run_nullity_test(int k, Real tol) {
 
   vec sol = L * field;
 
-  if (norm(sol) > tol) {
+  // Written so that a NaN fails too
+  if (!(norm(sol) <= tol)) {
     cout << "\033[1;31mTest FAILED!\033[0m\n";
     exit(1);
   }

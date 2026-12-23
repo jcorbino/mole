@@ -5,8 +5,9 @@
  *   2. Constants are reproduced exactly (the weights sum to one)
  *   3. Second-order accurate at c = 0.5, but only first-order for any other
  *      coefficient -- upwinding trades that order for its numerical diffusion
- *   4. The periodic interpolator wraps: its two boundary-node rows agree, and
- *      it never reads the boundary unknowns
+ *   4. The periodic interpolator wraps: its two boundary-node rows agree, it
+ *      never reads the boundary unknowns, and with an off-centre coefficient
+ *      the seam takes the two weights as every other node does
  */
 
 #include "mole.h"
@@ -15,6 +16,13 @@
 static void fail() {
   cout << "\033[1;31mTest FAILED!\033[0m\n";
   exit(1);
+}
+
+// Largest magnitude in A, and NaN if any of its entries is: max and the
+// infinity norm skip a NaN. The comparisons below are written as
+// !(... <= tol), so that a NaN fails them
+static Real maxabs(const mat &A) {
+  return A.has_nan() ? datum::nan : abs(A).max();
 }
 
 // Interpolate sin(x) from cell centres to faces on [0,2pi]
@@ -27,7 +35,7 @@ static Real interp_err(int m, Real c) {
     f(i) = sin((i - 0.5) * dx);
   for (int i = 0; i <= m; ++i)
     ex(i) = sin(i * dx);
-  return norm((sp_mat)I * f - ex, "inf");
+  return maxabs((sp_mat)I * f - ex);
 }
 
 int main() {
@@ -60,11 +68,11 @@ int main() {
     int m = 20;
     Interpol I(m, 0.5);
     vec ones_field(m + 2, fill::ones);
-    if (norm((sp_mat)I * ones_field - vec(m + 1, fill::ones), "inf") > tol)
+    if (!(maxabs((sp_mat)I * ones_field - vec(m + 1, fill::ones)) <= tol))
       fail();
 
     Interpol Ip(m, 0.5, true);
-    if (norm((sp_mat)Ip * ones_field - vec(m + 1, fill::ones), "inf") > tol)
+    if (!(maxabs((sp_mat)Ip * ones_field - vec(m + 1, fill::ones)) <= tol))
       fail();
   }
 
@@ -72,7 +80,7 @@ int main() {
   {
     Real e1 = interp_err(40, 0.5);
     Real e2 = interp_err(80, 0.5);
-    if (std::log2(e1 / e2) < 1.8)
+    if (!(std::log2(e1 / e2) >= 1.8))
       fail();
   }
 
@@ -81,7 +89,7 @@ int main() {
     Real e1 = interp_err(40, c);
     Real e2 = interp_err(80, c);
     Real rate = std::log2(e1 / e2);
-    if (rate < 0.9 || rate > 1.5)
+    if (!(rate >= 0.9 && rate <= 1.5))
       fail();
   }
 
@@ -92,11 +100,25 @@ int main() {
     sp_mat Is = I;
 
     // Nodes 0 and m are the same physical point
-    if (norm(vec(mat(Is.row(0) - Is.row(m)).t())) > tol)
+    if (!(norm(vec(mat(Is.row(0) - Is.row(m)).t())) <= tol))
       fail();
 
     // and no boundary unknowns are read
-    if (norm(vec(mat(Is.col(0)))) > tol || norm(vec(mat(Is.col(m + 1)))) > tol)
+    if (!(norm(vec(mat(Is.col(0)))) <= tol) ||
+        !(norm(vec(mat(Is.col(m + 1)))) <= tol))
+      fail();
+
+    // With an off-centre coefficient the two weights differ, and the seam has
+    // to take them as every other node does: c for the cell to its left,
+    // which there is the last one. Between the m cells and the m distinct
+    // nodes the interpolator is then a circulant
+    Real c = 0.3;
+    Interpol Ic(m, c, true);
+    mat A = mat((sp_mat)Ic);
+    mat C = A.submat(1, 1, m, m);
+    if (!(norm(vec((A.row(0) - A.row(m)).t())) <= tol) ||
+        !(maxabs(C - shift(shift(C, 1, 0), 1, 1)) <= tol) ||
+        !(std::abs(C(0, 0) - c) <= tol) || !(std::abs(C(0, 1) - (1 - c)) <= tol))
       fail();
   }
 

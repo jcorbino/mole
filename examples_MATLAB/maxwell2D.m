@@ -15,10 +15,10 @@ dx = (east - west)/mx;
 dy = (north - south)/my;
 dt = 0.5 * min(dx, dy);   % CFL
 
-% Grids
+% Grids. ndgrid, so that x runs fastest, as the operators expect
 xE = [west, west+dx/2:dx:east-dx/2, east];
 yE = [south, south+dy/2:dy:north-dy/2, north];
-[XE, YE] = meshgrid(xE, yE);
+[XE, YE] = ndgrid(xE, yE);
 
 % Mimetic operators
 k = 2;
@@ -27,8 +27,8 @@ D = dt * div2D(k, mx, dx, my, dy);
 
 % Field sizes
 NE = (mx+2)*(my+2);
-NBx = mx*(my+1);
-NBy = (mx+1)*my;
+NBx = (mx+1)*my;
+NBy = mx*(my+1);
 
 % Initial condition
 E = exp(-100*((XE-0.5).^2 + (YE-0.5).^2)); % Gaussian pulse
@@ -41,10 +41,10 @@ B = zeros(NBx + NBy, 1);
 B = B + 0.5 * G * E;
 
 % Plotting
-E2D = reshape(E, my+2, mx+2);
+E2D = reshape(E, mx+2, my+2);
 fig = figure('Color','w');
 if isprop(fig,'Theme'), theme(fig,'light'); end  % R2025a+: keep the axes light on a dark desktop
-hSurf = surf(xE, yE, E2D);
+hSurf = surf(XE, YE, E2D);
 shading interp;
 colormap(hot);
 axis equal
@@ -61,7 +61,7 @@ for n = 1:nt
     E = E - D * B;
 
     % Update surface
-    E2D = reshape(E, my+2, mx+2);
+    E2D = reshape(E, mx+2, my+2);
     set(hSurf, 'ZData', E2D);
     set(titleHandle, 'String', ['Time step: ', num2str(n)]);
     drawnow;

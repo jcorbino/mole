@@ -8,6 +8,13 @@
 #include "mole.h"
 #include <iostream>
 
+// Largest magnitude in A, and NaN if any of its entries is: max and the
+// infinity norm skip a NaN. The comparisons below are written as
+// !(... <= tol), so that a NaN fails them
+static Real maxabs(const mat &A) {
+  return A.has_nan() ? datum::nan : abs(A).max();
+}
+
 int main() {
   Real tol = 1e-10;
   int k = 2;
@@ -57,7 +64,7 @@ int main() {
   }
 
   vec curlF = C * join_vert(Fx, Fy);
-  if (norm(curlF - 2.0 * ones(curlF.n_elem), "inf") > tol) {
+  if (!(maxabs(curlF - 2.0 * ones(curlF.n_elem)) <= tol)) {
     cout << "\033[1;31mTest FAILED!\033[0m\n";
     exit(1);
   }
@@ -70,7 +77,7 @@ int main() {
   arma_rng::set_seed(42);
   vec phi = randu((m + 2) * (n + 2));
 
-  if (norm(C * (G_full * phi), "inf") > tol) {
+  if (!(maxabs(C * (G_full * phi)) <= tol)) {
     cout << "\033[1;31mTest FAILED!\033[0m\n";
     exit(1);
   }

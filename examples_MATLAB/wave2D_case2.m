@@ -20,7 +20,7 @@ dy = (d-c)/n;
 xgrid = [a a+dx/2 : dx : b-dx/2 b];
 ygrid = [c c+dy/2 : dy : d-dy/2 d];
 
-[X, Y] = meshgrid(xgrid, ygrid);
+[X, Y] = ndgrid(xgrid, ygrid); % ndgrid, so that x runs fastest
 
 % Mimetic Operator (Laplacian)
 L = lap2D(k, m, dx, n, dy);
@@ -38,7 +38,7 @@ F = @(x, speed) (speed^2)*L*x;
 TIME = 0.3;
 
 % Temporal discretization based on CFL condition
-dt = dx/(2*speed); % dt = h on Young's paper
+dt = min(dx, dy)/(2*speed); % dt = h on Young's paper
 
 % Initial condition
 ICU = @(x, y) sin(pi*x).*sin(pi*y).*(x>2).*(x<3).*(y>2).*(y<3);

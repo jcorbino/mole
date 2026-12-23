@@ -81,23 +81,24 @@ for k = [2 4 6 8]
     [~, Yfx] = ndgrid(xf, xc);   % Fx lives on (m+1) x (m+2) points
     [Xfy, ~] = ndgrid(xc, xf);   % Fy lives on (m+2) x (m+1) points
 
-    worst = 0;
+    % Every error is kept, and not just the largest so far: max skips a NaN
+    worst = zeros(4, k+1);
     for p = 0 : k
         dp = @(x) p*x.^max(p-1, 0)*(p > 0);   % Derivative of x^p
 
-        worst = max(worst, norm(G*xc.^p-dp(xf), inf));
+        worst(1, p+1) = norm(G*xc.^p-dp(xf), inf);
 
         % The boundary rows of a default divergence are empty by construction
         d = D*xf.^p;
-        worst = max(worst, norm(d(2:end-1)-dp(xc(2:end-1)), inf));
+        worst(2, p+1) = norm(d(2:end-1)-dp(xc(2:end-1)), inf);
 
         r = BC*xc.^p;
-        worst = max(worst, max(abs([r(1)+dp(0), r(end)-dp(1)])));
+        worst(3, p+1) = norm([r(1)+dp(0), r(end)-dp(1)], inf);
 
         c = C*[Yfx(:).^p; Xfy(:).^p];
-        worst = max(worst, norm(c-(dp(Xn(:))-dp(Yn(:))), inf));
+        worst(4, p+1) = norm(c-(dp(Xn(:))-dp(Yn(:))), inf);
     end
-    if ~(worst <= 1e-12)
+    if ~all(worst(:) <= 1e-12)
         fprintf("Test FAILED! (polynomial exactness, k = %d)\n", k);
         return
     end

@@ -22,6 +22,13 @@ static void fail() {
   exit(1);
 }
 
+// Largest magnitude in A, and NaN if any of its entries is: max and the
+// infinity norm skip a NaN. The comparisons below are written as
+// !(... <= tol), so that a NaN fails them
+static Real maxabs(const mat &A) {
+  return A.has_nan() ? datum::nan : abs(A).max();
+}
+
 int main() {
   Real tol = 1e-10;
 
@@ -46,9 +53,9 @@ int main() {
     sp_mat diffusion = (sp_mat)D * (sp_mat)G;
     sp_mat advection = (sp_mat)D * V * (sp_mat)I;
 
-    if (norm(sum(mat(diffusion.rows(1, m)), 0), "inf") > tol)
+    if (!(maxabs(sum(mat(diffusion.rows(1, m)), 0)) <= tol))
       fail();
-    if (norm(sum(mat(advection.rows(1, m)), 0), "inf") > tol)
+    if (!(maxabs(sum(mat(advection.rows(1, m)), 0)) <= tol))
       fail();
   }
 
@@ -91,9 +98,9 @@ int main() {
     mat dif(diffusion);
     mat adv(advection);
 
-    if (norm(sum(dif.rows(interior), 0), "inf") > tol)
+    if (!(maxabs(sum(dif.rows(interior), 0)) <= tol))
       fail();
-    if (norm(sum(adv.rows(interior), 0), "inf") > tol)
+    if (!(maxabs(sum(adv.rows(interior), 0)) <= tol))
       fail();
   }
 

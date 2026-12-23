@@ -34,9 +34,10 @@ for k = ks
         % Solve a linear system of equations
         computed_solution = L\U;
 
-        % Compute error using the max norm
+        % Compute error using the max norm (norm, and not max, which skips
+        % a NaN)
         analytical_solution = exp(grid);
-        errors(i) = max(abs(computed_solution' - analytical_solution));
+        errors(i) = norm(computed_solution' - analytical_solution, inf);
     end
 
     % Compute order of accuracy

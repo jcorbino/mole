@@ -133,10 +133,13 @@ public:
    * boundary values, and Ig + Ib is the interpolation from the centers to
    * the nodes, split into the columns of the cell centers and those of the
    * boundary values (for the gradient). Where the rows of G are one-sided,
-   * Ig + Ib mirrors G: G*f = (Ig + Ib)*f' on the stencil of the row.
+   * Ig + Ib mirrors G: G*f = (Ig + Ib)*f' on the stencil of the row. Tc is
+   * the derivative at the two ends of the axis from the cell centers next to
+   * them, without the boundary values either (for the boundary operator at
+   * the corners).
    */
   struct Operators1D {
-    sp_mat S, D, G, Td, Id, Tg, Tb, Ig, Ib;
+    sp_mat S, D, G, Td, Id, Tg, Tb, Ig, Ib, Tc;
   };
 
   static Operators1D operators1D(u16 k, u32 m);

@@ -50,7 +50,7 @@ This function calls:
 </ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="lap2DCurv.html" class="code" title="function L = lap2DCurv(k, X, Y)">lap2DCurv</a>	Returns a two-dimensional curvilinear mimetic Laplacian operator</li><li><a href="lap3DCurv.html" class="code" title="function L = lap3DCurv(k, X, Y, Z)">lap3DCurv</a>	Returns a three-dimensional curvilinear mimetic Laplacian operator</li><li><a href="neumann2DCurv.html" class="code" title="function N = neumann2DCurv(k, X, Y, b)">neumann2DCurv</a>	Returns a two-dimensional curvilinear mimetic Neumann boundary operator</li><li><a href="neumann3DCurv.html" class="code" title="function N = neumann3DCurv(k, X, Y, Z, b)">neumann3DCurv</a>	Returns a three-dimensional curvilinear mimetic Neumann boundary operator</li></ul>
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li><li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li><li><a href="neumann2DCurv.html" class="code" title="function N = neumann2DCurv(k, X, Y, b)">neumann2DCurv</a>	Returns a two-dimensional curvilinear mimetic Neumann boundary operator</li><li><a href="neumann3DCurv.html" class="code" title="function N = neumann3DCurv(k, X, Y, Z, b)">neumann3DCurv</a>	Returns a three-dimensional curvilinear mimetic Neumann boundary operator</li></ul>
 <!-- crossreference -->
 
 
@@ -79,6 +79,6 @@ This function is called by:
 0021     v = F*x;
 0022     v(abs(v) &lt;= tol*max(abs(x))*full(sum(abs(F), 2))) = 0;
 0023 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

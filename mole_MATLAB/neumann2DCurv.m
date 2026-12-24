@@ -20,73 +20,84 @@ function N = neumann2DCurv(k, X, Y, b)
 % and for a condition of Robin's type, a*f + b*df/dn, add
 % robinBC2D(k, m-1, 1, n-1, 1, a, 0) to it.
 %
-% The normal is that of the boundary itself, whichever way it is turned:
-% on the xi-boundaries it is along grad(xi), on the eta-boundaries along
-% grad(eta). As in robinBC2D, the four corners belong to the
-% eta-boundaries.
+% The normal is that of the boundary itself, whichever way it is turned.
+% At the midpoint of a boundary edge the row is the flux of the gradient
+% across that edge, the very one that lap2DCurv takes the divergence of
+% (see curvFlux2D), over the length of the edge. Prescribing the normal
+% derivative is then prescribing the flux that enters the boundary cells,
+% and the discrete Gauss theorem holds: with the weights of the mimetic
+% divergence (see weightsQ), the Laplacian of a field times the area of
+% the cell, added over the cells, is its normal derivative times the
+% length of the edge, added over the boundary.
 %
-% The gradient at a boundary point comes from the chain rule (see
-% curvChainRule). Across the boundary the field is differentiated with the
-% one-sided boundary stencil of the mimetic gradient; along it, with the
-% values on the boundary alone. The metrics are those same operators
-% applied to the coordinates of the centers, so N is exact for linear
-% fields on any grid. On a Cartesian grid N reduces to
-% robinBC2D(k, m-1, dx, n-1, dy, 0, b).
+% As in robinBC2D, the four corners belong to the eta-boundaries: their
+% rows hold the derivative along the normal of that boundary. No face of
+% the grid ends at a corner, so there the gradient comes from the chain
+% rule (see curvChainRule): across the boundary with the one-sided stencil
+% of the mimetic gradient, which is the only one that reads the corner,
+% and along it from the values next to the corner. Were the corner read
+% along the boundary as well, its two coefficients would cancel on a
+% skewed grid, and no other row reads a corner.
+%
+% N is exact for linear fields on any grid, and on a Cartesian grid it
+% reduces to robinBC2D(k, m-1, dx, n-1, dy, 0, b).
 
     assert(isscalar(k), ['neumann2DCurv no longer takes the gradient: ' ...
                                'call it as neumann2DCurv(k, X, Y, b)']);
-    assert(ismatrix(X) && isequal(size(X), size(Y)), ...
-                                   'X and Y must be matrices of the same size');
 
     if nargin < 4
         b = 1;
     end
 
-    % Number of nodes along eta and along xi
-    [n, m] = size(X);
+    f = curvFlux2D(k, X, Y);
+    m = f.m;
+    n = f.n;
+    M = (m+1)*(n+1);
 
-    % Where the scalar field lives. The grid is first moved to its centroid
-    % (see grad2DCurv)
-    [Xc, Yc] = grid2DCurv(k, X-mean(X(:)), Y-mean(Y(:)));
-    x = {reshape(Xc', [], 1), reshape(Yc', [], 1)};
+    % Indices of the centers, of the u-faces and of the v-faces
+    c = reshape(1 : M, m+1, n+1);
+    u = reshape(1 : m*(n-1), m, n-1);
+    v = reshape(1 : (m-1)*n, m-1, n);
 
-    % Derivative along a line of centers, at the centers themselves: the
-    % boundary rows of the mimetic gradient at its two ends, and in between
-    % a derivative that does not read them
-    a = curvOperators1D(k, m-1);
-    c = curvOperators1D(k, n-1);
-    Ae = [a.G(1, :); a.Tb; a.G(end, :)];
-    An = [c.G(1, :); c.Tb; c.G(end, :)];
+    % Outward flux across the boundary faces, over their length: the area
+    % vectors point along xi and along eta on a right-handed grid, against
+    % them on a left-handed one
+    lu = hypot(f.au{1}, f.au{2});
+    lv = hypot(f.av{1}, f.av{2});
+    west = u(1, :)';
+    east = u(end, :)';
+    south = v(:, 1);
+    north = v(:, end);
+    Eu = sparse([c(1, 2:end-1)'; c(end, 2:end-1)'], [west; east], ...
+                f.s*[-1./lu(west); 1./lu(east)], M, numel(u));
+    Ev = sparse([c(2:end-1, 1); c(2:end-1, end)], [south; north], ...
+                f.s*[-1./lv(south); 1./lv(north)], M, numel(v));
+    N = Eu*f.Fu+Ev*f.Fv;
 
-    % d/dxi and d/deta at the centers
+    % Corners: d/dxi along the eta-boundary, from the values next to the
+    % corner, and d/deta across it
+    Ae = sparse(m+1, m+1);
+    Ae([1 end], :) = f.a.Tc;
+    An = sparse(n+1, n+1);
+    An([1 end], :) = f.b.G([1 end], :);
     Fe = kron(speye(n+1), Ae);
     Fn = kron(An, speye(m+1));
 
-    % Boundary points: -1 where the outward normal runs against the axis,
-    % 1 where it runs along it
-    [I, J] = ndgrid(1 : m+1, 1 : n+1);
-    se = (J(:) == n+1)-(J(:) == 1);
-    sx = ((I(:) == m+1)-(I(:) == 1)).*(se == 0);
+    % -1 at the corners of eta = 0, 1 at those of eta = 1
+    se = zeros(m+1, n+1);
+    se([1 end], 1) = -1;
+    se([1 end], end) = 1;
+    se = se(:);
+    corners = se ~= 0;
 
-    % Metrics
-    xe = curvMetric(Fe, x{1});
-    xn = curvMetric(Fn, x{1});
-    ye = curvMetric(Fe, x{2});
-    yn = curvMetric(Fn, x{2});
-    % Handedness of the grid, a property of the whole of it
-    s = sign(sum(xe.*yn-xn.*ye));
-
-    % Outward normal: J*grad(xi) = (y_eta, -x_eta) and
-    % J*grad(eta) = (-y_xi, x_xi), normalized
-    nx = s*(sx.*yn-se.*ye);
-    ny = s*(se.*xe-sx.*xn);
+    % Outward normal of the eta-boundary: J*grad(eta) = (-y_xi, x_xi)
+    nx = -f.s*se.*curvMetric(Fe, f.xc{2});
+    ny = f.s*se.*curvMetric(Fe, f.xc{1});
     len = hypot(nx, ny);
-    rows = (sx ~= 0) | (se ~= 0);
-    assert(s ~= 0 && all(len(rows) > 0), ...
+    assert(all(len(corners) > 0), ...
            'The grid is degenerate: its Jacobian vanishes at some points.');
-    nx(rows) = nx(rows)./len(rows);
-    ny(rows) = ny(rows)./len(rows);
+    nx(corners) = nx(corners)./len(corners);
+    ny(corners) = ny(corners)./len(corners);
 
-    % Derivative along the normal
-    N = b*curvChainRule({Fe, Fn}, x, {nx, ny}, rows);
+    N = b*(N+curvChainRule({Fe, Fn}, f.xc, {nx, ny}, corners));
 end

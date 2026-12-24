@@ -79,6 +79,11 @@ public:
    * four corners belong to the eta-boundaries. It is exact for linear fields
    * on any grid, and on a Cartesian grid it reduces to
    * RobinBC(k, m, dx, n, dy, a, b). Add it to the curvilinear Laplacian.
+   *
+   * At the center of a boundary face the normal derivative is the flux of
+   * the gradient across that face, the very one the curvilinear Laplacian
+   * takes there, over the length of the face. At the corners it is the chain
+   * rule on the one-sided derivatives across the eta-boundary and along it.
    */
   RobinBC(u16 k, const mat &X, const mat &Y, Real a, Real b);
 

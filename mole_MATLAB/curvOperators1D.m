@@ -34,6 +34,8 @@ function s = curvOperators1D(k, m)
 %                    the cell centers. It reads the two boundary values
 %               Tb : m by (m+2). Derivative at the cell centers from the
 %                    cell centers alone, of order k+2
+%               Tc : 2 by (m+2). Derivative at the two boundary points from
+%                    the cell centers alone
 %               Ig : (m+1) by (m+2). Interpolation from the centers to the
 %                    nodes, the columns of the cell centers
 %               Ib : (m+1) by (m+2). The same, the two columns of the
@@ -45,7 +47,9 @@ function s = curvOperators1D(k, m)
 %   derivative that ignored them would leave the boundary condition unseen
 %   by this term. On a line of boundary values the two ends are corners,
 %   and Tb leaves them out, so that the gradient never reads a corner, just
-%   as grad2D and grad3D never do.
+%   as grad2D and grad3D never do. Tc is that same derivative at the
+%   corners themselves, for the rows that a boundary operator gives them
+%   (see neumann2DCurv).
 %
 %   Next to the boundary the rows of G are one-sided, and there the
 %   interpolation Ig+Ib is not the usual one: it is the one that mirrors G,
@@ -77,6 +81,11 @@ function s = curvOperators1D(k, m)
     s.Tg = s.S*I*s.G;
     s.Tb = nodal(k+2, m, 1)*s.S;
 
+    % Derivative at the two ends from the k+1 cell centers next to them
+    w = mole_end(k);
+    s.Tc = sparse([ones(1, k+1) 2*ones(1, k+1)], ...
+                  [2:k+2 m+1:-1:m+1-k], [w -w], 2, m+2);
+
     % Interpolation from the centers to the nodes, mirroring G wherever G
     % is one-sided
     I = interpolCentersToFacesD1D(k, m);
@@ -88,6 +97,24 @@ function s = curvOperators1D(k, m)
     end
     s.Ib = I*sparse([1 m+2], [1 m+2], 1, m+2, m+2);
     s.Ig = I-s.Ib;
+end
+
+function w = mole_end(q)
+% Returns the weights of the derivative at the origin from the q+1 points
+% 1/2, 3/2, ..., q+1/2: the derivatives there of their Lagrange polynomials
+    x = (1 : q+1)-0.5;
+    w = zeros(1, q+1);
+    for j = 1 : q+1
+        for l = [1:j-1 j+1:q+1]
+            t = 1/(x(j)-x(l));
+            for r = [1:j-1 j+1:q+1]
+                if r ~= l
+                    t = t*(-x(r))/(x(j)-x(r));
+                end
+            end
+            w(j) = w(j)+t;
+        end
+    end
 end
 
 function w = mole_mirror(x, g)

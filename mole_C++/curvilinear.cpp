@@ -94,6 +94,30 @@ rowvec mirror(const rowvec &x, const rowvec &g) {
   return w;
 }
 
+// Weights of the derivative at the origin from the q+1 points 1/2, 3/2, ...,
+// q+1/2: the derivatives there of their Lagrange polynomials
+rowvec endWeights(u16 q) {
+  u32 len = q + 1;
+  rowvec x(len);
+  for (u32 j = 0; j < len; ++j)
+    x(j) = (Real)(j + 1) - 0.5;
+
+  rowvec w(len, fill::zeros);
+  for (u32 j = 0; j < len; ++j) {
+    for (u32 l = 0; l < len; ++l) {
+      if (l == j)
+        continue;
+      Real t = 1 / (x(j) - x(l));
+      for (u32 r = 0; r < len; ++r)
+        if (r != j && r != l)
+          t = t * (-x(r)) / (x(j) - x(r));
+      w(j) += t;
+    }
+  }
+
+  return w;
+}
+
 // diag(w)*F, without the rows where w vanishes
 sp_mat scaleRows(const vec &w, const sp_mat &F) {
   u32 nz = 0;
@@ -211,12 +235,36 @@ void checkGrid(u16 k, u32 nodes) {
   assert(nodes >= (u32)(2 * k + 2));
 }
 
-// Derivative along a line of centers, at the centers themselves: the boundary
-// rows of the mimetic gradient at its two ends, and in between a derivative
-// that does not read them
+Real sign(Real v) { return (Real)((v > 0) - (v < 0)); }
+
+// The first and the last row of F, as a matrix of two rows
+sp_mat endRows(const sp_mat &F) {
+  sp_mat first(F.row(0));
+  sp_mat last(F.row(F.n_rows - 1));
+  return Utils::spjoin_cols(first, last);
+}
+
+// The square matrix whose first and last rows are the two rows of F, and
+// whose other rows are empty
+sp_mat atEnds(const sp_mat &F) {
+  u32 n = F.n_cols;
+  umat locations(2, F.n_nonzero);
+  vec values(F.n_nonzero);
+  u32 j = 0;
+  for (sp_mat::const_iterator it = F.begin(); it != F.end(); ++it, ++j) {
+    locations(0, j) = it.row() == 0 ? 0 : n - 1;
+    locations(1, j) = it.col();
+    values(j) = (*it);
+  }
+  return sp_mat(locations, values, n, n, true);
+}
+
+// Derivative along a line of centers, at the centers themselves, that never
+// reads a value at the point it is taken: Tb between the two ends of the
+// line, and Tc at them
 sp_mat lineDerivative(const Curvilinear::Operators1D &a) {
-  sp_mat first(a.G.row(0));
-  sp_mat last(a.G.row(a.G.n_rows - 1));
+  sp_mat first(a.Tc.row(0));
+  sp_mat last(a.Tc.row(1));
   return Utils::spjoin_cols(Utils::spjoin_cols(first, a.Tb), last);
 }
 
@@ -340,6 +388,14 @@ Curvilinear::Operators1D Curvilinear::operators1D(u16 k, u32 m) {
 
   s.Tg = s.S * I * s.G;
   s.Tb = nodal(k + 2, m) * s.S;
+
+  // Derivative at the two ends from the k+1 cell centers next to them
+  rowvec e = endWeights(k);
+  s.Tc = sp_mat(2, m + 2);
+  for (u32 j = 0; j <= k; ++j) {
+    s.Tc(0, 1 + j) = e(j);
+    s.Tc(1, m - j) = -e(j);
+  }
 
   // Interpolation from the centers to the nodes, mirroring G wherever G is
   // one-sided
@@ -699,11 +755,26 @@ Divergence::Divergence(u16 k, const cube &X, const cube &Y, const cube &Z) {
 }
 
 // ---------------------------------------------------------------------------
-// Curvilinear Laplacian, in flux form
+// Flux of the gradient across the faces: what the curvilinear Laplacian and
+// the curvilinear boundary operator are made of
 // ---------------------------------------------------------------------------
 
-// 2-D Curvilinear Constructor
-Laplacian::Laplacian(u16 k, const mat &X0, const mat &Y0) {
+namespace {
+
+// What curvFlux2D.m returns
+struct Flux2D {
+  u32 m, n;                      // Nodes along xi and along eta
+  Real s;                        // Handedness of the grid, 1 or -1
+  Curvilinear::Operators1D a, b; // One-dimensional operators
+  std::vector<vec> xc;           // Coordinates of the centers
+  std::vector<vec> au, av;       // Area vectors of the u- and v-faces
+  sp_mat Fu, Fv; // a_xi . grad at the u-faces, a_eta . grad at the v-faces
+  sp_mat De, Dn; // Mimetic divergence along xi and along eta
+  vec J;         // Area of the cells, at the centers
+  uvec cells;    // Mask of the cell centers among the centers
+};
+
+Flux2D flux2D(u16 k, const mat &X0, const mat &Y0) {
   u32 m = X0.n_rows;
   u32 n = X0.n_cols;
 
@@ -749,19 +820,47 @@ Laplacian::Laplacian(u16 k, const mat &X0, const mat &Y0) {
   vec J = (times(De, vec(au[0] % xu[0] + au[1] % xu[1])) +
            times(Dn, vec(av[0] % xv[0] + av[1] % xv[1]))) / 2;
 
-  vec w(J.n_elem, fill::zeros);
+  Real sum = 0;
   for (u32 r = 0; r < J.n_elem; ++r) {
     if (cells(r)) {
+      // The grid is degenerate if its Jacobian vanishes at some point
       assert(std::isfinite(J(r)) && J(r) != 0);
-      w(r) = 1 / J(r);
+      sum += J(r);
     }
   }
 
-  *this = scaleRows(w, sp_mat(De * Fu + Dn * Fv));
+  Flux2D f;
+  f.m = m;
+  f.n = n;
+  f.s = sign(sum);
+  f.a = a;
+  f.b = b;
+  f.xc = xc;
+  f.au = au;
+  f.av = av;
+  f.Fu = Fu;
+  f.Fv = Fv;
+  f.De = De;
+  f.Dn = Dn;
+  f.J = J;
+  f.cells = cells;
+  return f;
 }
 
-// 3-D Curvilinear Constructor
-Laplacian::Laplacian(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
+// What curvFlux3D.m returns
+struct Flux3D {
+  u32 m, n, o;                      // Nodes along xi, eta and zeta
+  Real s;                           // Handedness of the grid, 1 or -1
+  Curvilinear::Operators1D a, b, c; // One-dimensional operators
+  std::vector<vec> xc;              // Coordinates of the centers
+  std::vector<vec> au, av, aw;      // Area vectors of the faces
+  sp_mat Fu, Fv, Fw;                // a . grad at the u-, v- and w-faces
+  sp_mat De, Dn, Dc;                // Mimetic divergence along each axis
+  vec J;                            // Volume of the cells, at the centers
+  uvec cells; // Mask of the cell centers among the centers
+};
+
+Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
   u32 m = X0.n_rows;
   u32 n = X0.n_cols;
   u32 o = X0.n_slices;
@@ -854,15 +953,172 @@ Laplacian::Laplacian(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
            times(Dn, vec(av[0] % xv[0] + av[1] % xv[1] + av[2] % xv[2])) +
            times(Dc, vec(aw[0] % xw[0] + aw[1] % xw[1] + aw[2] % xw[2]))) / 3;
 
-  vec w(J.n_elem, fill::zeros);
+  Real sum = 0;
   for (u32 r = 0; r < J.n_elem; ++r) {
     if (cells(r)) {
+      // The grid is degenerate if its Jacobian vanishes at some point
       assert(std::isfinite(J(r)) && J(r) != 0);
-      w(r) = 1 / J(r);
+      sum += J(r);
     }
   }
 
-  *this = scaleRows(w, sp_mat(De * Fu + Dn * Fv + Dc * Fw));
+  Flux3D f;
+  f.m = m;
+  f.n = n;
+  f.o = o;
+  f.s = sign(sum);
+  f.a = a;
+  f.b = b;
+  f.c = c;
+  f.xc = xc;
+  f.au = au;
+  f.av = av;
+  f.aw = aw;
+  f.Fu = Fu;
+  f.Fv = Fv;
+  f.Fw = Fw;
+  f.De = De;
+  f.Dn = Dn;
+  f.Dc = Dc;
+  f.J = J;
+  f.cells = cells;
+  return f;
+}
+
+// The matrix of M rows whose row to(j) is w(j) times the row from(j) of F,
+// the others being empty: E*F with E(to(j), from(j)) = w(j), without the
+// product. For every entry of F, Armadillo's sparse product walks the empty
+// columns of E that follow its row, and here nearly all of them are empty
+sp_mat scaledRows(const sp_mat &F, const uvec &to, const uvec &from,
+                  const vec &w, u32 M) {
+  // Where each row of F goes, and times what: M for nowhere
+  uvec target(F.n_rows);
+  target.fill(M);
+  vec scale(F.n_rows, fill::zeros);
+  for (u32 j = 0; j < to.n_elem; ++j) {
+    target(from(j)) = to(j);
+    scale(from(j)) = w(j);
+  }
+
+  u32 nz = 0;
+  for (sp_mat::const_iterator it = F.begin(); it != F.end(); ++it)
+    if (target(it.row()) != M)
+      ++nz;
+
+  umat locations(2, nz);
+  vec values(nz);
+  u32 p = 0;
+  for (sp_mat::const_iterator it = F.begin(); it != F.end(); ++it) {
+    if (target(it.row()) != M) {
+      locations(0, p) = target(it.row());
+      locations(1, p) = it.col();
+      values(p) = scale(it.row()) * (*it);
+      ++p;
+    }
+  }
+
+  return sp_mat(locations, values, M, F.n_cols, true);
+}
+
+// Outward flux per unit area at the centers of the boundary faces of one
+// logical axis, given the operator F of the fluxes across the faces staggered
+// along that axis: first and last are the indices of those centers on the
+// two boundaries of the axis, low and high those of their faces, and area
+// the size of the area vector of every face. The area vectors point along
+// the axis on a right-handed grid (s = 1), against it on a left-handed one
+// (s = -1)
+sp_mat outwardFlux(const sp_mat &F, const uvec &first, const uvec &last,
+                   const uvec &low, const uvec &high, const vec &area, Real s,
+                   u32 M) {
+  u32 nb = first.n_elem;
+  uvec to(2 * nb), from(2 * nb);
+  vec w(2 * nb);
+  for (u32 j = 0; j < nb; ++j) {
+    to(j) = first(j);
+    from(j) = low(j);
+    w(j) = s * (-1 / area(low(j)));
+    to(nb + j) = last(j);
+    from(nb + j) = high(j);
+    w(nb + j) = s * (1 / area(high(j)));
+  }
+  return scaledRows(F, to, from, w, M);
+}
+
+// Lengths of the vectors whose Cartesian components are a[0], a[1] and, in
+// three dimensions, a[2]
+vec lengthOf(const std::vector<vec> &a) {
+  if (a.size() == 2) {
+    vec len(a[0].n_elem);
+    for (uword i = 0; i < len.n_elem; ++i)
+      len(i) = std::hypot(a[0](i), a[1](i));
+    return len;
+  }
+  return sqrt(a[0] % a[0] + a[1] % a[1] + a[2] % a[2]);
+}
+
+// Derivative along the normal of the boundaries of a logical axis at the
+// given rows, by the chain rule on the derivatives F along the three logical
+// axes. sgn makes the normal the outward one
+sp_mat normalDerivative(const std::vector<sp_mat> &F,
+                        const std::vector<vec> &x, u32 axis, const vec &sgn,
+                        const uvec &rows) {
+  std::vector<std::vector<vec>> r(3, std::vector<vec>(3));
+  for (u32 j = 0; j < 3; ++j)
+    for (u32 i = 0; i < 3; ++i)
+      r[i][j] = Curvilinear::metric(F[j], x[i]);
+
+  // J*grad of the axis: the cross product of the derivatives of the position
+  // along the other two
+  u32 j1 = (axis + 1) % 3;
+  u32 j2 = (axis + 2) % 3;
+  std::vector<vec> nrm(3);
+  for (u32 i = 0; i < 3; ++i) {
+    u32 i1 = (i + 1) % 3;
+    u32 i2 = (i + 2) % 3;
+    nrm[i] = sgn % (r[i1][j1] % r[i2][j2] - r[i2][j1] % r[i1][j2]);
+  }
+  for (u32 p = 0; p < rows.n_elem; ++p) {
+    if (rows(p)) {
+      Real len = std::sqrt(nrm[0](p) * nrm[0](p) + nrm[1](p) * nrm[1](p) +
+                           nrm[2](p) * nrm[2](p));
+      // The grid is degenerate if its Jacobian vanishes at some point
+      assert(len > 0);
+      for (u32 i = 0; i < 3; ++i)
+        nrm[i](p) = nrm[i](p) / len;
+    }
+  }
+
+  return Curvilinear::chainRule(F, x, nrm, rows);
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------
+// Curvilinear Laplacian, in flux form
+// ---------------------------------------------------------------------------
+
+// 2-D Curvilinear Constructor
+Laplacian::Laplacian(u16 k, const mat &X, const mat &Y) {
+  Flux2D f = flux2D(k, X, Y);
+
+  vec w(f.J.n_elem, fill::zeros);
+  for (u32 r = 0; r < f.J.n_elem; ++r)
+    if (f.cells(r))
+      w(r) = 1 / f.J(r);
+
+  *this = scaleRows(w, sp_mat(f.De * f.Fu + f.Dn * f.Fv));
+}
+
+// 3-D Curvilinear Constructor
+Laplacian::Laplacian(u16 k, const cube &X, const cube &Y, const cube &Z) {
+  Flux3D f = flux3D(k, X, Y, Z);
+
+  vec w(f.J.n_elem, fill::zeros);
+  for (u32 r = 0; r < f.J.n_elem; ++r)
+    if (f.cells(r))
+      w(r) = 1 / f.J(r);
+
+  *this = scaleRows(w, sp_mat(f.De * f.Fu + f.Dn * f.Fv + f.Dc * f.Fw));
 }
 
 // ---------------------------------------------------------------------------
@@ -873,63 +1129,81 @@ Laplacian::Laplacian(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
 RobinBC::RobinBC(u16 k, const mat &X, const mat &Y, Real a, Real b) {
   u32 m = X.n_rows;
   u32 n = X.n_cols;
-
-  mat Xc, Yc;
-  Curvilinear::grid(k, centered(X), centered(Y), Xc, Yc);
-  std::vector<vec> x = {vectorise(Xc), vectorise(Yc)};
-
-  Curvilinear::Operators1D s = Curvilinear::operators1D(k, m - 1);
-  Curvilinear::Operators1D t = Curvilinear::operators1D(k, n - 1);
-
-  // d/dxi and d/deta at the centers
-  sp_mat Fe = spkron(identity(n + 1), lineDerivative(s));
-  sp_mat Fn = spkron(lineDerivative(t), identity(m + 1));
-
-  // Boundary points: -1 where the outward normal runs against the axis, 1
-  // where it runs along it. The corners belong to the eta-boundaries.
   u32 M = (m + 1) * (n + 1);
-  vec se(M, fill::zeros), sx(M, fill::zeros);
+
+  checkGrid(k, std::min(m, n));
+
+  // a on the boundary points
   uvec rows(M, fill::zeros);
-  for (u32 j = 0; j <= n; ++j) {
-    for (u32 i = 0; i <= m; ++i) {
-      u32 r = i + (m + 1) * j;
-      se(r) = (j == n) - (j == 0);
-      if (se(r) == 0)
-        sx(r) = (i == m) - (i == 0);
-      rows(r) = (se(r) != 0) || (sx(r) != 0);
-    }
-  }
-
-  // Metrics
-  vec xe = Curvilinear::metric(Fe, x[0]);
-  vec xn = Curvilinear::metric(Fn, x[0]);
-  vec ye = Curvilinear::metric(Fe, x[1]);
-  vec yn = Curvilinear::metric(Fn, x[1]);
-  // Handedness of the grid, a property of the whole of it
-  Real sgn = accu(xe % yn - xn % ye);
-  sgn = (sgn > 0) - (sgn < 0);
-  assert(sgn != 0);
-
-  // Outward normal: J*grad(xi) = (y_eta, -x_eta) and
-  // J*grad(eta) = (-y_xi, x_xi), normalized
-  vec nx = sgn * (sx % yn - se % ye);
-  vec ny = sgn * (se % xe - sx % xn);
-  for (u32 r = 0; r < M; ++r) {
-    if (rows(r)) {
-      Real len = std::hypot(nx(r), ny(r));
-      assert(len > 0);
-      nx(r) /= len;
-      ny(r) /= len;
-    }
-  }
-
-  // a on the boundary points, plus b times the derivative along the normal
+  for (u32 j = 0; j <= n; ++j)
+    for (u32 i = 0; i <= m; ++i)
+      rows(i + (m + 1) * j) = (i == 0 || i == m || j == 0 || j == n);
   sp_mat A = maskedDiagonal(rows, a);
 
-  if (b != 0)
-    *this = A + b * Curvilinear::chainRule({Fe, Fn}, x, {nx, ny}, rows);
-  else
+  if (b == 0) {
     *this = A;
+    return;
+  }
+
+  Flux2D f = flux2D(k, X, Y);
+
+  // Outward flux across the boundary faces, over their length: the area
+  // vectors point along xi and along eta on a right-handed grid, against
+  // them on a left-handed one. The centers are numbered i + (m+1)*j, the
+  // u-faces i + m*j and the v-faces i + (m-1)*j
+  uvec first(n - 1), last(n - 1), low(n - 1), high(n - 1);
+  for (u32 j = 0; j + 1 < n; ++j) {
+    first(j) = (m + 1) * (j + 1);
+    last(j) = m + (m + 1) * (j + 1);
+    low(j) = m * j;
+    high(j) = (m - 1) + m * j;
+  }
+  sp_mat N = outwardFlux(f.Fu, first, last, low, high, lengthOf(f.au), f.s, M);
+
+  first.set_size(m - 1);
+  last.set_size(m - 1);
+  low.set_size(m - 1);
+  high.set_size(m - 1);
+  for (u32 i = 0; i + 1 < m; ++i) {
+    first(i) = i + 1;
+    last(i) = (i + 1) + (m + 1) * n;
+    low(i) = i;
+    high(i) = i + (m - 1) * (n - 1);
+  }
+  N = N + outwardFlux(f.Fv, first, last, low, high, lengthOf(f.av), f.s, M);
+
+  // Corners: d/dxi along the eta-boundary, from the values next to the
+  // corner, and d/deta across it
+  sp_mat Fe = spkron(identity(n + 1), atEnds(f.a.Tc));
+  sp_mat Fn = spkron(atEnds(endRows(f.b.G)), identity(m + 1));
+
+  // -1 at the corners of eta = 0, 1 at those of eta = 1
+  vec se(M, fill::zeros);
+  uvec corners(M, fill::zeros);
+  for (u32 i = 0; i <= m; i += m) {
+    se(i) = -1;
+    se(i + (m + 1) * n) = 1;
+    corners(i) = 1;
+    corners(i + (m + 1) * n) = 1;
+  }
+
+  // Outward normal of the eta-boundary: J*grad(eta) = (-y_xi, x_xi)
+  vec nx = -f.s * se % Curvilinear::metric(Fe, f.xc[1]);
+  vec ny = f.s * se % Curvilinear::metric(Fe, f.xc[0]);
+  for (u32 r = 0; r < M; ++r) {
+    if (corners(r)) {
+      Real len = std::hypot(nx(r), ny(r));
+      // The grid is degenerate if its Jacobian vanishes at some point
+      assert(len > 0);
+      nx(r) = nx(r) / len;
+      ny(r) = ny(r) / len;
+    }
+  }
+
+  N = N + Curvilinear::chainRule({Fe, Fn}, f.xc, {nx, ny}, corners);
+
+  // a on the boundary points, plus b times the derivative along the normal
+  *this = A + b * N;
 }
 
 // 3-D Curvilinear Constructor
@@ -938,81 +1212,110 @@ RobinBC::RobinBC(u16 k, const cube &X, const cube &Y, const cube &Z, Real a,
   u32 m = X.n_rows;
   u32 n = X.n_cols;
   u32 o = X.n_slices;
-
-  cube Xc, Yc, Zc;
-  Curvilinear::grid(k, centered(X), centered(Y), centered(Z), Xc, Yc, Zc);
-  std::vector<vec> x = {vectorise(Xc), vectorise(Yc), vectorise(Zc)};
-
-  Curvilinear::Operators1D s = Curvilinear::operators1D(k, m - 1);
-  Curvilinear::Operators1D t = Curvilinear::operators1D(k, n - 1);
-  Curvilinear::Operators1D u = Curvilinear::operators1D(k, o - 1);
-
-  // d/dxi, d/deta and d/dzeta at the centers
-  std::vector<sp_mat> F = {spkron(identity(o + 1), identity(n + 1), lineDerivative(s)),
-                           spkron(identity(o + 1), lineDerivative(t), identity(m + 1)),
-                           spkron(lineDerivative(u), identity(n + 1), identity(m + 1))};
-
-  // Boundary points: -1 where the outward normal runs against the axis, 1
-  // where it runs along it. The edges and the corners belong to the
-  // zeta-boundaries first and to the eta-boundaries next.
   u32 M = (m + 1) * (n + 1) * (o + 1);
-  vec se(M, fill::zeros), sn(M, fill::zeros), sc(M, fill::zeros);
-  uvec rows(M, fill::zeros);
+
+  checkGrid(k, std::min(m, std::min(n, o)));
+
+  // Boundary points: -1 where the outward normal of the boundary that a
+  // point belongs to runs against the axis, 1 where it runs along it. The
+  // edges and the corners belong to the zeta-boundaries first and to the
+  // eta-boundaries next
+  vec sn(M, fill::zeros), sc(M, fill::zeros);
+  uvec rows(M, fill::zeros), onZeta(M, fill::zeros), onEta(M, fill::zeros);
   for (u32 l = 0; l <= o; ++l) {
     for (u32 j = 0; j <= n; ++j) {
       for (u32 i = 0; i <= m; ++i) {
         u32 r = i + (m + 1) * (j + (n + 1) * l);
+        bool ends = i == 0 || i == m;
         sc(r) = (l == o) - (l == 0);
         if (sc(r) == 0)
           sn(r) = (j == n) - (j == 0);
-        if (sc(r) == 0 && sn(r) == 0)
-          se(r) = (i == m) - (i == 0);
-        rows(r) = (se(r) != 0) || (sn(r) != 0) || (sc(r) != 0);
+        rows(r) = sc(r) != 0 || sn(r) != 0 || ends;
+        // On the zeta-boundaries, the points with xi or eta at one of its
+        // ends; on the eta-boundaries, those with xi at one of its ends
+        onZeta(r) = sc(r) != 0 && (ends || j == 0 || j == n);
+        onEta(r) = sn(r) != 0 && ends;
       }
     }
   }
 
-  // Tangent vectors r_xi, r_eta and r_zeta
-  std::vector<std::vector<vec>> r(3, std::vector<vec>(3));
-  for (u32 j = 0; j < 3; ++j)
-    for (u32 i = 0; i < 3; ++i)
-      r[i][j] = Curvilinear::metric(F[j], x[i]);
-
-  // Outward normal: J*grad(xi) = r_eta x r_zeta, J*grad(eta) = r_zeta x r_xi
-  // and J*grad(zeta) = r_xi x r_eta, normalized
-  std::vector<vec> nrm(3);
-  vec det(M, fill::zeros);
-  for (u32 i = 0; i < 3; ++i) {
-    u32 i1 = (i + 1) % 3;
-    u32 i2 = (i + 2) % 3;
-    vec ge = r[i1][1] % r[i2][2] - r[i2][1] % r[i1][2];
-    vec gn = r[i1][2] % r[i2][0] - r[i2][2] % r[i1][0];
-    vec gc = r[i1][0] % r[i2][1] - r[i2][0] % r[i1][1];
-    nrm[i] = se % ge + sn % gn + sc % gc;
-    det += r[i][0] % ge;
-  }
-  // Handedness of the grid, a property of the whole of it
-  Real sgn = accu(det);
-  sgn = (sgn > 0) - (sgn < 0);
-  assert(sgn != 0);
-
-  for (u32 p = 0; p < M; ++p) {
-    if (rows(p)) {
-      Real len = std::sqrt(nrm[0](p) * nrm[0](p) + nrm[1](p) * nrm[1](p) +
-                           nrm[2](p) * nrm[2](p));
-      assert(len > 0);
-      for (u32 i = 0; i < 3; ++i)
-        nrm[i](p) = sgn * nrm[i](p) / len;
-    } else {
-      for (u32 i = 0; i < 3; ++i)
-        nrm[i](p) = 0;
-    }
-  }
-
+  // a on the boundary points
   sp_mat A = maskedDiagonal(rows, a);
 
-  if (b != 0)
-    *this = A + b * Curvilinear::chainRule(F, x, nrm, rows);
-  else
+  if (b == 0) {
     *this = A;
+    return;
+  }
+
+  Flux3D f = flux3D(k, X, Y, Z);
+
+  // Outward flux across the boundary faces, over their area: the area
+  // vectors point along xi, eta and zeta on a right-handed grid, against
+  // them on a left-handed one. The centers are numbered
+  // i + (m+1)*(j + (n+1)*l), the u-faces i + m*(j + (n-1)*l), the v-faces
+  // i + (m-1)*(j + n*l) and the w-faces i + (m-1)*(j + (n-1)*l)
+  uvec first((n - 1) * (o - 1)), last((n - 1) * (o - 1));
+  uvec low((n - 1) * (o - 1)), high((n - 1) * (o - 1));
+  u32 count = 0;
+  for (u32 l = 0; l + 1 < o; ++l)
+    for (u32 j = 0; j + 1 < n; ++j) {
+      first(count) = (m + 1) * ((j + 1) + (n + 1) * (l + 1));
+      last(count) = m + (m + 1) * ((j + 1) + (n + 1) * (l + 1));
+      low(count) = m * (j + (n - 1) * l);
+      high(count) = (m - 1) + m * (j + (n - 1) * l);
+      ++count;
+    }
+  sp_mat N = outwardFlux(f.Fu, first, last, low, high, lengthOf(f.au), f.s, M);
+
+  first.set_size((m - 1) * (o - 1));
+  last.set_size((m - 1) * (o - 1));
+  low.set_size((m - 1) * (o - 1));
+  high.set_size((m - 1) * (o - 1));
+  count = 0;
+  for (u32 l = 0; l + 1 < o; ++l)
+    for (u32 i = 0; i + 1 < m; ++i) {
+      first(count) = (i + 1) + (m + 1) * (n + 1) * (l + 1);
+      last(count) = (i + 1) + (m + 1) * (n + (n + 1) * (l + 1));
+      low(count) = i + (m - 1) * n * l;
+      high(count) = i + (m - 1) * ((n - 1) + n * l);
+      ++count;
+    }
+  N = N + outwardFlux(f.Fv, first, last, low, high, lengthOf(f.av), f.s, M);
+
+  first.set_size((m - 1) * (n - 1));
+  last.set_size((m - 1) * (n - 1));
+  low.set_size((m - 1) * (n - 1));
+  high.set_size((m - 1) * (n - 1));
+  count = 0;
+  for (u32 j = 0; j + 1 < n; ++j)
+    for (u32 i = 0; i + 1 < m; ++i) {
+      first(count) = (i + 1) + (m + 1) * (j + 1);
+      last(count) = (i + 1) + (m + 1) * ((j + 1) + (n + 1) * o);
+      low(count) = i + (m - 1) * j;
+      high(count) = i + (m - 1) * (j + (n - 1) * (o - 1));
+      ++count;
+    }
+  N = N + outwardFlux(f.Fw, first, last, low, high, lengthOf(f.aw), f.s, M);
+
+  // Edges and corners. Along a line of centers the derivative is Tb between
+  // the two ends of the line and Tc at them; across a boundary it is the
+  // one-sided row of the mimetic gradient
+  sp_mat Te = lineDerivative(f.a);
+  sp_mat Tn = lineDerivative(f.b);
+  sp_mat Tc = lineDerivative(f.c);
+  sp_mat Gn = atEnds(endRows(f.b.G));
+  sp_mat Gc = atEnds(endRows(f.c.G));
+  sp_mat Ia = identity(m + 1), Ib = identity(n + 1), Ic = identity(o + 1);
+
+  // On the zeta-boundaries
+  std::vector<sp_mat> F = {spkron(Ic, Ib, Te), spkron(Ic, Tn, Ia),
+                           spkron(Gc, Ib, Ia)};
+  N = N + normalDerivative(F, f.xc, 2, vec(f.s * sc), onZeta);
+
+  // On the eta-boundaries
+  F = {spkron(Ic, Ib, Te), spkron(Ic, Gn, Ia), spkron(Tc, Ib, Ia)};
+  N = N + normalDerivative(F, f.xc, 1, vec(f.s * sn), onEta);
+
+  // a on the boundary points, plus b times the derivative along the normal
+  *this = A + b * N;
 }

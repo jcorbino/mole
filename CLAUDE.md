@@ -79,6 +79,27 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
   follow `robinBC2D`/`robinBC3D`), from the grid and not from `G`: `G` holds one
   Cartesian component per face, which is the normal derivative only on a
   boundary aligned with the axes. For Robin add `robinBC2D(k, m-1, 1, n-1, 1, a, 0)`.
+  - **At a boundary face the row is the flux that `lap*Curv` takes the
+    divergence of**, over the area of the face: `curvFlux2D`/`curvFlux3D` build
+    it once for both. The discrete Gauss theorem then holds to roundoff (the
+    Laplacian summed over the cells with the weights `Q` is the normal
+    derivative summed over the boundary; `test7.m`/`test12.cpp` check it on a
+    sheared grid). A chain rule of its own, as before, misses it by the
+    truncation error, and on smooth skewed grids the Poisson error with a
+    normal-derivative condition was typically 1.1–6× larger (in a handful of
+    cases 3–13 % smaller; equal on orthogonal grids).
+  - **A corner (an edge, in 3-D) reads its own value only through the one-sided
+    `G` row across the boundary**; along the boundary the derivative leaves it
+    out (`Tc` in `curvOperators1D`). With `G` rows both ways the two
+    coefficients of the corner cancel on a skewed grid, and nothing else reads
+    a corner: on a parallelogram sheared by 45° with as many cells along ξ as
+    along η the system was singular as soon as one side had a pure normal
+    derivative. `Tc` is an extrapolation, so on a curved skewed boundary the
+    normal derivative at the corners themselves is 5–20× less accurate than
+    with `G` (same order); `L` and the face rows never read those points, and
+    the solution there came out within about 2× either way.
+  - Still unstable with a normal-derivative condition: a skew of about 63° at
+    k ≥ 6 (before: k ≥ 4). The rows cost about half a Laplacian to assemble.
 - **C++ port** (`mole_C++/curvilinear.{h,cpp}`): the operators are extra
   constructors, `Divergence(k, X, Y)`, `Gradient(k, X, Y)`, `Laplacian(k, X, Y)`
   (flux form) and `RobinBC(k, X, Y, a, b)` (true normal), with `cube`s in 3-D;

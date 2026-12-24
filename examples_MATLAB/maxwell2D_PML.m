@@ -69,7 +69,7 @@ fig = figure('Color','w');
 if isprop(fig,'Theme'), theme(fig,'light'); end  % R2025a+: keep the axes light on a dark desktop
 hSurf = surf(xc, yc, reshape(E, mx+2, my+2).');
 shading interp; colormap(hot);
-lighting phong; material shiny; camlight('headlight');
+lighting gouraud; material shiny; camlight('headlight');
 
 xlabel x; ylabel y; zlabel('E_z');
 zlim([-1 1]); clim([-1 1]);

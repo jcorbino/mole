@@ -64,10 +64,11 @@ kk = kk(:);
 K(((m+1)*n*o+1):((m+1)*n*o+numel(kk))) = kk;  % Shale
 % -------------------------------------------------------------------------
 
+h = min([dx dy dz]);  % The smallest step limits dt
 % dt based on von Neumann criterion
-dt1 = dx^2/(3*diff)/3;
+dt1 = h^2/(3*diff)/3;
 % dt based on CFL condition
-dt2 = (dx/max(V))/3;
+dt2 = (h/max(V))/3;
 % Select minimum dt
 dt = min(dt1, dt2);
 
@@ -93,7 +94,7 @@ for i = 1 : iters*3
     pause(0.01)
     
     % Plot density profile
-    slice(reshape(C, m+2, n+2, o+2), seal, ceil((m+2)/2), ceil((o+2)/2));
+    slice(1:n+2, 1:m+2, 1:o+2, reshape(C, m+2, n+2, o+2), seal, ceil((m+2)/2), ceil((o+2)/2));
     shading interp
     set(gca, 'XDir', 'reverse')
     set(gca, 'ZDir', 'reverse')

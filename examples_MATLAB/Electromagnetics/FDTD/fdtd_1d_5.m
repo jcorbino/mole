@@ -50,6 +50,9 @@ ex_low_m2  = 0;
 ex_high_m1 = 0;
 ex_high_m2 = 0;
 
+% sgtitle needs MATLAB >= R2018b, and Octave does not have it
+hasSgtitle = exist('sgtitle', 'file');
+
 % Time loop
 for n = 1:NSTEPS
     % Update Ex
@@ -74,6 +77,8 @@ for n = 1:NSTEPS
     % Update plots
     set(hEx, 'YData', ex);
     set(hHy, 'YData', hy);
-    sgtitle(sprintf('1D FDTD, sinusoidal wave, striking lossy dielectric, ABC, \nstep %.0f', n));
+    if hasSgtitle
+        sgtitle(sprintf('1D FDTD, sinusoidal wave, striking lossy dielectric, ABC, \nstep %.0f', n));
+    end
     drawnow;
 end

@@ -202,7 +202,7 @@ title('p')
 shading interp
 axis equal
 h = colorbar;
-h.Label.String = 'Pa';  % N/m2 = kg/(m⋅s2)
+ylabel(h, 'Pa');  % N/m2 = kg/(m⋅s2)
 view([0 90])
 xlabel('x (m)')
 ylabel('y (m)')
@@ -214,7 +214,7 @@ title('T')
 shading interp
 axis equal
 h = colorbar;
-h.Label.String = '°C';
+ylabel(h, '°C');
 view([0 90])
 xlabel('x (m)')
 ylabel('y (m)')
@@ -226,7 +226,7 @@ title('u')
 shading interp
 axis equal
 h = colorbar;
-h.Label.String = 'm/s';
+ylabel(h, 'm/s');
 view([0 90])
 xlabel('x (m)')
 ylabel('y (m)')
@@ -238,7 +238,7 @@ title('v')
 shading interp
 axis equal
 h = colorbar;
-h.Label.String = 'm/s';
+ylabel(h, 'm/s');
 view([0 90])
 xlabel('x (m)')
 ylabel('y (m)')
@@ -259,7 +259,7 @@ title(['\rho @ t = ' num2str(time) 's'])
 shading interp
 axis equal
 h = colorbar;
-h.Label.String = 'kg/m^3';
+ylabel(h, 'kg/m^3');
 view([0 90])
 xlabel('x (m)')
 ylabel('y (m)')

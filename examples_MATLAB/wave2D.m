@@ -22,14 +22,14 @@ ygrid = [c c+dy/2 : dy : d-dy/2 d];
 
 [X, Y] = ndgrid(xgrid, ygrid); % ndgrid, so that x runs fastest
 
-% Mimetic operator (Laplacian)
+% Mimetic operator (Laplacian). Its boundary rows are empty, so the "force" is
+% zero at the boundary and the membrane stays where the initial condition
+% puts it there (Dirichlet BC). Use k = 2 or 4: for k = 6 and 8 this Laplacian
+% has complex eigenvalues and the solution grows without bound
 L = lap2D(k, m, dx, n, dy);
-L = L + robinBC2D(k, m, dx, n, dy, 1, 0); % Dirichlet BC
-I = interpol2D(m, n, 0.5, 0.5);
-I2 = interpolD2D(m, n, 0.5, 0.5);
 
 % Wave propagation speed
-speed = 1;  % (T/p) Tension over density
+speed = 1;  % sqrt(T/p), with T/p the tension over the density
 
 % "Force" function
 F = @(x, speed) (speed^2)*L*x;
@@ -43,27 +43,23 @@ dt = min(dx, dy)/(2*speed); % dt = h on Young's paper
 % Initial condition
 ICU = @(x, y) sin(pi.*x).*sin(pi.*y);
 uold = ICU(X, Y);
-ICV = @(x, y) zeros(2*m*n+m+n, 1);
+ICV = @(x, y) zeros((m+2)*(n+2), 1); % The velocity lives where the position does
 vold = ICV(X, Y);
 
 uold = reshape(uold, (m+2)*(n+2), 1);
 
 theta = 1/(2-2^(1/3)); % From Peter Young's paper
 
-% Premultiply I and I2
-I = dt*I;
-I2 = 0.5*dt*I2;
-
 %v = VideoWriter('membrane2D_Corbino.avi', 'Uncompressed AVI');
 %v.FrameRate = 20;
 %open(v);
 
 % Time loop
-for t = 1 : TIME/dt
+for t = 1 : round(TIME/dt) % After t steps the solution is at time t*dt
     % Apply "position Verlet" algorithm -----------------------------------
-    uold = uold + I2*vold;
-    vnew = vold + I*F(uold, speed);
-    unew = uold + I2*vnew;
+    uold = uold + 0.5*dt*vold;
+    vnew = vold + dt*F(uold, speed);
+    unew = uold + 0.5*dt*vnew;
     
     % Update
     uold = unew;

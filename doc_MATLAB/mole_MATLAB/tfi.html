@@ -4,7 +4,7 @@
 <head>
   <title>Description of tfi</title>
   <meta name="keywords" content="tfi">
-  <meta name="description" content="https://en.wikipedia.org/wiki/Transfinite_interpolation">
+  <meta name="description" content="Returns X and Y which are both m by n matrices that contains the physical">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
   <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
@@ -20,15 +20,14 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>https://en.wikipedia.org/wiki/Transfinite_interpolation</strong></div>
+<div class="box"><strong>Returns X and Y which are both m by n matrices that contains the physical</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="box"><strong>function [X, Y] = tfi(grid_name, m, n, plot_grid) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> https://en.wikipedia.org/wiki/Transfinite_interpolation
- Returns X and Y which are both m by n matrices that contains the physical
- coordinates
+<div class="fragment"><pre class="comment"> Returns X and Y which are both m by n matrices that contains the physical
+ coordinates, by transfinite interpolation
 
  Parameters:
         grid_name : String with the name of the grid folder
@@ -38,7 +37,9 @@
 
  X(i, j) is the node i along the horizontal (xi) axis and j along the
  vertical (eta) one, which is the ndgrid layout. The curvilinear operators
- take meshgrid arrays: pass them X' and Y'.</pre></div>
+ take meshgrid arrays: pass them X' and Y'.
+
+ https://en.wikipedia.org/wiki/Transfinite_interpolation</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -53,62 +54,63 @@ This function is called by:
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <span class="comment">% https://en.wikipedia.org/wiki/Transfinite_interpolation</span>
-0002 <a name="_sub0" href="#_subfunctions" class="code">function [X, Y] = tfi(grid_name, m, n, plot_grid)</a>
-0003 <span class="comment">% Returns X and Y which are both m by n matrices that contains the physical</span>
-0004 <span class="comment">% coordinates</span>
-0005 <span class="comment">%</span>
-0006 <span class="comment">% Parameters:</span>
-0007 <span class="comment">%        grid_name : String with the name of the grid folder</span>
-0008 <span class="comment">%                m : Number of nodes along the horizontal axis</span>
-0009 <span class="comment">%                n : Number of nodes along the vertical axis</span>
-0010 <span class="comment">%        plot_grid : (Optional) If true -&gt; plot the grid (default = false)</span>
-0011 <span class="comment">%</span>
-0012 <span class="comment">% X(i, j) is the node i along the horizontal (xi) axis and j along the</span>
-0013 <span class="comment">% vertical (eta) one, which is the ndgrid layout. The curvilinear operators</span>
-0014 <span class="comment">% take meshgrid arrays: pass them X' and Y'.</span>
-0015     
-0016     <span class="keyword">if</span> nargin &lt; 4
-0017         plot_grid = false;
-0018     <span class="keyword">end</span>
-0019     
-0020     assert(m &gt; 4 &amp;&amp; n &gt; 4, <span class="string">'m and n must be greater than 4'</span>)
-0021     
-0022     <span class="comment">% The grid's folder lives next to this file</span>
-0023     folder = fullfile(fileparts(mfilename(<span class="string">'fullpath'</span>)), <span class="string">'grids'</span>, grid_name);
-0024     assert(exist(folder, <span class="string">'dir'</span>) == 7, <span class="string">'There is no grid named ''%s'''</span>, grid_name)
-0025     addpath(folder) <span class="comment">% Ahead of any grid loaded before</span>
-0026     
-0027     <span class="comment">% Logical grid</span>
-0028     xi = linspace(0, 1, m);
-0029     eta = linspace(0, 1, n);
-0030     
-0031     <span class="comment">% Allocate space for physical grid</span>
-0032     X = zeros(m, n);
-0033     Y = zeros(m, n);
-0034     
-0035     <span class="keyword">for</span> i = 1 : m
-0036         u = xi(i);
-0037         <span class="keyword">for</span> j = 1 : n
-0038             v = eta(j);
-0039             <span class="comment">% Transfinite interpolation</span>
-0040             XY = (1-v)*bottom(u)+v*top(u)+(1-u)*left(v)+u*right(v)-<span class="keyword">...</span>
-0041                 (u*v*top(1)+u*(1-v)*bottom(1)+v*(1-u)*top(0)+(1-u)*(1-v)*bottom(0));
-0042             X(i, j) = XY(1);
-0043             Y(i, j) = XY(2);
-0044         <span class="keyword">end</span>
-0045     <span class="keyword">end</span>
-0046     
-0047     <span class="keyword">if</span> plot_grid
-0048         figure
-0049         mesh(X, Y, zeros(m, n), <span class="string">'Marker'</span>, <span class="string">'.'</span>, <span class="string">'MarkerSize'</span>, 10, <span class="string">'EdgeColor'</span>, <span class="string">'b'</span>)
-0050         title([<span class="string">'Physical grid. m = '</span> num2str(m) <span class="string">', n = '</span> num2str(n)])
-0051         set(gcf, <span class="string">'color'</span>, <span class="string">'w'</span>)
-0052         axis equal
-0053         axis off
-0054         view([0 90])
-0055     <span class="keyword">end</span>
-0056 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 16:57:13 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function [X, Y] = tfi(grid_name, m, n, plot_grid)</a>
+0002 <span class="comment">% Returns X and Y which are both m by n matrices that contains the physical</span>
+0003 <span class="comment">% coordinates, by transfinite interpolation</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%        grid_name : String with the name of the grid folder</span>
+0007 <span class="comment">%                m : Number of nodes along the horizontal axis</span>
+0008 <span class="comment">%                n : Number of nodes along the vertical axis</span>
+0009 <span class="comment">%        plot_grid : (Optional) If true -&gt; plot the grid (default = false)</span>
+0010 <span class="comment">%</span>
+0011 <span class="comment">% X(i, j) is the node i along the horizontal (xi) axis and j along the</span>
+0012 <span class="comment">% vertical (eta) one, which is the ndgrid layout. The curvilinear operators</span>
+0013 <span class="comment">% take meshgrid arrays: pass them X' and Y'.</span>
+0014 <span class="comment">%</span>
+0015 <span class="comment">% https://en.wikipedia.org/wiki/Transfinite_interpolation</span>
+0016     
+0017     <span class="keyword">if</span> nargin &lt; 4
+0018         plot_grid = false;
+0019     <span class="keyword">end</span>
+0020     
+0021     assert(m &gt; 4 &amp;&amp; n &gt; 4, <span class="string">'m and n must be greater than 4'</span>)
+0022     
+0023     <span class="comment">% The grid's folder lives next to this file</span>
+0024     folder = fullfile(fileparts(mfilename(<span class="string">'fullpath'</span>)), <span class="string">'grids'</span>, grid_name);
+0025     assert(exist(folder, <span class="string">'dir'</span>) == 7, <span class="string">'There is no grid named ''%s'''</span>, grid_name)
+0026     addpath(folder) <span class="comment">% Ahead of any grid loaded before</span>
+0027     
+0028     <span class="comment">% Logical grid</span>
+0029     xi = linspace(0, 1, m);
+0030     eta = linspace(0, 1, n);
+0031     
+0032     <span class="comment">% Allocate space for physical grid</span>
+0033     X = zeros(m, n);
+0034     Y = zeros(m, n);
+0035     
+0036     <span class="keyword">for</span> i = 1 : m
+0037         u = xi(i);
+0038         <span class="keyword">for</span> j = 1 : n
+0039             v = eta(j);
+0040             <span class="comment">% Transfinite interpolation</span>
+0041             XY = (1-v)*bottom(u)+v*top(u)+(1-u)*left(v)+u*right(v)-<span class="keyword">...</span>
+0042                 (u*v*top(1)+u*(1-v)*bottom(1)+v*(1-u)*top(0)+(1-u)*(1-v)*bottom(0));
+0043             X(i, j) = XY(1);
+0044             Y(i, j) = XY(2);
+0045         <span class="keyword">end</span>
+0046     <span class="keyword">end</span>
+0047     
+0048     <span class="keyword">if</span> plot_grid
+0049         figure
+0050         mesh(X, Y, zeros(m, n), <span class="string">'Marker'</span>, <span class="string">'.'</span>, <span class="string">'MarkerSize'</span>, 10, <span class="string">'EdgeColor'</span>, <span class="string">'b'</span>)
+0051         title([<span class="string">'Physical grid. m = '</span> num2str(m) <span class="string">', n = '</span> num2str(n)])
+0052         set(gcf, <span class="string">'color'</span>, <span class="string">'w'</span>)
+0053         axis equal
+0054         axis off
+0055         view([0 90])
+0056     <span class="keyword">end</span>
+0057 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 18:11:25 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

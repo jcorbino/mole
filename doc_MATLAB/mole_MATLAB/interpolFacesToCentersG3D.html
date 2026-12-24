@@ -27,7 +27,7 @@
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> 3D interpolation from faces to centers
- centers logical coordinates [1,1.5:m-0.5,m]x[1,1.5:n-0.5,n]x[1,1.5:o-0.5,o]
+ centers logical coordinates [0,0.5:m-0.5,m]x[0,0.5:n-0.5,n]x[0,0.5:o-0.5,o]
  m, n, o, are the number of cells in the logical x-, y-, z- axes</pre></div>
 
 <!-- crossreference -->
@@ -45,7 +45,7 @@ This function is called by:
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpolFacesToCentersG3D(k, m, n, o)</a>
 0002 <span class="comment">% 3D interpolation from faces to centers</span>
-0003 <span class="comment">% centers logical coordinates [1,1.5:m-0.5,m]x[1,1.5:n-0.5,n]x[1,1.5:o-0.5,o]</span>
+0003 <span class="comment">% centers logical coordinates [0,0.5:m-0.5,m]x[0,0.5:n-0.5,n]x[0,0.5:o-0.5,o]</span>
 0004 <span class="comment">% m, n, o, are the number of cells in the logical x-, y-, z- axes</span>
 0005 
 0006     cells = (o+2)*(n+2)*(m+2);
@@ -72,6 +72,6 @@ This function is called by:
 0027     I(cells+1:2*cells, o*n*(m+1)+1:o*n*(m+1)+o*(n+1)*m) = Sy;  
 0028     I(2*cells+1:<span class="keyword">end</span>, o*n*(m+1)+o*(n+1)*m+1:end) = Sz;
 0029 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Wed 23-Dec-2026 18:11:25 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

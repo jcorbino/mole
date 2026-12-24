@@ -29,6 +29,9 @@
 <div class="fragment"><pre class="comment"> Returns a m+1 by m+1 one-dimensional sided approximation for uniformly
  spaced data points. This function is handy for advective terms.
 
+ The data are taken as periodic, the first and the last point being the
+ same one: the stencils wrap around the two ends.
+
  Parameters:
                 m : Number of cells
                dx : Step size
@@ -51,27 +54,32 @@ This function is called by:
 0002 <span class="comment">% Returns a m+1 by m+1 one-dimensional sided approximation for uniformly</span>
 0003 <span class="comment">% spaced data points. This function is handy for advective terms.</span>
 0004 <span class="comment">%</span>
-0005 <span class="comment">% Parameters:</span>
-0006 <span class="comment">%                m : Number of cells</span>
-0007 <span class="comment">%               dx : Step size</span>
-0008 <span class="comment">%             type : 'backward', 'forward' or 'centered'</span>
-0009 
-0010     <span class="keyword">switch</span> type
-0011         <span class="keyword">case</span> <span class="string">'backward'</span>
-0012             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [-1 0], m+1, m+1);
-0013             S(1, end-1) = -1;
-0014             S = S/dx;
-0015         <span class="keyword">case</span> <span class="string">'forward'</span>
-0016             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [0 1], m+1, m+1);
-0017             S(<span class="keyword">end</span>, 2) = 1;
-0018             S = S/dx;
-0019         <span class="keyword">otherwise</span> <span class="comment">% 'centered'</span>
-0020             S = spdiags([-ones(m+1, 1) zeros(m+1, 1) ones(m+1, 1)], [-1 0 1], m+1, m+1);
-0021             S(1, end-1) = -1;
-0022             S(<span class="keyword">end</span>, 2) = 1;
-0023             S = S/(2*dx);
-0024     <span class="keyword">end</span>
-0025 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0005 <span class="comment">% The data are taken as periodic, the first and the last point being the</span>
+0006 <span class="comment">% same one: the stencils wrap around the two ends.</span>
+0007 <span class="comment">%</span>
+0008 <span class="comment">% Parameters:</span>
+0009 <span class="comment">%                m : Number of cells</span>
+0010 <span class="comment">%               dx : Step size</span>
+0011 <span class="comment">%             type : 'backward', 'forward' or 'centered'</span>
+0012 
+0013     <span class="keyword">switch</span> lower(type)
+0014         <span class="keyword">case</span> <span class="string">'backward'</span>
+0015             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [-1 0], m+1, m+1);
+0016             S(1, end-1) = -1;
+0017             S = S/dx;
+0018         <span class="keyword">case</span> <span class="string">'forward'</span>
+0019             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [0 1], m+1, m+1);
+0020             S(<span class="keyword">end</span>, 2) = 1;
+0021             S = S/dx;
+0022         <span class="keyword">case</span> <span class="string">'centered'</span>
+0023             S = spdiags([-ones(m+1, 1) zeros(m+1, 1) ones(m+1, 1)], [-1 0 1], m+1, m+1);
+0024             S(1, end-1) = -1;
+0025             S(<span class="keyword">end</span>, 2) = 1;
+0026             S = S/(2*dx);
+0027         <span class="keyword">otherwise</span>
+0028             error(<span class="string">'type must be ''backward'', ''forward'' or ''centered'''</span>);
+0029     <span class="keyword">end</span>
+0030 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 18:11:25 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

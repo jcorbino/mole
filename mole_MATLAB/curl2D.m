@@ -1,5 +1,8 @@
 function C = curl2D(k, m, dx, n, dy, west, east, south, north, U, V)
-% Returns a two-dimensional mimetic curl operator
+% Returns the two-dimensional mimetic curl of the vector field (U, V)
+%
+% The result is a m by n matrix with the values at the cell centers. For
+% the curl as an operator, see curl2DMatrix
 %
 % Parameters:
 %                k : Order of accuracy

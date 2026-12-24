@@ -19,6 +19,16 @@ function KG = tensorGrad2D(K, G, rowsGx)
             % boundary node next to a corner, which only the first row of
             % the y-block reads
             rowsGx = find(G(:, 2), 1)-1;
+            % Other gradients may read it earlier. The gradient of a m by n
+            % grid has (m+1)*n and m*(n+1) rows and (m+2)*(n+2) columns:
+            % reject a split that does not fit those sizes
+            if isscalar(rowsGx)
+                d = 2*rowsGx-size(G, 1);  % n-m
+                m = (sqrt((d+1)^2+4*(rowsGx-d))-d-1)/2;
+                if m ~= round(m) || m < 1 || (m+2)*(m+d+2) ~= size(G, 2)
+                    rowsGx = [];
+                end
+            end
         end
     end
     assert(isscalar(rowsGx) && rowsGx > 0 && rowsGx < size(G, 1), ...

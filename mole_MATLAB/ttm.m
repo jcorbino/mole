@@ -1,7 +1,6 @@
-% https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub
 function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)
 % Returns X and Y which are both m by n matrices that contains the physical
-% coordinates
+% coordinates, by the elliptic method of Thompson, Thames and Mastin
 %
 % Parameters:
 %        grid_name : String with the name of the grid folder
@@ -13,6 +12,8 @@ function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)
 % X(i, j) is the node i along the horizontal (xi) axis and j along the
 % vertical (eta) one, which is the ndgrid layout. The curvilinear operators
 % take meshgrid arrays: pass them X' and Y'.
+%
+% https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub
     
     if nargin < 5
         plot_grid = false;

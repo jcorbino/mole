@@ -1,6 +1,6 @@
 function I = interpolFacesToCentersG3D(k, m, n, o)
 % 3D interpolation from faces to centers
-% centers logical coordinates [1,1.5:m-0.5,m]x[1,1.5:n-0.5,n]x[1,1.5:o-0.5,o]
+% centers logical coordinates [0,0.5:m-0.5,m]x[0,0.5:n-0.5,n]x[0,0.5:o-0.5,o]
 % m, n, o, are the number of cells in the logical x-, y-, z- axes
 
     cells = (o+2)*(n+2)*(m+2);

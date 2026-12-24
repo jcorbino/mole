@@ -32,6 +32,9 @@ ylabel('H_y');
 ylim([-2 2]);
 grid on;
 
+% sgtitle needs MATLAB >= R2018b, and Octave does not have it
+hasSgtitle = exist('sgtitle', 'file');
+
 % Time loop
 for n = 1:NSTEPS
     % Update Ex
@@ -46,6 +49,8 @@ for n = 1:NSTEPS
     % Update plots
     set(hEx, 'YData', ex);
     set(hHy, 'YData', hy);
-    sgtitle(sprintf('1D FDTD, Gaussian pulse, free space, step %.0f', n));
+    if hasSgtitle
+        sgtitle(sprintf('1D FDTD, Gaussian pulse, free space, step %.0f', n));
+    end
     drawnow;
 end

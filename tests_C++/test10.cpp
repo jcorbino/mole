@@ -25,6 +25,13 @@ static Real maxabs(const mat &A) {
   return A.has_nan() ? datum::nan : abs(A).max();
 }
 
+// The 2-norm of v, and NaN if any of its entries is: Armadillo's norm gives 0
+// for a vector whose only non-zero entries are NaN, which would pass the
+// comparisons below
+static Real norm_or_nan(const vec &v) {
+  return v.has_nan() ? datum::nan : norm(v);
+}
+
 // Interpolate sin(x) from cell centres to faces on [0,2pi]
 static Real interp_err(int m, Real c) {
   Real L = 2 * datum::pi;
@@ -100,12 +107,12 @@ int main() {
     sp_mat Is = I;
 
     // Nodes 0 and m are the same physical point
-    if (!(norm(vec(mat(Is.row(0) - Is.row(m)).t())) <= tol))
+    if (!(norm_or_nan(vec(mat(Is.row(0) - Is.row(m)).t())) <= tol))
       fail();
 
     // and no boundary unknowns are read
-    if (!(norm(vec(mat(Is.col(0)))) <= tol) ||
-        !(norm(vec(mat(Is.col(m + 1)))) <= tol))
+    if (!(norm_or_nan(vec(mat(Is.col(0)))) <= tol) ||
+        !(norm_or_nan(vec(mat(Is.col(m + 1)))) <= tol))
       fail();
 
     // With an off-centre coefficient the two weights differ, and the seam has
@@ -116,7 +123,7 @@ int main() {
     Interpol Ic(m, c, true);
     mat A = mat((sp_mat)Ic);
     mat C = A.submat(1, 1, m, m);
-    if (!(norm(vec((A.row(0) - A.row(m)).t())) <= tol) ||
+    if (!(norm_or_nan(vec((A.row(0) - A.row(m)).t())) <= tol) ||
         !(maxabs(C - shift(shift(C, 1, 0), 1, 1)) <= tol) ||
         !(std::abs(C(0, 0) - c) <= tol) || !(std::abs(C(0, 1) - (1 - c)) <= tol))
       fail();

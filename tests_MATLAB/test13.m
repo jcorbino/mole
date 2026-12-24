@@ -13,6 +13,10 @@ tol = 1e-10;
 
 % The checks are written as ~(... <= ...), so that a NaN fails them
 
+% Infinity norm of a sparse matrix, and NaN if any of its entries is: in
+% Octave the norm of a sparse matrix can skip a NaN
+infnorm = @(A) norm(A, inf)+0*full(sum(A(:)));
+
 for k = [2 4 6 8]
     % ---- 2D ----
     m = 2*k+1; n = 2*k+3;
@@ -28,7 +32,7 @@ for k = [2 4 6 8]
         fprintf("Test FAILED! (dimensions, 2-D, k = %d)\n", k);
         return
     end
-    if ~(norm(C*G, inf) <= tol*norm(C, inf)*norm(G, inf))
+    if ~(infnorm(C*G) <= tol*infnorm(C)*infnorm(G))
         fprintf("Test FAILED! (curl of a gradient, 2-D, k = %d)\n", k);
         return
     end
@@ -69,7 +73,7 @@ for k = [2 4 6 8]
         fprintf("Test FAILED! (dimensions, 3-D, k = %d)\n", k);
         return
     end
-    if ~(norm(C*G, inf) <= tol*norm(C, inf)*norm(G, inf))
+    if ~(infnorm(C*G) <= tol*infnorm(C)*infnorm(G))
         fprintf("Test FAILED! (curl of a gradient, 3-D, k = %d)\n", k);
         return
     end

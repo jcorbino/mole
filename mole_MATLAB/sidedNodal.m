@@ -2,12 +2,15 @@ function S = sidedNodal(m, dx, type)
 % Returns a m+1 by m+1 one-dimensional sided approximation for uniformly
 % spaced data points. This function is handy for advective terms.
 %
+% The data are taken as periodic, the first and the last point being the
+% same one: the stencils wrap around the two ends.
+%
 % Parameters:
 %                m : Number of cells
 %               dx : Step size
 %             type : 'backward', 'forward' or 'centered'
 
-    switch type
+    switch lower(type)
         case 'backward'
             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [-1 0], m+1, m+1);
             S(1, end-1) = -1;
@@ -16,10 +19,12 @@ function S = sidedNodal(m, dx, type)
             S = spdiags([-ones(m+1, 1) ones(m+1, 1)], [0 1], m+1, m+1);
             S(end, 2) = 1;
             S = S/dx;
-        otherwise % 'centered'
+        case 'centered'
             S = spdiags([-ones(m+1, 1) zeros(m+1, 1) ones(m+1, 1)], [-1 0 1], m+1, m+1);
             S(1, end-1) = -1;
             S(end, 2) = 1;
             S = S/(2*dx);
+        otherwise
+            error('type must be ''backward'', ''forward'' or ''centered''');
     end
 end

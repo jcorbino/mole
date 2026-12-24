@@ -137,11 +137,18 @@ for dim = [2 3]
                         row = D(1+sum((idx-1).*stride), :);
                         v = full(row*F);
                         scale = full(abs(row)*abs(F));
+                        % The larger (or the smaller) of the two, and a NaN
+                        % if the new one is: max and min would skip it
                         if d < k
-                            worst(c, a, d+1) = max(worst(c, a, d+1), ...
-                                                   abs(v-(d == 0))/max(scale, 1));
+                            err = abs(v-(d == 0))/max(scale, 1);
+                            if err > worst(c, a, d+1) || isnan(err)
+                                worst(c, a, d+1) = err;
+                            end
                         else
-                            least = min(least, abs(v)/scale);
+                            rel = abs(v)/scale;
+                            if rel < least || isnan(rel)
+                                least = rel;
+                            end
                         end
                     end
                 end

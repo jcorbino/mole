@@ -5,6 +5,13 @@
 #include "mole.h"
 #include <iostream>
 
+// The 2-norm of v, and NaN if any of its entries is: Armadillo's norm gives 0
+// for a vector whose only non-zero entries are NaN, which would pass the
+// comparisons below
+static Real norm_or_nan(const vec &v) {
+  return v.has_nan() ? datum::nan : norm(v);
+}
+
 void run_nullity_test(int k, Real tol) {
   int m = 2 * k + 1;
   Real dx = 1;
@@ -15,7 +22,7 @@ void run_nullity_test(int k, Real tol) {
   vec sol = D * field;
 
   // Written so that a NaN fails too
-  if (!(norm(sol) <= tol)) {
+  if (!(norm_or_nan(sol) <= tol)) {
     cout << "\033[1;31mTest FAILED!\033[0m\n";
     exit(1);
   }
@@ -36,7 +43,7 @@ void run_weights_test(int k) {
   expected(0) = -1;
   expected(m) = 1;
 
-  if (Q.n_elem != (u32)m || !(norm(cells.t() * Q - expected) <= 1e-5)) {
+  if (Q.n_elem != (u32)m || !(norm_or_nan(cells.t() * Q - expected) <= 1e-5)) {
     cout << "\033[1;31mTest FAILED!\033[0m\n";
     exit(1);
   }

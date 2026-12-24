@@ -260,8 +260,8 @@ sp_mat atEnds(const sp_mat &F) {
 }
 
 // Derivative along a line of centers, at the centers themselves, that never
-// reads a value at the point it is taken: Tb between the two ends of the
-// line, and Tc at them
+// reads the values at the two ends of the line: Tb between the two ends, and
+// Tc at them
 sp_mat lineDerivative(const Curvilinear::Operators1D &a) {
   sp_mat first(a.Tc.row(0));
   sp_mat last(a.Tc.row(1));

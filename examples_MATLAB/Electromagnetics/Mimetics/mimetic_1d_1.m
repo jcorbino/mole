@@ -49,6 +49,9 @@ ylabel('H_y');
 ylim([-2, 2]);
 grid on;
 
+% sgtitle needs MATLAB >= R2018b, and Octave does not have it
+hasSgtitle = exist('sgtitle', 'file');
+
 % Time loop
 for n = 1:NSTEPS
     % Update Ex
@@ -63,6 +66,8 @@ for n = 1:NSTEPS
     % Update plots (restrict to interior m points to mirror Sullivan)
     set(hEx, 'YData', ex(2:end-1));
     set(hHy, 'YData', hy(1:end-1));
-    sgtitle(sprintf('1D Mimetic, Gaussian pulse, free space, step %.0f', n));
+    if hasSgtitle
+        sgtitle(sprintf('1D Mimetic, Gaussian pulse, free space, step %.0f', n));
+    end
     drawnow;
 end

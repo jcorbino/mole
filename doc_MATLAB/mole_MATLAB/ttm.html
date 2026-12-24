@@ -4,7 +4,7 @@
 <head>
   <title>Description of ttm</title>
   <meta name="keywords" content="ttm">
-  <meta name="description" content="https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub">
+  <meta name="description" content="Returns X and Y which are both m by n matrices that contains the physical">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
   <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
@@ -20,15 +20,14 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub</strong></div>
+<div class="box"><strong>Returns X and Y which are both m by n matrices that contains the physical</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="box"><strong>function [X, Y] = ttm(grid_name, m, n, iters, plot_grid) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub
- Returns X and Y which are both m by n matrices that contains the physical
- coordinates
+<div class="fragment"><pre class="comment"> Returns X and Y which are both m by n matrices that contains the physical
+ coordinates, by the elliptic method of Thompson, Thames and Mastin
 
  Parameters:
         grid_name : String with the name of the grid folder
@@ -39,7 +38,9 @@
 
  X(i, j) is the node i along the horizontal (xi) axis and j along the
  vertical (eta) one, which is the ndgrid layout. The curvilinear operators
- take meshgrid arrays: pass them X' and Y'.</pre></div>
+ take meshgrid arrays: pass them X' and Y'.
+
+ https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -54,108 +55,109 @@ This function is called by:
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <span class="comment">% https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub</span>
-0002 <a name="_sub0" href="#_subfunctions" class="code">function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)</a>
-0003 <span class="comment">% Returns X and Y which are both m by n matrices that contains the physical</span>
-0004 <span class="comment">% coordinates</span>
-0005 <span class="comment">%</span>
-0006 <span class="comment">% Parameters:</span>
-0007 <span class="comment">%        grid_name : String with the name of the grid folder</span>
-0008 <span class="comment">%                m : Number of nodes along the horizontal axis</span>
-0009 <span class="comment">%                n : Number of nodes along the vertical axis</span>
-0010 <span class="comment">%            iters : Maximum number of iterations</span>
-0011 <span class="comment">%        plot_grid : (Optional) If true -&gt; plot the grid (default = false)</span>
-0012 <span class="comment">%</span>
-0013 <span class="comment">% X(i, j) is the node i along the horizontal (xi) axis and j along the</span>
-0014 <span class="comment">% vertical (eta) one, which is the ndgrid layout. The curvilinear operators</span>
-0015 <span class="comment">% take meshgrid arrays: pass them X' and Y'.</span>
-0016     
-0017     <span class="keyword">if</span> nargin &lt; 5
-0018         plot_grid = false;
-0019     <span class="keyword">end</span>
-0020     
-0021     assert(m &gt; 4 &amp;&amp; n &gt; 4, <span class="string">'m and n must be greater than 4'</span>)
-0022     
-0023     <span class="comment">% The grid's folder lives next to this file</span>
-0024     folder = fullfile(fileparts(mfilename(<span class="string">'fullpath'</span>)), <span class="string">'grids'</span>, grid_name);
-0025     assert(exist(folder, <span class="string">'dir'</span>) == 7, <span class="string">'There is no grid named ''%s'''</span>, grid_name)
-0026     addpath(folder) <span class="comment">% Ahead of any grid loaded before</span>
-0027     
-0028     <span class="comment">% Error tolerance for iterative method</span>
-0029     tol = 10^-6;
-0030     
-0031     <span class="comment">% Preallocation</span>
-0032     X = zeros(m, n);
-0033     Y = zeros(m, n);
-0034     alpha = zeros(m, n);
-0035     beta = zeros(m, n);
-0036     gamma = zeros(m, n);
-0037     
-0038     <span class="comment">% BCs</span>
-0039     <span class="keyword">for</span> i = 1 : m
-0040         xi = (i-1)/(m-1);
-0041         XY = top(xi);
-0042         X(i, end) = XY(1);
-0043         Y(i, end) = XY(2);
-0044         XY = bottom(xi);
-0045         X(i, 1) = XY(1);
-0046         Y(i, 1) = XY(2);
-0047     <span class="keyword">end</span>
-0048     <span class="keyword">for</span> j = 1 : n
-0049         eta = (j-1)/(n-1);
-0050         XY = left(eta);
-0051         X(1, j) = XY(1);
-0052         Y(1, j) = XY(2);
-0053         XY = right(eta);
-0054         X(<span class="keyword">end</span>, j) = XY(1);
-0055         Y(<span class="keyword">end</span>, j) = XY(2);
-0056     <span class="keyword">end</span>
-0057     
-0058     newX = X;
-0059     newY = Y;
-0060     
-0061     errX = zeros(1, iters);
-0062     errY = zeros(1, iters);
-0063     
-0064     <span class="comment">% Jacobi iteration</span>
-0065     <span class="keyword">for</span> t = 1 : iters
-0066         i = 2 : m-1;
-0067         j = 2 : n-1;
-0068         
-0069         alpha(i, j) = 0.25*((X(i, j+1)-X(i, j-1)).^2+(Y(i, j+1)-Y(i, j-1)).^2);
-0070         beta(i, j) = 0.0625*((X(i+1, j)-X(i-1, j)).*(X(i, j+1)-X(i, j-1))+(Y(i+1, j)<span class="keyword">...</span>
-0071            -Y(i-1, j)).*(Y(i, j+1)-Y(i, j-1)));
-0072         gamma(i, j) = 0.25*((X(i+1, j)-X(i-1, j)).^2+(Y(i+1, j)-Y(i-1, j)).^2);
-0073         
-0074         newX(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
-0075             .*(X(i+1, j+1)-X(i-1, j+1)-X(i+1, j-1)+X(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
-0076             .*(X(i+1, j)+X(i-1, j))-gamma(i, j).*(X(i, j+1)+X(i, j-1)));
-0077         newY(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
-0078             .*(Y(i+1, j+1)-Y(i-1, j+1)-Y(i+1, j-1)+Y(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
-0079             .*(Y(i+1, j)+Y(i-1, j))-gamma(i, j).*(Y(i, j+1)+Y(i, j-1)));
-0080         
-0081         errX(1, t) = max(max(abs(newX-X)));
-0082         errY(1, t) = max(max(abs(newY-Y)));
-0083         
-0084         <span class="comment">% Update</span>
-0085         X = newX;
-0086         Y = newY;
-0087         
-0088         <span class="keyword">if</span> errX(t) &lt; tol &amp;&amp; errY(t) &lt; tol
-0089             <span class="keyword">break</span>
-0090         <span class="keyword">end</span>
-0091     <span class="keyword">end</span>
-0092     
-0093     <span class="keyword">if</span> plot_grid
-0094         figure
-0095         mesh(X, Y, zeros(m, n), <span class="string">'Marker'</span>, <span class="string">'.'</span>, <span class="string">'MarkerSize'</span>, 10, <span class="string">'EdgeColor'</span>, <span class="string">'b'</span>)
-0096         title([<span class="string">'Physical grid. m = '</span> num2str(m) <span class="string">', n = '</span> num2str(n)])
-0097         set(gcf, <span class="string">'color'</span>, <span class="string">'w'</span>)
-0098         axis equal
-0099         axis off
-0100         view([0 90])
-0101     <span class="keyword">end</span>
-0102 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 16:57:13 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)</a>
+0002 <span class="comment">% Returns X and Y which are both m by n matrices that contains the physical</span>
+0003 <span class="comment">% coordinates, by the elliptic method of Thompson, Thames and Mastin</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%        grid_name : String with the name of the grid folder</span>
+0007 <span class="comment">%                m : Number of nodes along the horizontal axis</span>
+0008 <span class="comment">%                n : Number of nodes along the vertical axis</span>
+0009 <span class="comment">%            iters : Maximum number of iterations</span>
+0010 <span class="comment">%        plot_grid : (Optional) If true -&gt; plot the grid (default = false)</span>
+0011 <span class="comment">%</span>
+0012 <span class="comment">% X(i, j) is the node i along the horizontal (xi) axis and j along the</span>
+0013 <span class="comment">% vertical (eta) one, which is the ndgrid layout. The curvilinear operators</span>
+0014 <span class="comment">% take meshgrid arrays: pass them X' and Y'.</span>
+0015 <span class="comment">%</span>
+0016 <span class="comment">% https://www.sciencedirect.com/science/article/pii/0022247X78902172?via%3Dihub</span>
+0017     
+0018     <span class="keyword">if</span> nargin &lt; 5
+0019         plot_grid = false;
+0020     <span class="keyword">end</span>
+0021     
+0022     assert(m &gt; 4 &amp;&amp; n &gt; 4, <span class="string">'m and n must be greater than 4'</span>)
+0023     
+0024     <span class="comment">% The grid's folder lives next to this file</span>
+0025     folder = fullfile(fileparts(mfilename(<span class="string">'fullpath'</span>)), <span class="string">'grids'</span>, grid_name);
+0026     assert(exist(folder, <span class="string">'dir'</span>) == 7, <span class="string">'There is no grid named ''%s'''</span>, grid_name)
+0027     addpath(folder) <span class="comment">% Ahead of any grid loaded before</span>
+0028     
+0029     <span class="comment">% Error tolerance for iterative method</span>
+0030     tol = 10^-6;
+0031     
+0032     <span class="comment">% Preallocation</span>
+0033     X = zeros(m, n);
+0034     Y = zeros(m, n);
+0035     alpha = zeros(m, n);
+0036     beta = zeros(m, n);
+0037     gamma = zeros(m, n);
+0038     
+0039     <span class="comment">% BCs</span>
+0040     <span class="keyword">for</span> i = 1 : m
+0041         xi = (i-1)/(m-1);
+0042         XY = top(xi);
+0043         X(i, end) = XY(1);
+0044         Y(i, end) = XY(2);
+0045         XY = bottom(xi);
+0046         X(i, 1) = XY(1);
+0047         Y(i, 1) = XY(2);
+0048     <span class="keyword">end</span>
+0049     <span class="keyword">for</span> j = 1 : n
+0050         eta = (j-1)/(n-1);
+0051         XY = left(eta);
+0052         X(1, j) = XY(1);
+0053         Y(1, j) = XY(2);
+0054         XY = right(eta);
+0055         X(<span class="keyword">end</span>, j) = XY(1);
+0056         Y(<span class="keyword">end</span>, j) = XY(2);
+0057     <span class="keyword">end</span>
+0058     
+0059     newX = X;
+0060     newY = Y;
+0061     
+0062     errX = zeros(1, iters);
+0063     errY = zeros(1, iters);
+0064     
+0065     <span class="comment">% Jacobi iteration</span>
+0066     <span class="keyword">for</span> t = 1 : iters
+0067         i = 2 : m-1;
+0068         j = 2 : n-1;
+0069         
+0070         alpha(i, j) = 0.25*((X(i, j+1)-X(i, j-1)).^2+(Y(i, j+1)-Y(i, j-1)).^2);
+0071         beta(i, j) = 0.0625*((X(i+1, j)-X(i-1, j)).*(X(i, j+1)-X(i, j-1))+(Y(i+1, j)<span class="keyword">...</span>
+0072            -Y(i-1, j)).*(Y(i, j+1)-Y(i, j-1)));
+0073         gamma(i, j) = 0.25*((X(i+1, j)-X(i-1, j)).^2+(Y(i+1, j)-Y(i-1, j)).^2);
+0074         
+0075         newX(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
+0076             .*(X(i+1, j+1)-X(i-1, j+1)-X(i+1, j-1)+X(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
+0077             .*(X(i+1, j)+X(i-1, j))-gamma(i, j).*(X(i, j+1)+X(i, j-1)));
+0078         newY(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
+0079             .*(Y(i+1, j+1)-Y(i-1, j+1)-Y(i+1, j-1)+Y(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
+0080             .*(Y(i+1, j)+Y(i-1, j))-gamma(i, j).*(Y(i, j+1)+Y(i, j-1)));
+0081         
+0082         errX(1, t) = max(max(abs(newX-X)));
+0083         errY(1, t) = max(max(abs(newY-Y)));
+0084         
+0085         <span class="comment">% Update</span>
+0086         X = newX;
+0087         Y = newY;
+0088         
+0089         <span class="keyword">if</span> errX(t) &lt; tol &amp;&amp; errY(t) &lt; tol
+0090             <span class="keyword">break</span>
+0091         <span class="keyword">end</span>
+0092     <span class="keyword">end</span>
+0093     
+0094     <span class="keyword">if</span> plot_grid
+0095         figure
+0096         mesh(X, Y, zeros(m, n), <span class="string">'Marker'</span>, <span class="string">'.'</span>, <span class="string">'MarkerSize'</span>, 10, <span class="string">'EdgeColor'</span>, <span class="string">'b'</span>)
+0097         title([<span class="string">'Physical grid. m = '</span> num2str(m) <span class="string">', n = '</span> num2str(n)])
+0098         set(gcf, <span class="string">'color'</span>, <span class="string">'w'</span>)
+0099         axis equal
+0100         axis off
+0101         view([0 90])
+0102     <span class="keyword">end</span>
+0103 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 18:11:25 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

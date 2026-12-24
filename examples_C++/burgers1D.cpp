@@ -44,15 +44,16 @@ int main() {
   // Premultiply out of the time loop since it does not change
   sp_mat A = -dt / 2 * ((sp_mat)D * (sp_mat)I);
 
-  // MATLAB's colon operator treats a limit that is a hair under an integer as
-  // that integer, so "0 : t/dt" runs one step further than a plain cast
-  // would. Match it, or the run stops one step early.
+  // t/dt is an integer but for roundoff, and can come out a hair under it:
+  // take that integer, or the run stops one step early.
   Real last = t / dt;
   int nsteps = (int)std::floor(last);
   if (last - nsteps > 1.0 - 1e-8)
     nsteps += 1;
 
-  for (int i = 0; i <= nsteps; ++i)
+  // nsteps steps of size dt reach t, the last frame that the MATLAB example
+  // plots
+  for (int i = 0; i < nsteps; ++i)
     U = U + A * square(U);
 
   for (int i = 0; i < m + 2; ++i)

@@ -49,7 +49,7 @@ shading interp;
 colormap(hot);
 axis equal
 xlabel('x'); ylabel('y'); zlabel('E_z');
-lighting phong; material shiny;
+lighting gouraud; material shiny;
 zlim([-1 1]); clim([-1 1]);
 hLight = camlight('headlight');
 titleHandle = title('Time step: 0');

@@ -9,6 +9,10 @@ close all
 
 addpath('../mole_MATLAB')
 
+% --- Vector field components ---
+P = @(x, y) -y;
+Q = @(x, y) x;
+
 order =   2;
 west  = -10;
 east  =  10;
@@ -84,7 +88,9 @@ title('Error (computed - analytical)');
 xlabel('x'); ylabel('y');
 axis equal tight;
 
-sgtitle(sprintf('Mimetic curl2DMatrix test: F = (-y, x), order = %d, %dx%d grid', order, m, n));
+if exist('sgtitle', 'file')  % MATLAB >= R2018b
+    sgtitle(sprintf('Mimetic curl2DMatrix test: F = (-y, x), order = %d, %dx%d grid', order, m, n));
+end
 
 fprintf('Analytical curl = 2\n');
 fprintf('Computed curl:   min = %.10f, max = %.10f\n', min(curlF(:)), max(curlF(:)));
@@ -145,16 +151,9 @@ title('Error');
 xlabel('x'); ylabel('y');
 axis equal tight;
 
-sgtitle(sprintf('curl(sin(\\pi y), cos(\\pi x)) on [0,1]^2, order = %d, %dx%d grid', order, m2, n2));
+if exist('sgtitle', 'file')  % MATLAB >= R2018b
+    sgtitle(sprintf('curl(sin(\\pi y), cos(\\pi x)) on [0,1]^2, order = %d, %dx%d grid', order, m2, n2));
+end
 
 fprintf('\nNon-trivial field: F = (sin(pi*y), cos(pi*x)) on [0,1]^2, %dx%d\n', m2, n2);
 fprintf('Max abs error:   %.2e\n', max(abs(err2(:))));
-
-% --- Vector field components ---
-function U = P(~, Y)
-    U = -Y;
-end
-
-function V = Q(X, ~)
-    V = X;
-end

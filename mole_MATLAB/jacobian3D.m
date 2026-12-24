@@ -1,4 +1,6 @@
 function [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z)
+% Returns the Jacobian determinant and the metrics at the nodes of a 3D grid
+%
 % Returns:
 %                J : Determinant of the Jacobian
 %               Xe : dx/de metric

@@ -1,7 +1,6 @@
-% https://en.wikipedia.org/wiki/Transfinite_interpolation
 function [X, Y] = tfi(grid_name, m, n, plot_grid)
 % Returns X and Y which are both m by n matrices that contains the physical
-% coordinates
+% coordinates, by transfinite interpolation
 %
 % Parameters:
 %        grid_name : String with the name of the grid folder
@@ -12,6 +11,8 @@ function [X, Y] = tfi(grid_name, m, n, plot_grid)
 % X(i, j) is the node i along the horizontal (xi) axis and j along the
 % vertical (eta) one, which is the ndgrid layout. The curvilinear operators
 % take meshgrid arrays: pass them X' and Y'.
+%
+% https://en.wikipedia.org/wiki/Transfinite_interpolation
     
     if nargin < 4
         plot_grid = false;

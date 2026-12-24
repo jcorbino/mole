@@ -13,9 +13,9 @@ earlier matrix-analysis derivation in Castillo & Grone (2003). GPL.
 
 | Path | What |
 |---|---|
-| `mole_MATLAB/` | The MATLAB/Octave library — one function per file, flat |
+| `mole_MATLAB/` | The MATLAB/Octave library — one function per file, flat; `grids/` holds the boundary curves of three sample grids |
 | `mole_C++/` | The C++ library — operators are classes deriving from `arma::sp_mat` |
-| `examples_MATLAB/`, `examples_C++/` | Runnable examples; the C++ ones plot via gnuplot |
+| `examples_MATLAB/`, `examples_C++/` | Runnable examples; the C++ ones print their data, most with the gnuplot command to plot it in a comment |
 | `tests_MATLAB/`, `tests_C++/` | Nullity, energy and accuracy tests |
 | `doc_MATLAB/`, `docs/`, `Doxyfile` | Documentation |
 
@@ -108,11 +108,14 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
   - **Node arrays are `ndgrid`-like**, `X(i, j)` with i along ξ, so `vectorise`
     is the flattening. MATLAB takes `meshgrid` arrays, the transposes.
   - `RobinBC(k, X, Y, a, b)` is MATLAB's
-    `robinBC2D(k, m, 1, n, 1, a, 0) + neumann2DCurv(k, X, Y, b)` in one call.
+    `robinBC2D(k, m-1, 1, n-1, 1, a, 0) + neumann2DCurv(k, X, Y, b)` in one
+    call (m and n nodes, as above).
 
-  `curvilinear.cpp` multiplies sparse by dense with its own loops: Armadillo's
-  product calls BLAS through its wrapper, which `libmole` never links, and the
-  tests would stop linking.
+  `curvilinear.cpp` multiplies sparse by dense with its own loops, so that
+  `libmole` calls no BLAS at all: Armadillo's product would. The library is
+  compiled with `-DARMA_DONT_USE_WRAPPER`, as the tests and the examples are:
+  they link OpenBLAS themselves and not Armadillo's wrapper library, so a BLAS
+  call compiled without that flag would not link.
 - At k = 2 the new and the old gradient share the boundary stencil of `grad2D`,
   so neither wins on every field: over random fields the new one has the
   smaller max error on most grids, the old one on an affine grid whose two
@@ -129,10 +132,10 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
 
 Two mutually exclusive styles:
 
-- **Default** — one-sided boundary closures. The boundary rows of `div2D`/`div3D`
-  are deliberately *incomplete* (they carry only the normal term, and the corners
-  are empty); you are expected to add a BC operator such as `robinBC2D` or
-  `mixedBC2D`, which overwrites them.
+- **Default** — one-sided boundary closures. The boundary rows of `div`/`div2D`/
+  `div3D`, and so those of the Laplacians, are deliberately *empty*; you are
+  expected to add a BC operator such as `robinBC2D` or `mixedBC2D`, which fills
+  them.
 - **Periodic** — pass `'periodic'` as the trailing `bc` argument to `div`, `grad`,
   `interpol`, their 2-D/3-D counterparts, and `lap`/`lap2D`/`lap3D`. In C++ the
   same flag is a trailing `bool periodic = false`. The interior staggered stencil
@@ -160,6 +163,19 @@ interior. Discrete mass is conserved to roundoff.
   grid they allow** (2k+1 cells) for a smooth field, so an order-8 rate cannot
   be measured there: check the closures by polynomial exactness instead, as
   `tests_C++/test9.cpp` does.
+- **The default Laplacian has complex eigenvalues at k = 6, 8** (real at
+  k = 2, 4 on every grid tried; the periodic one is real at every k). Harmless
+  for diffusion, but `u_tt = c² L u` and `i ψ_t = −½ L ψ` then grow without
+  bound, before any time integrator comes into it: the wave and Schrödinger
+  examples are for k ≤ 4.
+- **In a time-dependent problem the empty boundary rows of the Laplacian hold
+  the boundary values**: `u_t = L u` never changes them, nor does
+  `u_tt = c² L u` started with no velocity there. `robinBC2D(…, 1, 0)` added
+  to that right-hand side is not a Dirichlet condition but `u_b'' = c² u_b`,
+  which grows.
+- **The round trip `interpolD2D*interpol2D` is not an average**: at a cell
+  centre its row sums to 2 (to 3 in 3-D), one copy of the field through the
+  faces of each axis.
 
 ## Building and testing
 
@@ -177,11 +193,17 @@ C++ gotchas:
   without `libomp`. To test on macOS, compile the sources directly rather than
   editing the Makefile.
 - `Divergence`/`Gradient`/`Interpol`/`Laplacian` derive from `sp_mat`, but
-  Armadillo's expression templates **reject the derived types** — bind to the base
-  (`sp_mat D = Dm;`) before multiplying.
-- C++ constructors **group** their arguments where MATLAB interleaves them:
+  Armadillo's expression templates **reject the derived types**. Only what
+  `operators.h` defines works on them directly: `Divergence*Gradient`,
+  `Laplacian+RobinBC`, `Laplacian+MixedBC` and an operator times a `vec`. For
+  anything else (`D*I`, `2.0*D`, `D+D`, `-L`) bind to the base first
+  (`sp_mat D = Dm;`).
+- The constructors of `Divergence`, `Gradient`, `Laplacian` and `Curl`
+  **group** their arguments where MATLAB interleaves them:
   `Divergence(k, m, n, dx, dy)` vs `div2D(k, m, dx, n, dy)`. Easy to transpose by
   accident; the resulting operator is silently wrong rather than an error.
+  `RobinBC` and `MixedBC` interleave as MATLAB does:
+  `RobinBC(k, m, dx, n, dy, a, b)`.
 
 ## Conventions
 
@@ -195,4 +217,4 @@ C++ gotchas:
   comparing against the MATLAB operator in Octave is what proves a 0-indexed port
   is right.
 - Don't commit generated media. Images and PDFs already in `images/` and `docs/`
-  are ~12 MB of the repo's ~17 MB.
+  are ~16 MB of the repo's ~18 MB.

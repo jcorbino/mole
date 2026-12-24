@@ -1,4 +1,6 @@
 function [J, Xe, Xn, Ye, Yn] = jacobian2D(k, X, Y)
+% Returns the Jacobian determinant and the metrics at the nodes of a 2D grid
+%
 % Returns:
 %                J : Determinant of the Jacobian (XeYn - XnYe)
 %               Xe : dx/de metric

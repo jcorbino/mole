@@ -8,6 +8,10 @@ close all
 
 addpath('../mole_MATLAB')
 
+% This P and Q will produce a scalar curl = 2
+P = @(x, y) -y;
+Q = @(x, y) x;
+
 order =   2;
 west  = -10;
 east  =  10;
@@ -20,7 +24,7 @@ dy = (north-south)/n;
 
 xaxis = west : (dx/2) : east;
 yaxis = south : (dy/2) : north;
-[X, Y] = meshgrid(xaxis(1:2:end), yaxis(1:2:end));
+[X, Y] = ndgrid(xaxis(2:2:end), yaxis(2:2:end)); % Cell centers. ndgrid, so that x runs fastest
 
 F = zeros(2*m*n+m+n, 1);
 
@@ -41,13 +45,13 @@ end
 
 curl = div2D(order, m, dx, n, dy)*F; % F is F* in https://doi.org/10.1016/j.cam.2019.06.042
 curl = reshape(curl, m+2, n+2);
-curl = curl(2:end-1, 2:end-1);
+curl = curl(2:end-1, 2:end-1); % At the cell centers
 
-% Vector field
+% Vector field, at the cell centers too
 U = P(X, Y);
 V = Q(X, Y);
 
-quiver3(X(2:end, 2:end), Y(2:end, 2:end), zeros(m, n), U(2:end, 2:end), V(2:end, 2:end), curl);
+quiver3(X, Y, zeros(m, n), U, V, curl);
 % Remember that by default, quiver will scale the length of the arrows!
 title('Mimetic-curl');
 xlabel('x')
@@ -56,12 +60,3 @@ zlabel('z')
 set(gcf, 'color', 'w')
 view(0, 90)
 axis tight
-
-% This P and Q will produce a scalar curl = 2
-function U = P(~, Y)
-  U = -Y;
-end
-
-function V = Q(X, ~)
-  V = X;
-end

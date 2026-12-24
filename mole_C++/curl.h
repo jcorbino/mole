@@ -25,7 +25,14 @@
  *   - Input:  (m+1)(n+2)(o+2) + (m+2)(n+1)(o+2) + (m+2)(n+2)(o+1) face DOFs
  *   - Output: (m+2)(n+1)(o+1) + (m+1)(n+2)(o+1) + (m+1)(n+1)(o+2) edge DOFs
  *
- * Key property: C * G_full = 0 (curl of gradient is identically zero)
+ * Key property: C * G_full = 0 (curl of gradient is identically zero), where
+ * G_full is the gradient that keeps the boundary values of the scalar, built
+ * from the 1-D operators Gx = Gradient(k, m, dx), Gy and Gz and from
+ * identities of size m+2, n+2 and o+2. It is not Gradient(k, m, n, dx, dy),
+ * which has fewer rows:
+ *   2D: G_full = [kron(In2, Gx); kron(Gy, Im2)]
+ *   3D: G_full = [kron(kron(Io2, In2), Gx); kron(kron(Io2, Gy), Im2);
+ *                 kron(kron(Gz, In2), Im2)]
  */
 class Curl : public sp_mat {
 

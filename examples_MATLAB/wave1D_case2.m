@@ -16,11 +16,14 @@ verlet = 1;    % If verlet = 0 then it uses 4th order accurate for time (FR)
 
 xgrid = [a a+dx/2 : dx : b-dx/2 b];
 
-% Mimetic operator (Laplacian)
+% Mimetic operator (Laplacian). Its boundary rows are empty, so the "force" is
+% zero at the boundary and the string stays where the initial condition puts
+% it there (Dirichlet BC). Use k = 2 or 4: for k = 6 and 8 this Laplacian has
+% complex eigenvalues and the solution grows without bound
 L = lap(k, m, dx);
 
 % Wave propagation speed
-c = 100;  % (T/p) Tension over density
+c = 100;  % sqrt(T/p), with T/p the tension over the density
 
 % "Force" function
 F = @(x) (c^2)*L*x;  % c^2 DivGrad x
@@ -46,7 +49,7 @@ theta = 1/(2-2^(1/3)); % From Peter Young's paper
 %open(v);
 
 % Time integration loop
-for t = 1 : TIME/dt % After t steps the solution is at time t*dt
+for t = 1 : round(TIME/dt) % After t steps the solution is at time t*dt
     % Apply "position Verlet" algorithm -----------------------------------
     if verlet
         uold = uold + 0.5*dt*vold;
@@ -74,8 +77,7 @@ for t = 1 : TIME/dt % After t steps the solution is at time t*dt
     xlabel('x')
     ylabel('u(x)')
     axis([a b -1.5 1.5])
-    xticks([1, 2.5, 4])
-    xticklabels({'0', '0.5', '1'})
+    xticks([a, (a+b)/2, b])
     set(gcf, 'color', 'w')
     grid on
     

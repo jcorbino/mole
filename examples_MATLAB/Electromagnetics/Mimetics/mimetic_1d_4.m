@@ -61,6 +61,9 @@ ylim([-2, 2]);
 xline(kstart, '--k')
 grid on;
 
+% sgtitle needs MATLAB >= R2018b, and Octave does not have it
+hasSgtitle = exist('sgtitle', 'file');
+
 % Time loop
 for n = 1:NSTEPS
     % Store boundary values
@@ -83,6 +86,8 @@ for n = 1:NSTEPS
     % Update plots (restrict to interior m points to mirror Sullivan)
     set(hEx, 'YData', ex(2:end-1));
     set(hHy, 'YData', hy(1:end-1));
-    sgtitle(sprintf('1D Mimetic, sinusoidal wave, striking dielectric, ABC, step %.0f', n));
+    if hasSgtitle
+        sgtitle(sprintf('1D Mimetic, sinusoidal wave, striking dielectric, ABC, step %.0f', n));
+    end
     drawnow;
 end

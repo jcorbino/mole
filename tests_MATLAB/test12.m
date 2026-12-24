@@ -12,6 +12,10 @@ tol = 1e-10;
 
 % The checks are written as ~(... <= tol), so that a NaN fails them
 
+% Infinity norm of a sparse matrix, and NaN if any of its entries is: in
+% Octave the norm of a sparse matrix can skip a NaN
+infnorm = @(A) norm(A, inf)+0*full(sum(A(:)));
+
 for k = [2 4 6 8]
     m = 2*k+1;
     n = 2*k+2;
@@ -40,7 +44,7 @@ for k = [2 4 6 8]
     end
 
     % ---- L is exactly div(grad(.)) ----
-    if ~(norm(D*G-L, inf) <= tol)
+    if ~(infnorm(D*G-L) <= tol)
         fprintf("Test FAILED! (L against D*G, k = %d)\n", k);
         return
     end

@@ -23,6 +23,13 @@ static Real maxabs(const mat &A) {
   return A.has_nan() ? datum::nan : abs(A).max();
 }
 
+// The 2-norm of v, and NaN if any of its entries is: Armadillo's norm gives 0
+// for a vector whose only non-zero entries are NaN, which would pass the
+// comparisons below
+static Real norm_or_nan(const vec &v) {
+  return v.has_nan() ? datum::nan : norm(v);
+}
+
 int main() {
   Real tol = 1e-10;
 
@@ -48,11 +55,11 @@ int main() {
       fail();
 
     // ---- nullity ----
-    if (!(norm((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
       fail();
-    if (!(norm((sp_mat)G * vec(ncells, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)G * vec(ncells, fill::ones)) <= tol))
       fail();
-    if (!(norm((sp_mat)L * vec(ncells, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)L * vec(ncells, fill::ones)) <= tol))
       fail();
 
     // ---- L is exactly div(grad(.)) ----

@@ -20,6 +20,13 @@ static void fail() {
   exit(1);
 }
 
+// The 2-norm of v, and NaN if any of its entries is: Armadillo's norm gives 0
+// for a vector whose only non-zero entries are NaN, which would pass the
+// comparisons below
+static Real norm_or_nan(const vec &v) {
+  return v.has_nan() ? datum::nan : norm(v);
+}
+
 int main() {
   Real tol = 1e-10;
 
@@ -32,22 +39,22 @@ int main() {
     Gradient G(k, m, dx, true);
     Laplacian L(k, m, dx, true);
 
-    if (!(norm((sp_mat)D * vec(m + 1, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)D * vec(m + 1, fill::ones)) <= tol))
       fail();
-    if (!(norm((sp_mat)G * vec(m + 2, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)G * vec(m + 2, fill::ones)) <= tol))
       fail();
-    if (!(norm((sp_mat)L * vec(m + 2, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)L * vec(m + 2, fill::ones)) <= tol))
       fail();
 
     // The west and east boundary nodes are the same point, so the rows agree
     sp_mat Ds = D;
-    if (!(norm(vec(mat(Ds.row(0) - Ds.row(m + 1)).t())) <= tol))
+    if (!(norm_or_nan(vec(mat(Ds.row(0) - Ds.row(m + 1)).t())) <= tol))
       fail();
 
     // No independent boundary unknowns, so those columns are empty
     sp_mat Gs = G;
-    if (!(norm(vec(mat(Gs.col(0)))) <= tol) ||
-        !(norm(vec(mat(Gs.col(m + 1)))) <= tol))
+    if (!(norm_or_nan(vec(mat(Gs.col(0)))) <= tol) ||
+        !(norm_or_nan(vec(mat(Gs.col(m + 1)))) <= tol))
       fail();
   }
 
@@ -69,11 +76,11 @@ int main() {
     if (G.n_rows != (u32)nfaces || G.n_cols != (u32)ncells)
       fail();
 
-    if (!(norm((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
       fail();
-    if (!(norm((sp_mat)G * vec(ncells, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)G * vec(ncells, fill::ones)) <= tol))
       fail();
-    if (!(norm((sp_mat)L * vec(ncells, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)L * vec(ncells, fill::ones)) <= tol))
       fail();
   }
 
@@ -95,9 +102,9 @@ int main() {
     if (G.n_rows != (u32)nfaces || G.n_cols != (u32)ncells)
       fail();
 
-    if (!(norm((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
       fail();
-    if (!(norm((sp_mat)G * vec(ncells, fill::ones)) <= tol))
+    if (!(norm_or_nan((sp_mat)G * vec(ncells, fill::ones)) <= tol))
       fail();
   }
 

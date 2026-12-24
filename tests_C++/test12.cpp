@@ -239,10 +239,10 @@ int main() {
               ny = -sg * xt;
             }
             Real len = hypot(nx, ny);
-            Real e = r(i, j) - (nx * Fx(i, j) + ny * Fy(i, j)) / len;
-            // Written so that a NaN stays
-            if (!(std::abs(e) <= err[2][q]))
-              err[2][q] = std::abs(e);
+            Real en = std::abs(r(i, j) - (nx * Fx(i, j) + ny * Fy(i, j)) / len);
+            // The larger of the two, and a NaN if the error is one: it stays
+            if (en > err[2][q] || en != en)
+              err[2][q] = en;
           }
       }
       // Written so that a NaN fails too. At k = 8 the finer grid is close to

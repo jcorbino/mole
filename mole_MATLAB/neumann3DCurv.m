@@ -21,56 +21,104 @@ function N = neumann3DCurv(k, X, Y, Z, b)
 % and for a condition of Robin's type, a*f + b*df/dn, add
 % robinBC3D(k, m-1, 1, n-1, 1, o-1, 1, a, 0) to it.
 %
-% The normal is that of the boundary itself, whichever way it is turned:
-% along grad(xi), grad(eta) or grad(zeta). As in robinBC3D, the edges and
-% the corners belong to the zeta-boundaries first and to the eta-boundaries
-% next.
+% The normal is that of the boundary itself, whichever way it is turned.
+% At the center of a boundary face the row is the flux of the gradient
+% across that face, the very one that lap3DCurv takes the divergence of
+% (see curvFlux3D), over the area of the face: see neumann2DCurv.
 %
-% See neumann2DCurv for how the gradient at a boundary point is found. N is
-% exact for linear fields on any grid, and on a Cartesian grid it reduces
-% to robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, b).
+% As in robinBC3D, the edges and the corners belong to the
+% zeta-boundaries first and to the eta-boundaries next: their rows hold
+% the derivative along the normal of that boundary. No face of the grid
+% ends there, so the gradient comes from the chain rule (see
+% curvChainRule): across the boundary with the one-sided stencil of the
+% mimetic gradient, and along it from the values on that boundary, leaving
+% out the edge or the corner itself in the directions that end there (see
+% neumann2DCurv for why).
+%
+% N is exact for linear fields on any grid, and on a Cartesian grid it
+% reduces to robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, b).
 
     assert(isscalar(k), ['neumann3DCurv no longer takes the gradient: ' ...
                             'call it as neumann3DCurv(k, X, Y, Z, b)']);
-    assert(ndims(X) == 3 && isequal(size(X), size(Y), size(Z)), ...
-                         'X, Y and Z must be 3-D arrays of the same size');
 
     if nargin < 5
         b = 1;
     end
 
-    % Number of nodes along eta, xi and zeta
-    [n, m, o] = size(X);
+    f = curvFlux3D(k, X, Y, Z);
+    m = f.m;
+    n = f.n;
+    o = f.o;
+    M = (m+1)*(n+1)*(o+1);
 
-    % Where the scalar field lives. The grid is first moved to its centroid
-    % (see grad3DCurv)
-    [Xc, Yc, Zc] = grid3DCurv(k, X-mean(X(:)), Y-mean(Y(:)), Z-mean(Z(:)));
-    x = {mole_column(Xc), mole_column(Yc), mole_column(Zc)};
+    % Indices of the centers and of the u-, v- and w-faces
+    c = reshape(1 : M, m+1, n+1, o+1);
+    u = reshape(1 : m*(n-1)*(o-1), m, n-1, o-1);
+    v = reshape(1 : (m-1)*n*(o-1), m-1, n, o-1);
+    w = reshape(1 : (m-1)*(n-1)*o, m-1, n-1, o);
 
-    % Derivative along a line of centers, at the centers themselves: the
-    % boundary rows of the mimetic gradient at its two ends, and in between
-    % a derivative that does not read them
-    a = curvOperators1D(k, m-1);
-    c = curvOperators1D(k, n-1);
-    d = curvOperators1D(k, o-1);
-    Ae = [a.G(1, :); a.Tb; a.G(end, :)];
-    An = [c.G(1, :); c.Tb; c.G(end, :)];
-    Ac = [d.G(1, :); d.Tb; d.G(end, :)];
+    % Outward flux across the boundary faces, over their area: the area
+    % vectors point along xi, eta and zeta on a right-handed grid, against
+    % them on a left-handed one
+    N = mole_flux(c(1, 2:end-1, 2:end-1), c(end, 2:end-1, 2:end-1), ...
+                  u(1, :, :), u(end, :, :), f.au, f.s, M)*f.Fu ...
+       +mole_flux(c(2:end-1, 1, 2:end-1), c(2:end-1, end, 2:end-1), ...
+                  v(:, 1, :), v(:, end, :), f.av, f.s, M)*f.Fv ...
+       +mole_flux(c(2:end-1, 2:end-1, 1), c(2:end-1, 2:end-1, end), ...
+                  w(:, :, 1), w(:, :, end), f.aw, f.s, M)*f.Fw;
 
-    % d/dxi, d/deta and d/dzeta at the centers
-    F = {kron(speye(o+1), kron(speye(n+1), Ae)), ...
-         kron(speye(o+1), kron(An, speye(m+1))), ...
-         kron(Ac, kron(speye(n+1), speye(m+1)))};
+    % Edges and corners. Along a line of centers the derivative is Tb
+    % between the two ends of the line and Tc at them; across a boundary
+    % it is the one-sided row of the mimetic gradient
+    Te = [f.a.Tc(1, :); f.a.Tb; f.a.Tc(2, :)];
+    Tn = [f.b.Tc(1, :); f.b.Tb; f.b.Tc(2, :)];
+    Tc = [f.c.Tc(1, :); f.c.Tb; f.c.Tc(2, :)];
+    Gn = sparse(n+1, n+1);
+    Gn([1 end], :) = f.b.G([1 end], :);
+    Gc = sparse(o+1, o+1);
+    Gc([1 end], :) = f.c.G([1 end], :);
+    Ia = speye(m+1);
+    Ib = speye(n+1);
+    Ic = speye(o+1);
 
-    % Boundary points: -1 where the outward normal runs against the axis,
-    % 1 where it runs along it
+    % -1 where the outward normal of the boundary that a point belongs to
+    % runs against the axis, 1 where it runs along it
     [I, J, K] = ndgrid(1 : m+1, 1 : n+1, 1 : o+1);
     sc = (K(:) == o+1)-(K(:) == 1);
     sn = ((J(:) == n+1)-(J(:) == 1)).*(sc == 0);
-    se = ((I(:) == m+1)-(I(:) == 1)).*(sc == 0).*(sn == 0);
-    rows = (se ~= 0) | (sn ~= 0) | (sc ~= 0);
+    ends = I(:) == 1 | I(:) == m+1;
 
-    % Tangent vectors r_xi, r_eta and r_zeta
+    % On the zeta-boundaries, the points with xi or eta at one of its ends
+    F = {kron(Ic, kron(Ib, Te)), kron(Ic, kron(Tn, Ia)), ...
+         kron(Gc, kron(Ib, Ia))};
+    N = N+mole_normal(F, f.xc, 3, f.s*sc, ...
+                      sc ~= 0 & (ends | J(:) == 1 | J(:) == n+1));
+
+    % On the eta-boundaries, those with xi at one of its ends
+    F = {kron(Ic, kron(Ib, Te)), kron(Ic, kron(Gn, Ia)), ...
+         kron(Tc, kron(Ib, Ia))};
+    N = N+mole_normal(F, f.xc, 2, f.s*sn, sn ~= 0 & ends);
+
+    N = b*N;
+end
+
+function E = mole_flux(first, last, low, high, a, s, M)
+% Returns the operator that takes the fluxes across the faces staggered
+% along one axis to the outward flux per unit area at the centers of the
+% boundary faces: first and last are the indices of those centers on the
+% two boundaries of that axis, low and high those of their faces, and a
+% the area vectors
+    area = sqrt(a{1}.^2+a{2}.^2+a{3}.^2);
+    low = low(:);
+    high = high(:);
+    E = sparse([first(:); last(:)], [low; high], ...
+               s*[-1./area(low); 1./area(high)], M, numel(area));
+end
+
+function N = mole_normal(F, x, axis, sgn, rows)
+% Returns the derivative along the normal of the boundaries of a logical
+% axis at the given rows, by the chain rule on the derivatives F along the
+% three logical axes. sgn makes the normal the outward one
     r = cell(3, 3);
     for j = 1 : 3
         for i = 1 : 3
@@ -78,33 +126,22 @@ function N = neumann3DCurv(k, X, Y, Z, b)
         end
     end
 
-    % Outward normal: J*grad(xi) = r_eta x r_zeta,
-    % J*grad(eta) = r_zeta x r_xi and J*grad(zeta) = r_xi x r_eta, normalized
+    % J*grad of the axis: the cross product of the derivatives of the
+    % position along the other two
+    j1 = mod(axis, 3)+1;
+    j2 = mod(axis+1, 3)+1;
     nrm = cell(1, 3);
-    vol = zeros(size(se));
     for i = 1 : 3
         i1 = mod(i, 3)+1;
         i2 = mod(i+1, 3)+1;
-        ge = r{i1, 2}.*r{i2, 3}-r{i2, 2}.*r{i1, 3};
-        gn = r{i1, 3}.*r{i2, 1}-r{i2, 3}.*r{i1, 1};
-        gc = r{i1, 1}.*r{i2, 2}-r{i2, 1}.*r{i1, 2};
-        nrm{i} = se.*ge+sn.*gn+sc.*gc;
-        vol = vol+r{i, 1}.*ge;
+        nrm{i} = sgn.*(r{i1, j1}.*r{i2, j2}-r{i2, j1}.*r{i1, j2});
     end
     len = sqrt(nrm{1}.^2+nrm{2}.^2+nrm{3}.^2);
-    % Handedness of the grid, a property of the whole of it
-    s = sign(sum(vol));
-    assert(s ~= 0 && all(len(rows) > 0), ...
+    assert(all(len(rows) > 0), ...
            'The grid is degenerate: its Jacobian vanishes at some points.');
     for i = 1 : 3
-        nrm{i}(rows) = s*nrm{i}(rows)./len(rows);
+        nrm{i}(rows) = nrm{i}(rows)./len(rows);
     end
 
-    % Derivative along the normal
-    N = b*curvChainRule(F, x, nrm, rows);
-end
-
-function x = mole_column(X)
-% Flattens a field laid out like meshgrid, with xi running fastest
-    x = reshape(permute(X, [2 1 3]), [], 1);
+    N = curvChainRule(F, x, nrm, rows);
 end

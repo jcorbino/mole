@@ -36,67 +36,16 @@ function L = lap2DCurv(k, X, Y)
 % curvChainRule), so L vanishes on linear fields on any grid. The area
 % vectors come from the nodes, which makes the discrete surface of every
 % cell closed. On a Cartesian grid L reduces to lap2D.
+%
+% The fluxes, the divergences and the areas come from curvFlux2D, which
+% neumann2DCurv shares: the normal derivative that it prescribes on the
+% boundary is the flux that L takes the divergence of.
 
-    assert(ismatrix(X) && isequal(size(X), size(Y)), ...
-                                   'X and Y must be matrices of the same size');
+    f = curvFlux2D(k, X, Y);
 
-    % Number of nodes along eta and along xi
-    [n, m] = size(X);
-
-    % The grid is first moved to its centroid (see grad2DCurv)
-    X = X-mean(X(:));
-    Y = Y-mean(Y(:));
-    [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y);
-
-    % Coordinates of the nodes, of the centers and of the faces
-    x = {mole_column(X), mole_column(Y)};
-    xc = {mole_column(Xc), mole_column(Yc)};
-    xu = {mole_column(Xu), mole_column(Yu)};
-    xv = {mole_column(Xv), mole_column(Yv)};
-
-    % One-dimensional operators along xi and along eta
-    a = curvOperators1D(k, m-1);
-    b = curvOperators1D(k, n-1);
-
-    % d/dxi and d/deta of the field at the u-faces and at the v-faces
-    Ue = kron(b.S, a.G);
-    Un = kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib);
-    Ve = kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb);
-    Vn = kron(b.G, a.S);
-
-    % Area vectors of the faces: the edge between the two nodes of a face,
-    % turned by 90 degrees
-    Tu = kron(b.S*b.D, speye(m));
-    Tv = kron(speye(n), a.S*a.D);
-    au = {curvMetric(Tu, x{2}), -curvMetric(Tu, x{1})};
-    av = {-curvMetric(Tv, x{2}), curvMetric(Tv, x{1})};
-
-    % Flux of the gradient across the faces
-    Fu = curvChainRule({Ue, Un}, xc, au);
-    Fv = curvChainRule({Ve, Vn}, xc, av);
-
-    % Mimetic divergence along xi and along eta
-    De = kron(b.S', a.D);
-    Dn = kron(b.D, a.S');
-
-    % Rows of the cell centers
-    cells = false(m+1, n+1);
-    cells(2:end-1, 2:end-1) = true;
-    cells = cells(:);
-
-    % Area of the cells, from the divergence of the position vector
-    J = (De*(au{1}.*xu{1}+au{2}.*xu{2})+Dn*(av{1}.*xv{1}+av{2}.*xv{2}))/2;
-    assert(all(isfinite(J(cells))) && all(J(cells) ~= 0), ...
-           'The grid is degenerate: its Jacobian vanishes at some points.');
-
-    w = zeros(size(J));
-    w(cells) = 1./J(cells);
+    w = zeros(size(f.J));
+    w(f.cells) = 1./f.J(f.cells);
 
     % Final 2D curvilinear mimetic Laplacian operator
-    L = spdiags(w, 0, numel(w), numel(w))*(De*Fu+Dn*Fv);
-end
-
-function x = mole_column(X)
-% Flattens a field laid out like meshgrid, with xi running fastest
-    x = reshape(X', [], 1);
+    L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv);
 end

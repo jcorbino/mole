@@ -62,8 +62,40 @@ for k = [2 4]
         return
     end
 
+    % With xi reversed the grid is left-handed, and the normal is still
+    % the outward one
+    [Xc, Yc] = grid2DCurv(k, fliplr(X), fliplr(Y));
+    d = reshape(neumann2DCurv(k, fliplr(X), fliplr(Y))*col2(1.5+2*Xc-3*Yc), m+1, n+1)';
+    if ~(mx(d-fliplr(e)) <= tol)
+        fprintf("Test FAILED! (Neumann operator, left-handed grid, 2-D, k = %d)\n", k);
+        return
+    end
+
+    % The discrete Gauss theorem. The normal derivative that neumann2DCurv
+    % gives on a boundary edge is the flux that lap2DCurv takes the
+    % divergence of, so the Laplacian of any field, added over the cells,
+    % is its normal derivative added over the boundary: with the weights
+    % of the mimetic divergence, on a sheared grid, where the area of the
+    % cells and the length of their edges are known
+    A = [2 0.6; 0.3 1.5]; % Columns: the sides along xi and along eta
+    [S, T] = meshgrid(linspace(0, 1, m), linspace(0, 1, n));
+    X = A(1, 1)*S+A(1, 2)*T; Y = A(2, 1)*S+A(2, 2)*T;
+    [Xc, Yc] = grid2DCurv(k, X, Y);
+    f = col2(exp(0.5*Xc).*sin(1.2*Yc+0.3));
+    l = reshape(lap2DCurv(k, X, Y)*f, m+1, n+1);
+    d = reshape(neumann2DCurv(k, X, Y)*f, m+1, n+1);
+    qa = weightsQ(k, m-1, 1); qa([1 end]) = 0;
+    qb = weightsQ(k, n-1, 1); qb([1 end]) = 0;
+    inside = abs(det(A))/((m-1)*(n-1))*(qa'*l*qb);
+    around = norm(A(:, 2))/(n-1)*((d(1, :)+d(end, :))*qb) ...
+            +norm(A(:, 1))/(m-1)*(qa'*(d(:, 1)+d(:, end)));
+    if ~(abs(inside-around) <= tol*abs(around))
+        fprintf("Test FAILED! (Gauss theorem, 2-D, k = %d)\n", k);
+        return
+    end
+
     % 3. On a smooth grid they converge with order k
-    err = zeros(2, 2);
+    err = zeros(3, 2);
     N = [41 81];
     for r = 1 : 2
         [S, T] = meshgrid(linspace(0, 1, N(r)), linspace(0, 1, N(r)+2));
@@ -77,6 +109,21 @@ for k = [2 4]
         g = grad2DCurv(k, X, Y)*col2(exp(0.5*Xc).*sin(1.2*Yc+0.3));
         e = g-[col2(0.5*exp(0.5*Xu).*sin(1.2*Yu+0.3)); col2(1.2*exp(0.5*Xv).*cos(1.2*Yv+0.3))];
         err(2, r) = mx(e);
+
+        % The normal derivative at the boundary points. The normal is that
+        % of the mapping: across the tangent to the boundary, outwards
+        d = reshape(neumann2DCurv(k, X, Y)*col2(exp(0.5*Xc).*sin(1.2*Yc+0.3)), N(r)+1, N(r)+3)';
+        [S, T] = meshgrid([0, (0.5 : N(r)-1.5)/(N(r)-1), 1], [0, (0.5 : N(r)+0.5)/(N(r)+1), 1]);
+        xs = cos(0.5*pi*T); ys = sin(0.5*pi*T)-0.1*sin(2*S);
+        xt = -0.5*pi*(1+S).*sin(0.5*pi*T)+0.15*cos(3*T); yt = 0.5*pi*(1+S).*cos(0.5*pi*T);
+        nx = zeros(size(S)); ny = nx;
+        nx(:, 1) = -yt(:, 1); ny(:, 1) = xt(:, 1);
+        nx(:, end) = yt(:, end); ny(:, end) = -xt(:, end);
+        nx(1, :) = ys(1, :); ny(1, :) = -xs(1, :);
+        nx(end, :) = -ys(end, :); ny(end, :) = xs(end, :);
+        len = hypot(nx, ny); len(len == 0) = 1;
+        e = d-(nx.*0.5.*exp(0.5*Xc).*sin(1.2*Yc+0.3)+ny.*1.2.*exp(0.5*Xc).*cos(1.2*Yc+0.3))./len;
+        err(3, r) = mx(e);
     end
     if ~all(log2(err(:, 1)./err(:, 2)) >= k-0.5)
         fprintf("Test FAILED! (order of accuracy, 2-D, k = %d)\n", k);
@@ -106,6 +153,49 @@ for k = [2 4]
     end
     if ~(log2(err(1)/err(2)) >= k-0.5)
         fprintf("Test FAILED! (Poisson's equation, 2-D, k = %d)\n", k);
+        return
+    end
+
+    % 5. Poisson's equation on a parallelogram sheared by 45 degrees, as
+    % many cells along xi as along eta, so that every node lies right above
+    % the next one of the row below. The values are given on the side
+    % eta = 0 and the normal derivative on the other three: the Laplacian
+    % stays definite, and converges with order k
+    err = zeros(1, 2);
+    N = [21 41];
+    for r = 1 : 2
+        [S, T] = meshgrid(linspace(0, 1, N(r)), linspace(0, 1, N(r)));
+        X = S+T;
+        Y = T;
+        [Xc, Yc] = grid2DCurv(k, X, Y);
+        A = lap2DCurv(k, X, Y)+neumann2DCurv(k, X, Y);
+        exact = col2(sin(pi*Xc).*sin(pi*Yc));
+        % Outward normals: (0, 1) on eta = 1, and (-1, 1)/sqrt(2) on xi = 0
+        nx = zeros(N(r)+1); ny = nx;
+        nx(:, 1) = -1/sqrt(2); ny(:, 1) = 1/sqrt(2);
+        nx(:, end) = 1/sqrt(2); ny(:, end) = -1/sqrt(2);
+        nx(end, :) = 0; ny(end, :) = 1;
+        rhs = col2(nx.*pi.*cos(pi*Xc).*sin(pi*Yc)+ny.*pi.*sin(pi*Xc).*cos(pi*Yc));
+        inner = false(N(r)+1); inner(2:end-1, 2:end-1) = true; inner = col2(inner);
+        given = false(N(r)+1); given(1, :) = true; given = col2(given);
+        I = speye(numel(exact));
+        A(given, :) = I(given, :);
+        rhs(inner) = -2*pi^2*exact(inner);
+        rhs(given) = exact(given);
+        err(r) = mx(A\rhs-exact);
+        if r == 1
+            % The Laplacian on the cells, once the boundary rows have
+            % given the boundary values in terms of the others
+            B = full(A(~inner, :));
+            w = eig(full(A(inner, inner))-full(A(inner, ~inner))*(B(:, ~inner)\B(:, inner)));
+            if ~(max(real(w)) < 0)
+                fprintf("Test FAILED! (spectrum with the normal derivative, k = %d)\n", k);
+                return
+            end
+        end
+    end
+    if ~(log2(err(1)/err(2)) >= k-0.5)
+        fprintf("Test FAILED! (Poisson's equation, sheared grid, 2-D, k = %d)\n", k);
         return
     end
 end
@@ -173,6 +263,43 @@ e(:, 1, :) = -[2 -3 0.5]*net; e(:, end, :) = [2 -3 0.5]*net;
 e(:, :, 1) = -[2 -3 0.5]*nze; e(:, :, end) = [2 -3 0.5]*nze;
 if ~(mx(d-e) <= tol)
     fprintf("Test FAILED! (Neumann operator on a rough grid, 3-D)\n");
+    return
+end
+
+% With xi reversed the grid is left-handed, and the normal is still the
+% outward one
+Xl = flip(X, 2); Yl = flip(Y, 2); Zl = flip(Z, 2);
+[Xc, Yc, Zc] = grid3DCurv(k, Xl, Yl, Zl);
+d = reshape(neumann3DCurv(k, Xl, Yl, Zl)*col3(1.5+2*Xc-3*Yc+0.5*Zc), m+1, n+1, o+1);
+if ~(mx(d-flip(e, 1)) <= tol)
+    fprintf("Test FAILED! (Neumann operator on a left-handed grid, 3-D)\n");
+    return
+end
+
+% The discrete Gauss theorem on a sheared grid (see the 2-D one)
+[S, T, V] = meshgrid(linspace(0, 1, m), linspace(0, 1, n), linspace(0, 1, o));
+X = A(1, 1)*S+A(1, 2)*T+A(1, 3)*V;
+Y = A(2, 1)*S+A(2, 2)*T+A(2, 3)*V;
+Z = A(3, 1)*S+A(3, 2)*T+A(3, 3)*V;
+[Xc, Yc, Zc] = grid3DCurv(k, X, Y, Z);
+f = col3(exp(0.5*Xc).*sin(1.2*Yc+0.3).*cos(0.8*Zc));
+l = reshape(lap3DCurv(k, X, Y, Z)*f, m+1, n+1, o+1);
+d = reshape(neumann3DCurv(k, X, Y, Z)*f, m+1, n+1, o+1);
+qa = weightsQ(k, m-1, 1); qa([1 end]) = 0;
+qb = weightsQ(k, n-1, 1); qb([1 end]) = 0;
+qc = weightsQ(k, o-1, 1); qc([1 end]) = 0;
+% Sum over the cells of a slab normal to xi, to eta and to zeta
+sxi = @(F) qb'*squeeze(F)*qc; seta = @(F) qa'*squeeze(F)*qc; szeta = @(F) qa'*F*qb;
+inside = 0;
+for i = 2 : m
+    inside = inside+qa(i)*sxi(l(i, :, :));
+end
+inside = abs(det(A))/((m-1)*(n-1)*(o-1))*inside;
+around = norm(cross(A(:, 2), A(:, 3)))/((n-1)*(o-1))*sxi(d(1, :, :)+d(end, :, :)) ...
+        +norm(cross(A(:, 3), A(:, 1)))/((m-1)*(o-1))*seta(d(:, 1, :)+d(:, end, :)) ...
+        +norm(cross(A(:, 1), A(:, 2)))/((m-1)*(n-1))*szeta(d(:, :, 1)+d(:, :, end));
+if ~(abs(inside-around) <= tol*abs(around))
+    fprintf("Test FAILED! (Gauss theorem, 3-D)\n");
     return
 end
 

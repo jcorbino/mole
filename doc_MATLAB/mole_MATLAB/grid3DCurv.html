@@ -67,7 +67,7 @@ This function calls:
 <li><a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>	1D interpolation from faces to centers</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="div3DCurv.html" class="code" title="function D = div3DCurv(k, X, Y, Z)">div3DCurv</a>	Returns a three-dimensional curvilinear mimetic divergence operator</li><li><a href="grad3DCurv.html" class="code" title="function G = grad3DCurv(k, X, Y, Z)">grad3DCurv</a>	Returns a three-dimensional curvilinear mimetic gradient operator</li><li><a href="lap3DCurv.html" class="code" title="function L = lap3DCurv(k, X, Y, Z)">lap3DCurv</a>	Returns a three-dimensional curvilinear mimetic Laplacian operator</li><li><a href="neumann3DCurv.html" class="code" title="function N = neumann3DCurv(k, X, Y, Z, b)">neumann3DCurv</a>	Returns a three-dimensional curvilinear mimetic Neumann boundary operator</li></ul>
+<li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li><li><a href="div3DCurv.html" class="code" title="function D = div3DCurv(k, X, Y, Z)">div3DCurv</a>	Returns a three-dimensional curvilinear mimetic divergence operator</li><li><a href="grad3DCurv.html" class="code" title="function G = grad3DCurv(k, X, Y, Z)">grad3DCurv</a>	Returns a three-dimensional curvilinear mimetic gradient operator</li></ul>
 <!-- crossreference -->
 
 <h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -158,6 +158,6 @@ This function is called by:
 0081     B = reshape(full(P*B), [size(P, 1) sz(order(2:3))]);
 0082     B = ipermute(B, order);
 0083 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

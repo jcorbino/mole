@@ -27,7 +27,8 @@
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre class="comment"> 1D interpolation from faces to centers
- centers logical coordinates [1,1.5:m-0.5,m]
+ faces logical coordinates are [0:1:m]
+ centers logical coordinates [0,0.5:m-0.5,m]
  m is the number of cells in the logical x-axis
  k is the order of accuracy: 2, 4, 6, 8 or 10</pre></div>
 
@@ -38,7 +39,7 @@ This function calls:
 </ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>	Returns the staggered grid of the two-dimensional curvilinear mimetic</li><li><a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>	Returns the staggered grid of the three-dimensional curvilinear mimetic</li><li><a href="interpolFacesToCentersG2D.html" class="code" title="function I = interpolFacesToCentersG2D(k, m, n)">interpolFacesToCentersG2D</a>	2D interpolation from faces to centers</li><li><a href="interpolFacesToCentersG3D.html" class="code" title="function I = interpolFacesToCentersG3D(k, m, n, o)">interpolFacesToCentersG3D</a>	3D interpolation from faces to centers</li><li><a href="interpolNodesToCenters1D.html" class="code" title="function I = interpolNodesToCenters1D(k, m)">interpolNodesToCenters1D</a>	interpolation operator from nodal coordinates to staggered centers</li><li><a href="interpolNodesToCenters2D.html" class="code" title="function I = interpolNodesToCenters2D(k, m, n)">interpolNodesToCenters2D</a>	interpolation operator from nodal coordinates to staggered centers</li><li><a href="interpolNodesToCenters3D.html" class="code" title="function I = interpolNodesToCenters3D(k, m, n, o)">interpolNodesToCenters3D</a>	interpolation operator from nodal coordinates to staggered centers</li><li><a href="lap3DCurv.html" class="code" title="function L = lap3DCurv(k, X, Y, Z)">lap3DCurv</a>	Returns a three-dimensional curvilinear mimetic Laplacian operator</li></ul>
+<li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>	Returns the staggered grid of the two-dimensional curvilinear mimetic</li><li><a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>	Returns the staggered grid of the three-dimensional curvilinear mimetic</li><li><a href="interpolFacesToCentersG2D.html" class="code" title="function I = interpolFacesToCentersG2D(k, m, n)">interpolFacesToCentersG2D</a>	2D interpolation from faces to centers</li><li><a href="interpolFacesToCentersG3D.html" class="code" title="function I = interpolFacesToCentersG3D(k, m, n, o)">interpolFacesToCentersG3D</a>	3D interpolation from faces to centers</li><li><a href="interpolNodesToCenters1D.html" class="code" title="function I = interpolNodesToCenters1D(k, m)">interpolNodesToCenters1D</a>	interpolation operator from nodal coordinates to staggered centers</li><li><a href="interpolNodesToCenters2D.html" class="code" title="function I = interpolNodesToCenters2D(k, m, n)">interpolNodesToCenters2D</a>	interpolation operator from nodal coordinates to staggered centers</li><li><a href="interpolNodesToCenters3D.html" class="code" title="function I = interpolNodesToCenters3D(k, m, n, o)">interpolNodesToCenters3D</a>	interpolation operator from nodal coordinates to staggered centers</li></ul>
 <!-- crossreference -->
 
 
@@ -46,72 +47,73 @@ This function is called by:
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function I = interpolFacesToCentersG1D(k, m)</a>
 0002 <span class="comment">% 1D interpolation from faces to centers</span>
-0003 <span class="comment">% centers logical coordinates [1,1.5:m-0.5,m]</span>
-0004 <span class="comment">% m is the number of cells in the logical x-axis</span>
-0005 <span class="comment">% k is the order of accuracy: 2, 4, 6, 8 or 10</span>
-0006 
-0007     I = sparse(m+2, m+1);
-0008 
-0009     <span class="keyword">switch</span> k
-0010         <span class="keyword">case</span> 2
-0011             I(1, 1) = 2; I(<span class="keyword">end</span>, end) = 2;
-0012             <span class="keyword">for</span> i = 2:m+1
-0013                I(i, i-1:i) = [1 1];
-0014             <span class="keyword">end</span>
-0015             denom = 2;
-0016 
-0017         <span class="keyword">case</span> 4
-0018             I(1, 1) = 128; I(<span class="keyword">end</span>, end) = 128;
-0019             A = [35 140 -70 28 -5];
-0020             I(2, 1:5) = A;
-0021             I(m+1, m-3:end) = fliplr(A);
-0022             <span class="keyword">for</span> i = 3:m
-0023                I(i, i-2:i+1) = [-8 72 72 -8];
-0024             <span class="keyword">end</span>
-0025             denom = 128;
-0026 
-0027         <span class="keyword">case</span> 6
-0028             I(1, 1) = 1024; I(<span class="keyword">end</span>, end) = 1024;
-0029             A = [231 1386 -1155  924 -495 154 -21; <span class="keyword">...</span>
-0030                  -21  378   945 -420  189 -54   7];
-0031             I(2:3, 1:7) = A;
-0032             I(m:m+1, m-5:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
-0033             <span class="keyword">for</span> i = 4:m-1
-0034                 I(i, i-3:i+2) = [12 -100 600 600 -100 12];
-0035             <span class="keyword">end</span>
-0036             denom = 1024;
-0037 
-0038         <span class="keyword">case</span> 8
-0039             I(1, 1) = 1; I(<span class="keyword">end</span>, end) = 1;
-0040             A = [6435/32768 6435/4096 -15015/8192  9009/4096 -32175/16384  5005/4096 -4095/8192  495/4096 -429/32768; <span class="keyword">...</span>
-0041                  -429/32768 1287/4096   9009/8192 -3003/4096   9009/16384 -1287/4096  1001/8192 -117/4096   99/32768; <span class="keyword">...</span>
-0042                    99/32768 -165/4096   3465/8192  3465/4096  -5775/16384   693/4096  -495/8192   55/4096  -45/32768];
-0043             I(2:4, 1:9) = A;
-0044             I(m-1:m+1, m-7:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
-0045             <span class="keyword">for</span> i = 5:m-2
-0046                 I(i, i-4:i+3) = (1/2048).*[-5 49 -245 1225 1225 -245 49 -5];
-0047             <span class="keyword">end</span>
-0048             denom = 1;   
-0049 
-0050         <span class="keyword">case</span> 10
-0051             <span class="comment">% Not an order the operators themselves reach: it is here for</span>
-0052             <span class="comment">% the staggered grid of the curvilinear operators, which is</span>
-0053             <span class="comment">% interpolated two orders above theirs (see grid2DCurv)</span>
-0054             I(1, 1) = 262144; I(<span class="keyword">end</span>, end) = 262144;
-0055             A = [46189 461890 -692835 1108536 -1385670 1293292 -881790 426360 -138567 27170 -2431; <span class="keyword">...</span>
-0056                  -2431  72930  328185 -291720   306306 -262548  170170 -79560   25245 -4862   429; <span class="keyword">...</span>
-0057                    429  -7150   96525  257400  -150150  108108  -64350  28600   -8775  1650  -143; <span class="keyword">...</span>
-0058                   -143   2002  -15015  120120   210210  -84084   42042 -17160    5005  -910    77];
-0059             I(2:5, 1:11) = A;
-0060             I(m-2:m+1, m-9:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
-0061             <span class="keyword">for</span> i = 6:m-3
-0062                 I(i, i-5:i+4) = 4.*[35 -405 2268 -8820 39690 39690 -8820 2268 -405 35];
-0063             <span class="keyword">end</span>
-0064             denom = 262144;
-0065 
-0066     <span class="keyword">end</span>
-0067     I = (1/denom).*I;
-0068 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0003 <span class="comment">% faces logical coordinates are [0:1:m]</span>
+0004 <span class="comment">% centers logical coordinates [0,0.5:m-0.5,m]</span>
+0005 <span class="comment">% m is the number of cells in the logical x-axis</span>
+0006 <span class="comment">% k is the order of accuracy: 2, 4, 6, 8 or 10</span>
+0007 
+0008     I = sparse(m+2, m+1);
+0009 
+0010     <span class="keyword">switch</span> k
+0011         <span class="keyword">case</span> 2
+0012             I(1, 1) = 2; I(<span class="keyword">end</span>, end) = 2;
+0013             <span class="keyword">for</span> i = 2:m+1
+0014                I(i, i-1:i) = [1 1];
+0015             <span class="keyword">end</span>
+0016             denom = 2;
+0017 
+0018         <span class="keyword">case</span> 4
+0019             I(1, 1) = 128; I(<span class="keyword">end</span>, end) = 128;
+0020             A = [35 140 -70 28 -5];
+0021             I(2, 1:5) = A;
+0022             I(m+1, m-3:end) = fliplr(A);
+0023             <span class="keyword">for</span> i = 3:m
+0024                I(i, i-2:i+1) = [-8 72 72 -8];
+0025             <span class="keyword">end</span>
+0026             denom = 128;
+0027 
+0028         <span class="keyword">case</span> 6
+0029             I(1, 1) = 1024; I(<span class="keyword">end</span>, end) = 1024;
+0030             A = [231 1386 -1155  924 -495 154 -21; <span class="keyword">...</span>
+0031                  -21  378   945 -420  189 -54   7];
+0032             I(2:3, 1:7) = A;
+0033             I(m:m+1, m-5:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
+0034             <span class="keyword">for</span> i = 4:m-1
+0035                 I(i, i-3:i+2) = [12 -100 600 600 -100 12];
+0036             <span class="keyword">end</span>
+0037             denom = 1024;
+0038 
+0039         <span class="keyword">case</span> 8
+0040             I(1, 1) = 1; I(<span class="keyword">end</span>, end) = 1;
+0041             A = [6435/32768 6435/4096 -15015/8192  9009/4096 -32175/16384  5005/4096 -4095/8192  495/4096 -429/32768; <span class="keyword">...</span>
+0042                  -429/32768 1287/4096   9009/8192 -3003/4096   9009/16384 -1287/4096  1001/8192 -117/4096   99/32768; <span class="keyword">...</span>
+0043                    99/32768 -165/4096   3465/8192  3465/4096  -5775/16384   693/4096  -495/8192   55/4096  -45/32768];
+0044             I(2:4, 1:9) = A;
+0045             I(m-1:m+1, m-7:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
+0046             <span class="keyword">for</span> i = 5:m-2
+0047                 I(i, i-4:i+3) = (1/2048).*[-5 49 -245 1225 1225 -245 49 -5];
+0048             <span class="keyword">end</span>
+0049             denom = 1;   
+0050 
+0051         <span class="keyword">case</span> 10
+0052             <span class="comment">% Not an order the operators themselves reach: it is here for</span>
+0053             <span class="comment">% the staggered grid of the curvilinear operators, which is</span>
+0054             <span class="comment">% interpolated two orders above theirs (see grid2DCurv)</span>
+0055             I(1, 1) = 262144; I(<span class="keyword">end</span>, end) = 262144;
+0056             A = [46189 461890 -692835 1108536 -1385670 1293292 -881790 426360 -138567 27170 -2431; <span class="keyword">...</span>
+0057                  -2431  72930  328185 -291720   306306 -262548  170170 -79560   25245 -4862   429; <span class="keyword">...</span>
+0058                    429  -7150   96525  257400  -150150  108108  -64350  28600   -8775  1650  -143; <span class="keyword">...</span>
+0059                   -143   2002  -15015  120120   210210  -84084   42042 -17160    5005  -910    77];
+0060             I(2:5, 1:11) = A;
+0061             I(m-2:m+1, m-9:end) = flipud(fliplr(A));<span class="comment">%#ok</span>
+0062             <span class="keyword">for</span> i = 6:m-3
+0063                 I(i, i-5:i+4) = 4.*[35 -405 2268 -8820 39690 39690 -8820 2268 -405 35];
+0064             <span class="keyword">end</span>
+0065             denom = 262144;
+0066 
+0067     <span class="keyword">end</span>
+0068     I = (1/denom).*I;
+0069 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

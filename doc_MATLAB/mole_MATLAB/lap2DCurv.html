@@ -62,21 +62,23 @@
  The gradient at a face is that of grad2DCurv, both components of it (see
  curvChainRule), so L vanishes on linear fields on any grid. The area
  vectors come from the nodes, which makes the discrete surface of every
- cell closed. On a Cartesian grid L reduces to lap2D.</pre></div>
+ cell closed. On a Cartesian grid L reduces to lap2D.
+
+ The fluxes, the divergences and the areas come from curvFlux2D, which
+ neumann2DCurv shares: the normal derivative that it prescribes on the
+ boundary is the flux that L takes the divergence of.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>	Returns the staggered grid of the two-dimensional curvilinear mimetic</li></ul>
+<li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
 <!-- crossreference -->
 
-<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="#_sub1" class="code">function x = mole_column(X)</a></li></ul>
+
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function L = lap2DCurv(k, X, Y)</a>
@@ -117,70 +119,19 @@ This function is called by:
 0036 <span class="comment">% curvChainRule), so L vanishes on linear fields on any grid. The area</span>
 0037 <span class="comment">% vectors come from the nodes, which makes the discrete surface of every</span>
 0038 <span class="comment">% cell closed. On a Cartesian grid L reduces to lap2D.</span>
-0039 
-0040     assert(ismatrix(X) &amp;&amp; isequal(size(X), size(Y)), <span class="keyword">...</span>
-0041                                    <span class="string">'X and Y must be matrices of the same size'</span>);
-0042 
-0043     <span class="comment">% Number of nodes along eta and along xi</span>
-0044     [n, m] = size(X);
+0039 <span class="comment">%</span>
+0040 <span class="comment">% The fluxes, the divergences and the areas come from curvFlux2D, which</span>
+0041 <span class="comment">% neumann2DCurv shares: the normal derivative that it prescribes on the</span>
+0042 <span class="comment">% boundary is the flux that L takes the divergence of.</span>
+0043 
+0044     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>(k, X, Y);
 0045 
-0046     <span class="comment">% The grid is first moved to its centroid (see grad2DCurv)</span>
-0047     X = X-mean(X(:));
-0048     Y = Y-mean(Y(:));
-0049     [Xc, Yc, Xu, Yu, Xv, Yv] = <a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>(k, X, Y);
-0050 
-0051     <span class="comment">% Coordinates of the nodes, of the centers and of the faces</span>
-0052     x = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(X), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Y)};
-0053     xc = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yc)};
-0054     xu = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xu), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yu)};
-0055     xv = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xv), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yv)};
-0056 
-0057     <span class="comment">% One-dimensional operators along xi and along eta</span>
-0058     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
-0059     b = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
-0060 
-0061     <span class="comment">% d/dxi and d/deta of the field at the u-faces and at the v-faces</span>
-0062     Ue = kron(b.S, a.G);
-0063     Un = kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib);
-0064     Ve = kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb);
-0065     Vn = kron(b.G, a.S);
-0066 
-0067     <span class="comment">% Area vectors of the faces: the edge between the two nodes of a face,</span>
-0068     <span class="comment">% turned by 90 degrees</span>
-0069     Tu = kron(b.S*b.D, speye(m));
-0070     Tv = kron(speye(n), a.S*a.D);
-0071     au = {<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tu, x{2}), -<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tu, x{1})};
-0072     av = {-<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tv, x{2}), <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tv, x{1})};
-0073 
-0074     <span class="comment">% Flux of the gradient across the faces</span>
-0075     Fu = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ue, Un}, xc, au);
-0076     Fv = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ve, Vn}, xc, av);
-0077 
-0078     <span class="comment">% Mimetic divergence along xi and along eta</span>
-0079     De = kron(b.S', a.D);
-0080     Dn = kron(b.D, a.S');
-0081 
-0082     <span class="comment">% Rows of the cell centers</span>
-0083     cells = false(m+1, n+1);
-0084     cells(2:end-1, 2:end-1) = true;
-0085     cells = cells(:);
-0086 
-0087     <span class="comment">% Area of the cells, from the divergence of the position vector</span>
-0088     J = (De*(au{1}.*xu{1}+au{2}.*xu{2})+Dn*(av{1}.*xv{1}+av{2}.*xv{2}))/2;
-0089     assert(all(isfinite(J(cells))) &amp;&amp; all(J(cells) ~= 0), <span class="keyword">...</span>
-0090            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
-0091 
-0092     w = zeros(size(J));
-0093     w(cells) = 1./J(cells);
-0094 
-0095     <span class="comment">% Final 2D curvilinear mimetic Laplacian operator</span>
-0096     L = spdiags(w, 0, numel(w), numel(w))*(De*Fu+Dn*Fv);
-0097 <span class="keyword">end</span>
-0098 
-0099 <a name="_sub1" href="#_subfunctions" class="code">function x = mole_column(X)</a>
-0100 <span class="comment">% Flattens a field laid out like meshgrid, with xi running fastest</span>
-0101     x = reshape(X', [], 1);
-0102 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0046     w = zeros(size(f.J));
+0047     w(f.cells) = 1./f.J(f.cells);
+0048 
+0049     <span class="comment">% Final 2D curvilinear mimetic Laplacian operator</span>
+0050     L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv);
+0051 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

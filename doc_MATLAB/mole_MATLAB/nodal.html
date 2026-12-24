@@ -121,43 +121,44 @@ This function is called by:
 0069     <span class="comment">% Insert A' into N</span>
 0070     N(n_rows-p+1:n_rows, n_cols-q+1:n_cols) = A;
 0071 
-0072     <span class="comment">% Scale N. With len = k + 2*ceil(nu/2) - 1, the order of accuracy is</span>
-0073     <span class="comment">% exactly k for all nu.</span>
-0074     N = N/dx^nu;
-0075 <span class="keyword">end</span>
-0076 
-0077 <a name="_sub1" href="#_subfunctions" class="code">function w = mole_weights(x, nu)</a>
-0078 <span class="comment">% Weights w such that sum(w.*f(x)) approximates the nu-th derivative of f</span>
-0079 <span class="comment">% at 0 with the highest order the nodes x allow. Fornberg, &quot;Generation of</span>
-0080 <span class="comment">% finite difference formulas on arbitrarily spaced grids&quot;, Math. Comp. 51</span>
-0081 <span class="comment">% (1988).</span>
-0082     n = numel(x);
-0083     C = zeros(nu+1, n); <span class="comment">% Row s+1 holds the weights of the s-th derivative</span>
-0084     C(1, 1) = 1;
-0085     c1 = 1;
-0086     c4 = x(1);
-0087 
-0088     <span class="keyword">for</span> i = 2 : n
-0089         mn = min(i, nu+1);
-0090         s = (1 : mn-1)';
-0091         c2 = 1;
-0092         c5 = c4;
-0093         c4 = x(i);
-0094         <span class="keyword">for</span> j = 1 : i-1
-0095             c3 = x(i)-x(j);
-0096             c2 = c2*c3;
-0097             <span class="keyword">if</span> j == i-1
-0098                 C(2:mn, i) = c1*(s.*C(1:mn-1, i-1) - c5*C(2:mn, i-1))/c2;
-0099                 C(1, i) = -c1*c5*C(1, i-1)/c2;
-0100             <span class="keyword">end</span>
-0101             C(2:mn, j) = (c4*C(2:mn, j) - s.*C(1:mn-1, j))/c3;
-0102             C(1, j) = c4*C(1, j)/c3;
-0103         <span class="keyword">end</span>
-0104         c1 = c2;
-0105     <span class="keyword">end</span>
-0106 
-0107     w = C(nu+1, :);
-0108 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0072     <span class="comment">% Scale N. With len = k + 2*ceil(nu/2) - 1 points, the centered rows are</span>
+0073     <span class="comment">% of order k for all nu. The one-sided rows next to the two ends are of</span>
+0074     <span class="comment">% order k for odd nu and of order k-1 for even nu.</span>
+0075     N = N/dx^nu;
+0076 <span class="keyword">end</span>
+0077 
+0078 <a name="_sub1" href="#_subfunctions" class="code">function w = mole_weights(x, nu)</a>
+0079 <span class="comment">% Weights w such that sum(w.*f(x)) approximates the nu-th derivative of f</span>
+0080 <span class="comment">% at 0 with the highest order the nodes x allow. Fornberg, &quot;Generation of</span>
+0081 <span class="comment">% finite difference formulas on arbitrarily spaced grids&quot;, Math. Comp. 51</span>
+0082 <span class="comment">% (1988).</span>
+0083     n = numel(x);
+0084     C = zeros(nu+1, n); <span class="comment">% Row s+1 holds the weights of the s-th derivative</span>
+0085     C(1, 1) = 1;
+0086     c1 = 1;
+0087     c4 = x(1);
+0088 
+0089     <span class="keyword">for</span> i = 2 : n
+0090         mn = min(i, nu+1);
+0091         s = (1 : mn-1)';
+0092         c2 = 1;
+0093         c5 = c4;
+0094         c4 = x(i);
+0095         <span class="keyword">for</span> j = 1 : i-1
+0096             c3 = x(i)-x(j);
+0097             c2 = c2*c3;
+0098             <span class="keyword">if</span> j == i-1
+0099                 C(2:mn, i) = c1*(s.*C(1:mn-1, i-1) - c5*C(2:mn, i-1))/c2;
+0100                 C(1, i) = -c1*c5*C(1, i-1)/c2;
+0101             <span class="keyword">end</span>
+0102             C(2:mn, j) = (c4*C(2:mn, j) - s.*C(1:mn-1, j))/c3;
+0103             C(1, j) = c4*C(1, j)/c3;
+0104         <span class="keyword">end</span>
+0105         c1 = c2;
+0106     <span class="keyword">end</span>
+0107 
+0108     w = C(nu+1, :);
+0109 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

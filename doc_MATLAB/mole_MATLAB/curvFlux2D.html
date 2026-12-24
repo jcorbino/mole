@@ -1,0 +1,177 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of curvFlux2D</title>
+  <meta name="keywords" content="curvFlux2D">
+  <meta name="description" content="Returns the flux of the gradient across the faces of a two-dimensional">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>curvFlux2D
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns the flux of the gradient across the faces of a two-dimensional</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function f = curvFlux2D(k, X, Y) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns the flux of the gradient across the faces of a two-dimensional
+ curvilinear grid, and what else lap2DCurv and neumann2DCurv are made of.
+ Internal to the curvilinear mimetic operators
+
+ Parameters:
+                k : Order of accuracy
+                X : x-coordinates (physical) of meshgrid
+                Y : y-coordinates (physical) of meshgrid
+
+ Returns a struct with fields:
+
+             m, n : Number of nodes along xi and along eta
+                s : Handedness of the grid, 1 or -1
+             a, b : One-dimensional operators along xi and along eta (see
+                    curvOperators1D)
+               xc : {x, y} of the centers, as columns
+           au, av : Area vectors of the u-faces and of the v-faces, {x, y}
+                    components as columns: a_xi = (y_eta, -x_eta) and
+                    a_eta = (-y_xi, x_xi), from the nodes
+           Fu, Fv : Operators that take a scalar field at the centers and
+                    return a_xi . grad f at the u-faces and
+                    a_eta . grad f at the v-faces
+           De, Dn : Mimetic divergence along xi, u-faces to centers, and
+                    along eta, v-faces to centers
+                J : Area of the cells, at the centers
+            cells : Logical mask of the cell centers among the centers
+
+ The gradient at a face is that of grad2DCurv, both components of it (see
+ curvChainRule). The area vectors come from the nodes with the mimetic
+ divergence, which makes the discrete surface of every cell closed:
+ De*au + Dn*av vanishes.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>	Returns the staggered grid of the two-dimensional curvilinear mimetic</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="lap2DCurv.html" class="code" title="function L = lap2DCurv(k, X, Y)">lap2DCurv</a>	Returns a two-dimensional curvilinear mimetic Laplacian operator</li><li><a href="neumann2DCurv.html" class="code" title="function N = neumann2DCurv(k, X, Y, b)">neumann2DCurv</a>	Returns a two-dimensional curvilinear mimetic Neumann boundary operator</li></ul>
+<!-- crossreference -->
+
+<h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="#_sub1" class="code">function x = mole_column(X)</a></li></ul>
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function f = curvFlux2D(k, X, Y)</a>
+0002 <span class="comment">% Returns the flux of the gradient across the faces of a two-dimensional</span>
+0003 <span class="comment">% curvilinear grid, and what else lap2DCurv and neumann2DCurv are made of.</span>
+0004 <span class="comment">% Internal to the curvilinear mimetic operators</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                k : Order of accuracy</span>
+0008 <span class="comment">%                X : x-coordinates (physical) of meshgrid</span>
+0009 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
+0010 <span class="comment">%</span>
+0011 <span class="comment">% Returns a struct with fields:</span>
+0012 <span class="comment">%</span>
+0013 <span class="comment">%             m, n : Number of nodes along xi and along eta</span>
+0014 <span class="comment">%                s : Handedness of the grid, 1 or -1</span>
+0015 <span class="comment">%             a, b : One-dimensional operators along xi and along eta (see</span>
+0016 <span class="comment">%                    curvOperators1D)</span>
+0017 <span class="comment">%               xc : {x, y} of the centers, as columns</span>
+0018 <span class="comment">%           au, av : Area vectors of the u-faces and of the v-faces, {x, y}</span>
+0019 <span class="comment">%                    components as columns: a_xi = (y_eta, -x_eta) and</span>
+0020 <span class="comment">%                    a_eta = (-y_xi, x_xi), from the nodes</span>
+0021 <span class="comment">%           Fu, Fv : Operators that take a scalar field at the centers and</span>
+0022 <span class="comment">%                    return a_xi . grad f at the u-faces and</span>
+0023 <span class="comment">%                    a_eta . grad f at the v-faces</span>
+0024 <span class="comment">%           De, Dn : Mimetic divergence along xi, u-faces to centers, and</span>
+0025 <span class="comment">%                    along eta, v-faces to centers</span>
+0026 <span class="comment">%                J : Area of the cells, at the centers</span>
+0027 <span class="comment">%            cells : Logical mask of the cell centers among the centers</span>
+0028 <span class="comment">%</span>
+0029 <span class="comment">% The gradient at a face is that of grad2DCurv, both components of it (see</span>
+0030 <span class="comment">% curvChainRule). The area vectors come from the nodes with the mimetic</span>
+0031 <span class="comment">% divergence, which makes the discrete surface of every cell closed:</span>
+0032 <span class="comment">% De*au + Dn*av vanishes.</span>
+0033 
+0034     assert(ismatrix(X) &amp;&amp; isequal(size(X), size(Y)), <span class="keyword">...</span>
+0035                                    <span class="string">'X and Y must be matrices of the same size'</span>);
+0036 
+0037     <span class="comment">% Number of nodes along eta and along xi</span>
+0038     [n, m] = size(X);
+0039 
+0040     <span class="comment">% The grid is first moved to its centroid (see grad2DCurv)</span>
+0041     X = X-mean(X(:));
+0042     Y = Y-mean(Y(:));
+0043     [Xc, Yc, Xu, Yu, Xv, Yv] = <a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>(k, X, Y);
+0044 
+0045     <span class="comment">% Coordinates of the nodes, of the centers and of the faces</span>
+0046     x = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(X), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Y)};
+0047     xc = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yc)};
+0048     xu = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xu), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yu)};
+0049     xv = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xv), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yv)};
+0050 
+0051     <span class="comment">% One-dimensional operators along xi and along eta</span>
+0052     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
+0053     b = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
+0054 
+0055     <span class="comment">% d/dxi and d/deta of the field at the u-faces and at the v-faces</span>
+0056     Ue = kron(b.S, a.G);
+0057     Un = kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib);
+0058     Ve = kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb);
+0059     Vn = kron(b.G, a.S);
+0060 
+0061     <span class="comment">% Area vectors of the faces: the edge between the two nodes of a face,</span>
+0062     <span class="comment">% turned by 90 degrees</span>
+0063     Tu = kron(b.S*b.D, speye(m));
+0064     Tv = kron(speye(n), a.S*a.D);
+0065     au = {<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tu, x{2}), -<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tu, x{1})};
+0066     av = {-<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tv, x{2}), <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Tv, x{1})};
+0067 
+0068     <span class="comment">% Flux of the gradient across the faces</span>
+0069     f.Fu = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ue, Un}, xc, au);
+0070     f.Fv = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Ve, Vn}, xc, av);
+0071 
+0072     <span class="comment">% Mimetic divergence along xi and along eta</span>
+0073     f.De = kron(b.S', a.D);
+0074     f.Dn = kron(b.D, a.S');
+0075 
+0076     <span class="comment">% Rows of the cell centers</span>
+0077     cells = false(m+1, n+1);
+0078     cells(2:end-1, 2:end-1) = true;
+0079     f.cells = cells(:);
+0080 
+0081     <span class="comment">% Area of the cells, from the divergence of the position vector</span>
+0082     f.J = (f.De*(au{1}.*xu{1}+au{2}.*xu{2})+f.Dn*(av{1}.*xv{1}+av{2}.*xv{2}))/2;
+0083     assert(all(isfinite(f.J(f.cells))) &amp;&amp; all(f.J(f.cells) ~= 0), <span class="keyword">...</span>
+0084            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
+0085 
+0086     f.m = m;
+0087     f.n = n;
+0088     f.s = sign(sum(f.J(f.cells)));
+0089     f.a = a;
+0090     f.b = b;
+0091     f.xc = xc;
+0092     f.au = au;
+0093     f.av = av;
+0094 <span class="keyword">end</span>
+0095 
+0096 <a name="_sub1" href="#_subfunctions" class="code">function x = mole_column(X)</a>
+0097 <span class="comment">% Flattens a field laid out like meshgrid, with xi running fastest</span>
+0098     x = reshape(X', [], 1);
+0099 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

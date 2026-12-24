@@ -61,6 +61,8 @@
                     the cell centers. It reads the two boundary values
                Tb : m by (m+2). Derivative at the cell centers from the
                     cell centers alone, of order k+2
+               Tc : 2 by (m+2). Derivative at the two boundary points from
+                    the cell centers alone
                Ig : (m+1) by (m+2). Interpolation from the centers to the
                     nodes, the columns of the cell centers
                Ib : (m+1) by (m+2). The same, the two columns of the
@@ -72,7 +74,9 @@
    derivative that ignored them would leave the boundary condition unseen
    by this term. On a line of boundary values the two ends are corners,
    and Tb leaves them out, so that the gradient never reads a corner, just
-   as grad2D and grad3D never do.
+   as grad2D and grad3D never do. Tc is that same derivative at the
+   corners themselves, for the rows that a boundary operator gives them
+   (see neumann2DCurv).
 
    Next to the boundary the rows of G are one-sided, and there the
    interpolation Ig+Ib is not the usual one: it is the one that mirrors G,
@@ -94,12 +98,12 @@ This function calls:
 <li><a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>	Returns a m+2 by m+1 one-dimensional mimetic divergence operator</li><li><a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>	Returns a m+1 by m+2 one-dimensional mimetic gradient operator</li><li><a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>	1D interpolation from centers to faces.</li><li><a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>	1D interpolation from faces to centers</li><li><a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>	Returns a m by m one-dimensional operator that approximates the</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="div2DCurv.html" class="code" title="function D = div2DCurv(k, X, Y)">div2DCurv</a>	Returns a two-dimensional curvilinear mimetic divergence operator</li><li><a href="div3DCurv.html" class="code" title="function D = div3DCurv(k, X, Y, Z)">div3DCurv</a>	Returns a three-dimensional curvilinear mimetic divergence operator</li><li><a href="grad2DCurv.html" class="code" title="function G = grad2DCurv(k, X, Y)">grad2DCurv</a>	Returns a two-dimensional curvilinear mimetic gradient operator</li><li><a href="grad3DCurv.html" class="code" title="function G = grad3DCurv(k, X, Y, Z)">grad3DCurv</a>	Returns a three-dimensional curvilinear mimetic gradient operator</li><li><a href="lap2DCurv.html" class="code" title="function L = lap2DCurv(k, X, Y)">lap2DCurv</a>	Returns a two-dimensional curvilinear mimetic Laplacian operator</li><li><a href="lap3DCurv.html" class="code" title="function L = lap3DCurv(k, X, Y, Z)">lap3DCurv</a>	Returns a three-dimensional curvilinear mimetic Laplacian operator</li><li><a href="neumann2DCurv.html" class="code" title="function N = neumann2DCurv(k, X, Y, b)">neumann2DCurv</a>	Returns a two-dimensional curvilinear mimetic Neumann boundary operator</li><li><a href="neumann3DCurv.html" class="code" title="function N = neumann3DCurv(k, X, Y, Z, b)">neumann3DCurv</a>	Returns a three-dimensional curvilinear mimetic Neumann boundary operator</li></ul>
+<li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li><li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li><li><a href="div2DCurv.html" class="code" title="function D = div2DCurv(k, X, Y)">div2DCurv</a>	Returns a two-dimensional curvilinear mimetic divergence operator</li><li><a href="div3DCurv.html" class="code" title="function D = div3DCurv(k, X, Y, Z)">div3DCurv</a>	Returns a three-dimensional curvilinear mimetic divergence operator</li><li><a href="grad2DCurv.html" class="code" title="function G = grad2DCurv(k, X, Y)">grad2DCurv</a>	Returns a two-dimensional curvilinear mimetic gradient operator</li><li><a href="grad3DCurv.html" class="code" title="function G = grad3DCurv(k, X, Y, Z)">grad3DCurv</a>	Returns a three-dimensional curvilinear mimetic gradient operator</li></ul>
 <!-- crossreference -->
 
 <h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="#_sub1" class="code">function w = mole_mirror(x, g)</a></li></ul>
+<li><a href="#_sub1" class="code">function w = mole_end(q)</a></li><li><a href="#_sub2" class="code">function w = mole_mirror(x, g)</a></li></ul>
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function s = curvOperators1D(k, m)</a>
@@ -138,89 +142,116 @@ This function is called by:
 0034 <span class="comment">%                    the cell centers. It reads the two boundary values</span>
 0035 <span class="comment">%               Tb : m by (m+2). Derivative at the cell centers from the</span>
 0036 <span class="comment">%                    cell centers alone, of order k+2</span>
-0037 <span class="comment">%               Ig : (m+1) by (m+2). Interpolation from the centers to the</span>
-0038 <span class="comment">%                    nodes, the columns of the cell centers</span>
-0039 <span class="comment">%               Ib : (m+1) by (m+2). The same, the two columns of the</span>
-0040 <span class="comment">%                    boundary values. Ig+Ib is the whole interpolation</span>
-0041 <span class="comment">%</span>
-0042 <span class="comment">%   A derivative across the grid lines of a scalar, d/deta on the u-faces</span>
-0043 <span class="comment">%   say, is then kron(Tg, Ig) + kron(Tb, Ib). On a line of cell centers the</span>
-0044 <span class="comment">%   two ends of the line are boundary values, and Tg uses them: a</span>
-0045 <span class="comment">%   derivative that ignored them would leave the boundary condition unseen</span>
-0046 <span class="comment">%   by this term. On a line of boundary values the two ends are corners,</span>
-0047 <span class="comment">%   and Tb leaves them out, so that the gradient never reads a corner, just</span>
-0048 <span class="comment">%   as grad2D and grad3D never do.</span>
-0049 <span class="comment">%</span>
-0050 <span class="comment">%   Next to the boundary the rows of G are one-sided, and there the</span>
-0051 <span class="comment">%   interpolation Ig+Ib is not the usual one: it is the one that mirrors G,</span>
-0052 <span class="comment">%   in that G*f = (Ig+Ib)*f' for every polynomial f that fits the stencil</span>
-0053 <span class="comment">%   of the row, beyond the degree for which either of them is exact. The</span>
-0054 <span class="comment">%   truncation errors of d/dxi and of the interpolated d/deta then combine,</span>
-0055 <span class="comment">%   through the chain rule, into the error that this row of G makes on a</span>
-0056 <span class="comment">%   Cartesian grid, applied to df/dx itself. With the usual interpolation</span>
-0057 <span class="comment">%   they are unrelated: the gradient is less accurate at the faces next to</span>
-0058 <span class="comment">%   the boundary and, where the grid is turned away from the axes, D*G</span>
-0059 <span class="comment">%   picks up an eigenvalue with positive real part there. Tb is two orders</span>
-0060 <span class="comment">%   higher for the same reason: it acts on the boundary face alone, where</span>
-0061 <span class="comment">%   its error would otherwise be the only one that is not mirrored.</span>
-0062 
-0063     <span class="comment">% Cell centers out of the centers</span>
-0064     s.S = sparse(1:m, 2:m+1, 1, m, m+2);
-0065 
-0066     s.D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, 1);
-0067     s.G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, 1);
-0068 
-0069     <span class="comment">% Collocated derivative on the m cell centers</span>
-0070     N = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>(k, m, 1);
-0071     <span class="comment">% Interpolation from the nodes to the centers</span>
-0072     I = <a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>(k, m);
-0073 
-0074     s.Td = s.S'*N;
-0075     s.Id = s.S'*s.S*I;
-0076 
-0077     s.Tg = s.S*I*s.G;
-0078     s.Tb = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>(k+2, m, 1)*s.S;
-0079 
-0080     <span class="comment">% Interpolation from the centers to the nodes, mirroring G wherever G</span>
-0081     <span class="comment">% is one-sided</span>
-0082     I = <a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>(k, m);
-0083     centers = [0, 0.5 : 1 : m-0.5, m];
-0084     <span class="keyword">for</span> i = find(sum(s.G ~= 0, 2) &gt; k)'
-0085         j = find(s.G(i, :));
-0086         I(i, :) = 0;
-0087         I(i, j) = <a href="#_sub1" class="code" title="subfunction w = mole_mirror(x, g)">mole_mirror</a>(centers(j)-(i-1), full(s.G(i, j)));
-0088     <span class="keyword">end</span>
-0089     s.Ib = I*sparse([1 m+2], [1 m+2], 1, m+2, m+2);
-0090     s.Ig = I-s.Ib;
-0091 <span class="keyword">end</span>
-0092 
-0093 <a name="_sub1" href="#_subfunctions" class="code">function w = mole_mirror(x, g)</a>
-0094 <span class="comment">% Returns the weights w of the interpolation to the origin from the points</span>
-0095 <span class="comment">% x that mirrors the derivative there with weights g on those same points:</span>
-0096 <span class="comment">% w*p'(x') = g*p(x') for every polynomial p of degree up to numel(x). So w</span>
-0097 <span class="comment">% applied to a function is g applied to the integral of its interpolating</span>
-0098 <span class="comment">% polynomial, which a six-point Gauss rule integrates exactly</span>
-0099     q = numel(x);
-0100     assert(q &lt;= 12, <span class="string">'Stencil too wide'</span>);
+0037 <span class="comment">%               Tc : 2 by (m+2). Derivative at the two boundary points from</span>
+0038 <span class="comment">%                    the cell centers alone</span>
+0039 <span class="comment">%               Ig : (m+1) by (m+2). Interpolation from the centers to the</span>
+0040 <span class="comment">%                    nodes, the columns of the cell centers</span>
+0041 <span class="comment">%               Ib : (m+1) by (m+2). The same, the two columns of the</span>
+0042 <span class="comment">%                    boundary values. Ig+Ib is the whole interpolation</span>
+0043 <span class="comment">%</span>
+0044 <span class="comment">%   A derivative across the grid lines of a scalar, d/deta on the u-faces</span>
+0045 <span class="comment">%   say, is then kron(Tg, Ig) + kron(Tb, Ib). On a line of cell centers the</span>
+0046 <span class="comment">%   two ends of the line are boundary values, and Tg uses them: a</span>
+0047 <span class="comment">%   derivative that ignored them would leave the boundary condition unseen</span>
+0048 <span class="comment">%   by this term. On a line of boundary values the two ends are corners,</span>
+0049 <span class="comment">%   and Tb leaves them out, so that the gradient never reads a corner, just</span>
+0050 <span class="comment">%   as grad2D and grad3D never do. Tc is that same derivative at the</span>
+0051 <span class="comment">%   corners themselves, for the rows that a boundary operator gives them</span>
+0052 <span class="comment">%   (see neumann2DCurv).</span>
+0053 <span class="comment">%</span>
+0054 <span class="comment">%   Next to the boundary the rows of G are one-sided, and there the</span>
+0055 <span class="comment">%   interpolation Ig+Ib is not the usual one: it is the one that mirrors G,</span>
+0056 <span class="comment">%   in that G*f = (Ig+Ib)*f' for every polynomial f that fits the stencil</span>
+0057 <span class="comment">%   of the row, beyond the degree for which either of them is exact. The</span>
+0058 <span class="comment">%   truncation errors of d/dxi and of the interpolated d/deta then combine,</span>
+0059 <span class="comment">%   through the chain rule, into the error that this row of G makes on a</span>
+0060 <span class="comment">%   Cartesian grid, applied to df/dx itself. With the usual interpolation</span>
+0061 <span class="comment">%   they are unrelated: the gradient is less accurate at the faces next to</span>
+0062 <span class="comment">%   the boundary and, where the grid is turned away from the axes, D*G</span>
+0063 <span class="comment">%   picks up an eigenvalue with positive real part there. Tb is two orders</span>
+0064 <span class="comment">%   higher for the same reason: it acts on the boundary face alone, where</span>
+0065 <span class="comment">%   its error would otherwise be the only one that is not mirrored.</span>
+0066 
+0067     <span class="comment">% Cell centers out of the centers</span>
+0068     s.S = sparse(1:m, 2:m+1, 1, m, m+2);
+0069 
+0070     s.D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, 1);
+0071     s.G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, 1);
+0072 
+0073     <span class="comment">% Collocated derivative on the m cell centers</span>
+0074     N = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>(k, m, 1);
+0075     <span class="comment">% Interpolation from the nodes to the centers</span>
+0076     I = <a href="interpolFacesToCentersG1D.html" class="code" title="function I = interpolFacesToCentersG1D(k, m)">interpolFacesToCentersG1D</a>(k, m);
+0077 
+0078     s.Td = s.S'*N;
+0079     s.Id = s.S'*s.S*I;
+0080 
+0081     s.Tg = s.S*I*s.G;
+0082     s.Tb = <a href="nodal.html" class="code" title="function N = nodal(k, m, dx, nu)">nodal</a>(k+2, m, 1)*s.S;
+0083 
+0084     <span class="comment">% Derivative at the two ends from the k+1 cell centers next to them</span>
+0085     w = <a href="#_sub1" class="code" title="subfunction w = mole_end(q)">mole_end</a>(k);
+0086     s.Tc = sparse([ones(1, k+1) 2*ones(1, k+1)], <span class="keyword">...</span>
+0087                   [2:k+2 m+1:-1:m+1-k], [w -w], 2, m+2);
+0088 
+0089     <span class="comment">% Interpolation from the centers to the nodes, mirroring G wherever G</span>
+0090     <span class="comment">% is one-sided</span>
+0091     I = <a href="interpolCentersToFacesD1D.html" class="code" title="function I = interpolCentersToFacesD1D(k, m)">interpolCentersToFacesD1D</a>(k, m);
+0092     centers = [0, 0.5 : 1 : m-0.5, m];
+0093     <span class="keyword">for</span> i = find(sum(s.G ~= 0, 2) &gt; k)'
+0094         j = find(s.G(i, :));
+0095         I(i, :) = 0;
+0096         I(i, j) = <a href="#_sub2" class="code" title="subfunction w = mole_mirror(x, g)">mole_mirror</a>(centers(j)-(i-1), full(s.G(i, j)));
+0097     <span class="keyword">end</span>
+0098     s.Ib = I*sparse([1 m+2], [1 m+2], 1, m+2, m+2);
+0099     s.Ig = I-s.Ib;
+0100 <span class="keyword">end</span>
 0101 
-0102     t = [0.2386191860831969 0.6612093864662645 0.9324695142031521];
-0103     t = (1+[-fliplr(t) t])/2;
-0104     c = [0.4679139345726910 0.3607615730481386 0.1713244923791704];
-0105     c = [fliplr(c) c]/2;
-0106 
-0107     w = zeros(1, q);
-0108     <span class="keyword">for</span> j = 1 : q
-0109         others = x([1:j-1 j+1:q]);
-0110         <span class="keyword">for</span> i = 1 : q
-0111             <span class="comment">% Integral from 0 to x(i) of the j-th Lagrange polynomial</span>
-0112             l = ones(1, 6);
-0113             <span class="keyword">for</span> r = 1 : q-1
-0114                 l = l.*(x(i)*t-others(r))/(x(j)-others(r));
-0115             <span class="keyword">end</span>
-0116             w(j) = w(j)+g(i)*x(i)*sum(c.*l);
-0117         <span class="keyword">end</span>
-0118     <span class="keyword">end</span>
-0119 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0102 <a name="_sub1" href="#_subfunctions" class="code">function w = mole_end(q)</a>
+0103 <span class="comment">% Returns the weights of the derivative at the origin from the q+1 points</span>
+0104 <span class="comment">% 1/2, 3/2, ..., q+1/2: the derivatives there of their Lagrange polynomials</span>
+0105     x = (1 : q+1)-0.5;
+0106     w = zeros(1, q+1);
+0107     <span class="keyword">for</span> j = 1 : q+1
+0108         <span class="keyword">for</span> l = [1:j-1 j+1:q+1]
+0109             t = 1/(x(j)-x(l));
+0110             <span class="keyword">for</span> r = [1:j-1 j+1:q+1]
+0111                 <span class="keyword">if</span> r ~= l
+0112                     t = t*(-x(r))/(x(j)-x(r));
+0113                 <span class="keyword">end</span>
+0114             <span class="keyword">end</span>
+0115             w(j) = w(j)+t;
+0116         <span class="keyword">end</span>
+0117     <span class="keyword">end</span>
+0118 <span class="keyword">end</span>
+0119 
+0120 <a name="_sub2" href="#_subfunctions" class="code">function w = mole_mirror(x, g)</a>
+0121 <span class="comment">% Returns the weights w of the interpolation to the origin from the points</span>
+0122 <span class="comment">% x that mirrors the derivative there with weights g on those same points:</span>
+0123 <span class="comment">% w*p'(x') = g*p(x') for every polynomial p of degree up to numel(x). So w</span>
+0124 <span class="comment">% applied to a function is g applied to the integral of its interpolating</span>
+0125 <span class="comment">% polynomial, which a six-point Gauss rule integrates exactly</span>
+0126     q = numel(x);
+0127     assert(q &lt;= 12, <span class="string">'Stencil too wide'</span>);
+0128 
+0129     t = [0.2386191860831969 0.6612093864662645 0.9324695142031521];
+0130     t = (1+[-fliplr(t) t])/2;
+0131     c = [0.4679139345726910 0.3607615730481386 0.1713244923791704];
+0132     c = [fliplr(c) c]/2;
+0133 
+0134     w = zeros(1, q);
+0135     <span class="keyword">for</span> j = 1 : q
+0136         others = x([1:j-1 j+1:q]);
+0137         <span class="keyword">for</span> i = 1 : q
+0138             <span class="comment">% Integral from 0 to x(i) of the j-th Lagrange polynomial</span>
+0139             l = ones(1, 6);
+0140             <span class="keyword">for</span> r = 1 : q-1
+0141                 l = l.*(x(i)*t-others(r))/(x(j)-others(r));
+0142             <span class="keyword">end</span>
+0143             w(j) = w(j)+g(i)*x(i)*sum(c.*l);
+0144         <span class="keyword">end</span>
+0145     <span class="keyword">end</span>
+0146 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

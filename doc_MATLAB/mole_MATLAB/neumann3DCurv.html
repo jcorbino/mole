@@ -48,20 +48,28 @@
  and for a condition of Robin's type, a*f + b*df/dn, add
  robinBC3D(k, m-1, 1, n-1, 1, o-1, 1, a, 0) to it.
 
- The normal is that of the boundary itself, whichever way it is turned:
- along grad(xi), grad(eta) or grad(zeta). As in robinBC3D, the edges and
- the corners belong to the zeta-boundaries first and to the eta-boundaries
- next.
+ The normal is that of the boundary itself, whichever way it is turned.
+ At the center of a boundary face the row is the flux of the gradient
+ across that face, the very one that lap3DCurv takes the divergence of
+ (see curvFlux3D), over the area of the face: see neumann2DCurv.
 
- See neumann2DCurv for how the gradient at a boundary point is found. N is
- exact for linear fields on any grid, and on a Cartesian grid it reduces
- to robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, b).</pre></div>
+ As in robinBC3D, the edges and the corners belong to the
+ zeta-boundaries first and to the eta-boundaries next: their rows hold
+ the derivative along the normal of that boundary. No face of the grid
+ ends there, so the gradient comes from the chain rule (see
+ curvChainRule): across the boundary with the one-sided stencil of the
+ mimetic gradient, and along it from the values on that boundary, leaving
+ out the edge or the corner itself in the directions that end there (see
+ neumann2DCurv for why).
+
+ N is exact for linear fields on any grid, and on a Cartesian grid it
+ reduces to robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, b).</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>	Returns the staggered grid of the three-dimensional curvilinear mimetic</li></ul>
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -69,7 +77,7 @@ This function is called by:
 
 <h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="#_sub1" class="code">function x = mole_column(X)</a></li></ul>
+<li><a href="#_sub1" class="code">function E = mole_flux(first, last, low, high, a, s, M)</a></li><li><a href="#_sub2" class="code">function N = mole_normal(F, x, axis, sgn, rows)</a></li></ul>
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 <div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function N = neumann3DCurv(k, X, Y, Z, b)</a>
@@ -95,93 +103,130 @@ This function is called by:
 0021 <span class="comment">% and for a condition of Robin's type, a*f + b*df/dn, add</span>
 0022 <span class="comment">% robinBC3D(k, m-1, 1, n-1, 1, o-1, 1, a, 0) to it.</span>
 0023 <span class="comment">%</span>
-0024 <span class="comment">% The normal is that of the boundary itself, whichever way it is turned:</span>
-0025 <span class="comment">% along grad(xi), grad(eta) or grad(zeta). As in robinBC3D, the edges and</span>
-0026 <span class="comment">% the corners belong to the zeta-boundaries first and to the eta-boundaries</span>
-0027 <span class="comment">% next.</span>
+0024 <span class="comment">% The normal is that of the boundary itself, whichever way it is turned.</span>
+0025 <span class="comment">% At the center of a boundary face the row is the flux of the gradient</span>
+0026 <span class="comment">% across that face, the very one that lap3DCurv takes the divergence of</span>
+0027 <span class="comment">% (see curvFlux3D), over the area of the face: see neumann2DCurv.</span>
 0028 <span class="comment">%</span>
-0029 <span class="comment">% See neumann2DCurv for how the gradient at a boundary point is found. N is</span>
-0030 <span class="comment">% exact for linear fields on any grid, and on a Cartesian grid it reduces</span>
-0031 <span class="comment">% to robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, b).</span>
-0032 
-0033     assert(isscalar(k), [<span class="string">'neumann3DCurv no longer takes the gradient: '</span> <span class="keyword">...</span>
-0034                             <span class="string">'call it as neumann3DCurv(k, X, Y, Z, b)'</span>]);
-0035     assert(ndims(X) == 3 &amp;&amp; isequal(size(X), size(Y), size(Z)), <span class="keyword">...</span>
-0036                          <span class="string">'X, Y and Z must be 3-D arrays of the same size'</span>);
-0037 
-0038     <span class="keyword">if</span> nargin &lt; 5
-0039         b = 1;
-0040     <span class="keyword">end</span>
-0041 
-0042     <span class="comment">% Number of nodes along eta, xi and zeta</span>
-0043     [n, m, o] = size(X);
-0044 
-0045     <span class="comment">% Where the scalar field lives. The grid is first moved to its centroid</span>
-0046     <span class="comment">% (see grad3DCurv)</span>
-0047     [Xc, Yc, Zc] = <a href="grid3DCurv.html" class="code" title="function [Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw] = grid3DCurv(k, X, Y, Z)">grid3DCurv</a>(k, X-mean(X(:)), Y-mean(Y(:)), Z-mean(Z(:)));
-0048     x = {<a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Xc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Yc), <a href="#_sub1" class="code" title="subfunction x = mole_column(X)">mole_column</a>(Zc)};
-0049 
-0050     <span class="comment">% Derivative along a line of centers, at the centers themselves: the</span>
-0051     <span class="comment">% boundary rows of the mimetic gradient at its two ends, and in between</span>
-0052     <span class="comment">% a derivative that does not read them</span>
-0053     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
-0054     c = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
-0055     d = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, o-1);
-0056     Ae = [a.G(1, :); a.Tb; a.G(<span class="keyword">end</span>, :)];
-0057     An = [c.G(1, :); c.Tb; c.G(<span class="keyword">end</span>, :)];
-0058     Ac = [d.G(1, :); d.Tb; d.G(<span class="keyword">end</span>, :)];
+0029 <span class="comment">% As in robinBC3D, the edges and the corners belong to the</span>
+0030 <span class="comment">% zeta-boundaries first and to the eta-boundaries next: their rows hold</span>
+0031 <span class="comment">% the derivative along the normal of that boundary. No face of the grid</span>
+0032 <span class="comment">% ends there, so the gradient comes from the chain rule (see</span>
+0033 <span class="comment">% curvChainRule): across the boundary with the one-sided stencil of the</span>
+0034 <span class="comment">% mimetic gradient, and along it from the values on that boundary, leaving</span>
+0035 <span class="comment">% out the edge or the corner itself in the directions that end there (see</span>
+0036 <span class="comment">% neumann2DCurv for why).</span>
+0037 <span class="comment">%</span>
+0038 <span class="comment">% N is exact for linear fields on any grid, and on a Cartesian grid it</span>
+0039 <span class="comment">% reduces to robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, b).</span>
+0040 
+0041     assert(isscalar(k), [<span class="string">'neumann3DCurv no longer takes the gradient: '</span> <span class="keyword">...</span>
+0042                             <span class="string">'call it as neumann3DCurv(k, X, Y, Z, b)'</span>]);
+0043 
+0044     <span class="keyword">if</span> nargin &lt; 5
+0045         b = 1;
+0046     <span class="keyword">end</span>
+0047 
+0048     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>(k, X, Y, Z);
+0049     m = f.m;
+0050     n = f.n;
+0051     o = f.o;
+0052     M = (m+1)*(n+1)*(o+1);
+0053 
+0054     <span class="comment">% Indices of the centers and of the u-, v- and w-faces</span>
+0055     c = reshape(1 : M, m+1, n+1, o+1);
+0056     u = reshape(1 : m*(n-1)*(o-1), m, n-1, o-1);
+0057     v = reshape(1 : (m-1)*n*(o-1), m-1, n, o-1);
+0058     w = reshape(1 : (m-1)*(n-1)*o, m-1, n-1, o);
 0059 
-0060     <span class="comment">% d/dxi, d/deta and d/dzeta at the centers</span>
-0061     F = {kron(speye(o+1), kron(speye(n+1), Ae)), <span class="keyword">...</span>
-0062          kron(speye(o+1), kron(An, speye(m+1))), <span class="keyword">...</span>
-0063          kron(Ac, kron(speye(n+1), speye(m+1)))};
-0064 
-0065     <span class="comment">% Boundary points: -1 where the outward normal runs against the axis,</span>
-0066     <span class="comment">% 1 where it runs along it</span>
-0067     [I, J, K] = ndgrid(1 : m+1, 1 : n+1, 1 : o+1);
-0068     sc = (K(:) == o+1)-(K(:) == 1);
-0069     sn = ((J(:) == n+1)-(J(:) == 1)).*(sc == 0);
-0070     se = ((I(:) == m+1)-(I(:) == 1)).*(sc == 0).*(sn == 0);
-0071     rows = (se ~= 0) | (sn ~= 0) | (sc ~= 0);
-0072 
-0073     <span class="comment">% Tangent vectors r_xi, r_eta and r_zeta</span>
-0074     r = cell(3, 3);
-0075     <span class="keyword">for</span> j = 1 : 3
-0076         <span class="keyword">for</span> i = 1 : 3
-0077             r{i, j} = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(F{j}, x{i});
-0078         <span class="keyword">end</span>
-0079     <span class="keyword">end</span>
-0080 
-0081     <span class="comment">% Outward normal: J*grad(xi) = r_eta x r_zeta,</span>
-0082     <span class="comment">% J*grad(eta) = r_zeta x r_xi and J*grad(zeta) = r_xi x r_eta, normalized</span>
-0083     nrm = cell(1, 3);
-0084     vol = zeros(size(se));
-0085     <span class="keyword">for</span> i = 1 : 3
-0086         i1 = mod(i, 3)+1;
-0087         i2 = mod(i+1, 3)+1;
-0088         ge = r{i1, 2}.*r{i2, 3}-r{i2, 2}.*r{i1, 3};
-0089         gn = r{i1, 3}.*r{i2, 1}-r{i2, 3}.*r{i1, 1};
-0090         gc = r{i1, 1}.*r{i2, 2}-r{i2, 1}.*r{i1, 2};
-0091         nrm{i} = se.*ge+sn.*gn+sc.*gc;
-0092         vol = vol+r{i, 1}.*ge;
-0093     <span class="keyword">end</span>
-0094     len = sqrt(nrm{1}.^2+nrm{2}.^2+nrm{3}.^2);
-0095     <span class="comment">% Handedness of the grid, a property of the whole of it</span>
-0096     s = sign(sum(vol));
-0097     assert(s ~= 0 &amp;&amp; all(len(rows) &gt; 0), <span class="keyword">...</span>
-0098            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
-0099     <span class="keyword">for</span> i = 1 : 3
-0100         nrm{i}(rows) = s*nrm{i}(rows)./len(rows);
-0101     <span class="keyword">end</span>
-0102 
-0103     <span class="comment">% Derivative along the normal</span>
-0104     N = b*<a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>(F, x, nrm, rows);
-0105 <span class="keyword">end</span>
-0106 
-0107 <a name="_sub1" href="#_subfunctions" class="code">function x = mole_column(X)</a>
-0108 <span class="comment">% Flattens a field laid out like meshgrid, with xi running fastest</span>
-0109     x = reshape(permute(X, [2 1 3]), [], 1);
-0110 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0060     <span class="comment">% Outward flux across the boundary faces, over their area: the area</span>
+0061     <span class="comment">% vectors point along xi, eta and zeta on a right-handed grid, against</span>
+0062     <span class="comment">% them on a left-handed one</span>
+0063     N = <a href="#_sub1" class="code" title="subfunction E = mole_flux(first, last, low, high, a, s, M)">mole_flux</a>(c(1, 2:end-1, 2:end-1), c(<span class="keyword">end</span>, 2:end-1, 2:end-1), <span class="keyword">...</span>
+0064                   u(1, :, :), u(<span class="keyword">end</span>, :, :), f.au, f.s, M)*f.Fu <span class="keyword">...</span>
+0065        +<a href="#_sub1" class="code" title="subfunction E = mole_flux(first, last, low, high, a, s, M)">mole_flux</a>(c(2:end-1, 1, 2:end-1), c(2:end-1, <span class="keyword">end</span>, 2:end-1), <span class="keyword">...</span>
+0066                   v(:, 1, :), v(:, <span class="keyword">end</span>, :), f.av, f.s, M)*f.Fv <span class="keyword">...</span>
+0067        +<a href="#_sub1" class="code" title="subfunction E = mole_flux(first, last, low, high, a, s, M)">mole_flux</a>(c(2:end-1, 2:end-1, 1), c(2:end-1, 2:end-1, end), <span class="keyword">...</span>
+0068                   w(:, :, 1), w(:, :, end), f.aw, f.s, M)*f.Fw;
+0069 
+0070     <span class="comment">% Edges and corners. Along a line of centers the derivative is Tb</span>
+0071     <span class="comment">% between the two ends of the line and Tc at them; across a boundary</span>
+0072     <span class="comment">% it is the one-sided row of the mimetic gradient</span>
+0073     Te = [f.a.Tc(1, :); f.a.Tb; f.a.Tc(2, :)];
+0074     Tn = [f.b.Tc(1, :); f.b.Tb; f.b.Tc(2, :)];
+0075     Tc = [f.c.Tc(1, :); f.c.Tb; f.c.Tc(2, :)];
+0076     Gn = sparse(n+1, n+1);
+0077     Gn([1 end], :) = f.b.G([1 end], :);
+0078     Gc = sparse(o+1, o+1);
+0079     Gc([1 end], :) = f.c.G([1 end], :);
+0080     Ia = speye(m+1);
+0081     Ib = speye(n+1);
+0082     Ic = speye(o+1);
+0083 
+0084     <span class="comment">% -1 where the outward normal of the boundary that a point belongs to</span>
+0085     <span class="comment">% runs against the axis, 1 where it runs along it</span>
+0086     [I, J, K] = ndgrid(1 : m+1, 1 : n+1, 1 : o+1);
+0087     sc = (K(:) == o+1)-(K(:) == 1);
+0088     sn = ((J(:) == n+1)-(J(:) == 1)).*(sc == 0);
+0089     ends = I(:) == 1 | I(:) == m+1;
+0090 
+0091     <span class="comment">% On the zeta-boundaries, the points with xi or eta at one of its ends</span>
+0092     F = {kron(Ic, kron(Ib, Te)), kron(Ic, kron(Tn, Ia)), <span class="keyword">...</span>
+0093          kron(Gc, kron(Ib, Ia))};
+0094     N = N+<a href="#_sub2" class="code" title="subfunction N = mole_normal(F, x, axis, sgn, rows)">mole_normal</a>(F, f.xc, 3, f.s*sc, <span class="keyword">...</span>
+0095                       sc ~= 0 &amp; (ends | J(:) == 1 | J(:) == n+1));
+0096 
+0097     <span class="comment">% On the eta-boundaries, those with xi at one of its ends</span>
+0098     F = {kron(Ic, kron(Ib, Te)), kron(Ic, kron(Gn, Ia)), <span class="keyword">...</span>
+0099          kron(Tc, kron(Ib, Ia))};
+0100     N = N+<a href="#_sub2" class="code" title="subfunction N = mole_normal(F, x, axis, sgn, rows)">mole_normal</a>(F, f.xc, 2, f.s*sn, sn ~= 0 &amp; ends);
+0101 
+0102     N = b*N;
+0103 <span class="keyword">end</span>
+0104 
+0105 <a name="_sub1" href="#_subfunctions" class="code">function E = mole_flux(first, last, low, high, a, s, M)</a>
+0106 <span class="comment">% Returns the operator that takes the fluxes across the faces staggered</span>
+0107 <span class="comment">% along one axis to the outward flux per unit area at the centers of the</span>
+0108 <span class="comment">% boundary faces: first and last are the indices of those centers on the</span>
+0109 <span class="comment">% two boundaries of that axis, low and high those of their faces, and a</span>
+0110 <span class="comment">% the area vectors</span>
+0111     area = sqrt(a{1}.^2+a{2}.^2+a{3}.^2);
+0112     low = low(:);
+0113     high = high(:);
+0114     E = sparse([first(:); last(:)], [low; high], <span class="keyword">...</span>
+0115                s*[-1./area(low); 1./area(high)], M, numel(area));
+0116 <span class="keyword">end</span>
+0117 
+0118 <a name="_sub2" href="#_subfunctions" class="code">function N = mole_normal(F, x, axis, sgn, rows)</a>
+0119 <span class="comment">% Returns the derivative along the normal of the boundaries of a logical</span>
+0120 <span class="comment">% axis at the given rows, by the chain rule on the derivatives F along the</span>
+0121 <span class="comment">% three logical axes. sgn makes the normal the outward one</span>
+0122     r = cell(3, 3);
+0123     <span class="keyword">for</span> j = 1 : 3
+0124         <span class="keyword">for</span> i = 1 : 3
+0125             r{i, j} = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(F{j}, x{i});
+0126         <span class="keyword">end</span>
+0127     <span class="keyword">end</span>
+0128 
+0129     <span class="comment">% J*grad of the axis: the cross product of the derivatives of the</span>
+0130     <span class="comment">% position along the other two</span>
+0131     j1 = mod(axis, 3)+1;
+0132     j2 = mod(axis+1, 3)+1;
+0133     nrm = cell(1, 3);
+0134     <span class="keyword">for</span> i = 1 : 3
+0135         i1 = mod(i, 3)+1;
+0136         i2 = mod(i+1, 3)+1;
+0137         nrm{i} = sgn.*(r{i1, j1}.*r{i2, j2}-r{i2, j1}.*r{i1, j2});
+0138     <span class="keyword">end</span>
+0139     len = sqrt(nrm{1}.^2+nrm{2}.^2+nrm{3}.^2);
+0140     assert(all(len(rows) &gt; 0), <span class="keyword">...</span>
+0141            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
+0142     <span class="keyword">for</span> i = 1 : 3
+0143         nrm{i}(rows) = nrm{i}(rows)./len(rows);
+0144     <span class="keyword">end</span>
+0145 
+0146     N = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>(F, x, nrm, rows);
+0147 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 16:28:59 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

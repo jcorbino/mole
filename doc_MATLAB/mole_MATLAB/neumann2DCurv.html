@@ -47,24 +47,33 @@
  and for a condition of Robin's type, a*f + b*df/dn, add
  robinBC2D(k, m-1, 1, n-1, 1, a, 0) to it.
 
- The normal is that of the boundary itself, whichever way it is turned:
- on the xi-boundaries it is along grad(xi), on the eta-boundaries along
- grad(eta). As in robinBC2D, the four corners belong to the
- eta-boundaries.
+ The normal is that of the boundary itself, whichever way it is turned.
+ At the midpoint of a boundary edge the row is the flux of the gradient
+ across that edge, the very one that lap2DCurv takes the divergence of
+ (see curvFlux2D), over the length of the edge. Prescribing the normal
+ derivative is then prescribing the flux that enters the boundary cells,
+ and the discrete Gauss theorem holds: with the weights of the mimetic
+ divergence (see weightsQ), the Laplacian of a field times the area of
+ the cell, added over the cells, is its normal derivative times the
+ length of the edge, added over the boundary.
 
- The gradient at a boundary point comes from the chain rule (see
- curvChainRule). Across the boundary the field is differentiated with the
- one-sided boundary stencil of the mimetic gradient; along it, with the
- values on the boundary alone. The metrics are those same operators
- applied to the coordinates of the centers, so N is exact for linear
- fields on any grid. On a Cartesian grid N reduces to
- robinBC2D(k, m-1, dx, n-1, dy, 0, b).</pre></div>
+ As in robinBC2D, the four corners belong to the eta-boundaries: their
+ rows hold the derivative along the normal of that boundary. No face of
+ the grid ends at a corner, so there the gradient comes from the chain
+ rule (see curvChainRule): across the boundary with the one-sided stencil
+ of the mimetic gradient, which is the only one that reads the corner,
+ and along it from the values next to the corner. Were the corner read
+ along the boundary as well, its two coefficients would cancel on a
+ skewed grid, and no other row reads a corner.
+
+ N is exact for linear fields on any grid, and on a Cartesian grid it
+ reduces to robinBC2D(k, m-1, dx, n-1, dy, 0, b).</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li><li><a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>	Returns the one-dimensional operators that the curvilinear mimetic</li><li><a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>	Returns the staggered grid of the two-dimensional curvilinear mimetic</li></ul>
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -95,76 +104,87 @@ This function is called by:
 0020 <span class="comment">% and for a condition of Robin's type, a*f + b*df/dn, add</span>
 0021 <span class="comment">% robinBC2D(k, m-1, 1, n-1, 1, a, 0) to it.</span>
 0022 <span class="comment">%</span>
-0023 <span class="comment">% The normal is that of the boundary itself, whichever way it is turned:</span>
-0024 <span class="comment">% on the xi-boundaries it is along grad(xi), on the eta-boundaries along</span>
-0025 <span class="comment">% grad(eta). As in robinBC2D, the four corners belong to the</span>
-0026 <span class="comment">% eta-boundaries.</span>
-0027 <span class="comment">%</span>
-0028 <span class="comment">% The gradient at a boundary point comes from the chain rule (see</span>
-0029 <span class="comment">% curvChainRule). Across the boundary the field is differentiated with the</span>
-0030 <span class="comment">% one-sided boundary stencil of the mimetic gradient; along it, with the</span>
-0031 <span class="comment">% values on the boundary alone. The metrics are those same operators</span>
-0032 <span class="comment">% applied to the coordinates of the centers, so N is exact for linear</span>
-0033 <span class="comment">% fields on any grid. On a Cartesian grid N reduces to</span>
-0034 <span class="comment">% robinBC2D(k, m-1, dx, n-1, dy, 0, b).</span>
-0035 
-0036     assert(isscalar(k), [<span class="string">'neumann2DCurv no longer takes the gradient: '</span> <span class="keyword">...</span>
-0037                                <span class="string">'call it as neumann2DCurv(k, X, Y, b)'</span>]);
-0038     assert(ismatrix(X) &amp;&amp; isequal(size(X), size(Y)), <span class="keyword">...</span>
-0039                                    <span class="string">'X and Y must be matrices of the same size'</span>);
-0040 
-0041     <span class="keyword">if</span> nargin &lt; 4
-0042         b = 1;
-0043     <span class="keyword">end</span>
+0023 <span class="comment">% The normal is that of the boundary itself, whichever way it is turned.</span>
+0024 <span class="comment">% At the midpoint of a boundary edge the row is the flux of the gradient</span>
+0025 <span class="comment">% across that edge, the very one that lap2DCurv takes the divergence of</span>
+0026 <span class="comment">% (see curvFlux2D), over the length of the edge. Prescribing the normal</span>
+0027 <span class="comment">% derivative is then prescribing the flux that enters the boundary cells,</span>
+0028 <span class="comment">% and the discrete Gauss theorem holds: with the weights of the mimetic</span>
+0029 <span class="comment">% divergence (see weightsQ), the Laplacian of a field times the area of</span>
+0030 <span class="comment">% the cell, added over the cells, is its normal derivative times the</span>
+0031 <span class="comment">% length of the edge, added over the boundary.</span>
+0032 <span class="comment">%</span>
+0033 <span class="comment">% As in robinBC2D, the four corners belong to the eta-boundaries: their</span>
+0034 <span class="comment">% rows hold the derivative along the normal of that boundary. No face of</span>
+0035 <span class="comment">% the grid ends at a corner, so there the gradient comes from the chain</span>
+0036 <span class="comment">% rule (see curvChainRule): across the boundary with the one-sided stencil</span>
+0037 <span class="comment">% of the mimetic gradient, which is the only one that reads the corner,</span>
+0038 <span class="comment">% and along it from the values next to the corner. Were the corner read</span>
+0039 <span class="comment">% along the boundary as well, its two coefficients would cancel on a</span>
+0040 <span class="comment">% skewed grid, and no other row reads a corner.</span>
+0041 <span class="comment">%</span>
+0042 <span class="comment">% N is exact for linear fields on any grid, and on a Cartesian grid it</span>
+0043 <span class="comment">% reduces to robinBC2D(k, m-1, dx, n-1, dy, 0, b).</span>
 0044 
-0045     <span class="comment">% Number of nodes along eta and along xi</span>
-0046     [n, m] = size(X);
+0045     assert(isscalar(k), [<span class="string">'neumann2DCurv no longer takes the gradient: '</span> <span class="keyword">...</span>
+0046                                <span class="string">'call it as neumann2DCurv(k, X, Y, b)'</span>]);
 0047 
-0048     <span class="comment">% Where the scalar field lives. The grid is first moved to its centroid</span>
-0049     <span class="comment">% (see grad2DCurv)</span>
-0050     [Xc, Yc] = <a href="grid2DCurv.html" class="code" title="function [Xc, Yc, Xu, Yu, Xv, Yv] = grid2DCurv(k, X, Y)">grid2DCurv</a>(k, X-mean(X(:)), Y-mean(Y(:)));
-0051     x = {reshape(Xc', [], 1), reshape(Yc', [], 1)};
-0052 
-0053     <span class="comment">% Derivative along a line of centers, at the centers themselves: the</span>
-0054     <span class="comment">% boundary rows of the mimetic gradient at its two ends, and in between</span>
-0055     <span class="comment">% a derivative that does not read them</span>
-0056     a = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, m-1);
-0057     c = <a href="curvOperators1D.html" class="code" title="function s = curvOperators1D(k, m)">curvOperators1D</a>(k, n-1);
-0058     Ae = [a.G(1, :); a.Tb; a.G(<span class="keyword">end</span>, :)];
-0059     An = [c.G(1, :); c.Tb; c.G(<span class="keyword">end</span>, :)];
-0060 
-0061     <span class="comment">% d/dxi and d/deta at the centers</span>
-0062     Fe = kron(speye(n+1), Ae);
-0063     Fn = kron(An, speye(m+1));
-0064 
-0065     <span class="comment">% Boundary points: -1 where the outward normal runs against the axis,</span>
-0066     <span class="comment">% 1 where it runs along it</span>
-0067     [I, J] = ndgrid(1 : m+1, 1 : n+1);
-0068     se = (J(:) == n+1)-(J(:) == 1);
-0069     sx = ((I(:) == m+1)-(I(:) == 1)).*(se == 0);
-0070 
-0071     <span class="comment">% Metrics</span>
-0072     xe = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, x{1});
-0073     xn = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fn, x{1});
-0074     ye = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, x{2});
-0075     yn = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fn, x{2});
-0076     <span class="comment">% Handedness of the grid, a property of the whole of it</span>
-0077     s = sign(sum(xe.*yn-xn.*ye));
-0078 
-0079     <span class="comment">% Outward normal: J*grad(xi) = (y_eta, -x_eta) and</span>
-0080     <span class="comment">% J*grad(eta) = (-y_xi, x_xi), normalized</span>
-0081     nx = s*(sx.*yn-se.*ye);
-0082     ny = s*(se.*xe-sx.*xn);
-0083     len = hypot(nx, ny);
-0084     rows = (sx ~= 0) | (se ~= 0);
-0085     assert(s ~= 0 &amp;&amp; all(len(rows) &gt; 0), <span class="keyword">...</span>
-0086            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
-0087     nx(rows) = nx(rows)./len(rows);
-0088     ny(rows) = ny(rows)./len(rows);
-0089 
-0090     <span class="comment">% Derivative along the normal</span>
-0091     N = b*<a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Fe, Fn}, x, {nx, ny}, rows);
-0092 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0048     <span class="keyword">if</span> nargin &lt; 4
+0049         b = 1;
+0050     <span class="keyword">end</span>
+0051 
+0052     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>(k, X, Y);
+0053     m = f.m;
+0054     n = f.n;
+0055     M = (m+1)*(n+1);
+0056 
+0057     <span class="comment">% Indices of the centers, of the u-faces and of the v-faces</span>
+0058     c = reshape(1 : M, m+1, n+1);
+0059     u = reshape(1 : m*(n-1), m, n-1);
+0060     v = reshape(1 : (m-1)*n, m-1, n);
+0061 
+0062     <span class="comment">% Outward flux across the boundary faces, over their length: the area</span>
+0063     <span class="comment">% vectors point along xi and along eta on a right-handed grid, against</span>
+0064     <span class="comment">% them on a left-handed one</span>
+0065     lu = hypot(f.au{1}, f.au{2});
+0066     lv = hypot(f.av{1}, f.av{2});
+0067     west = u(1, :)';
+0068     east = u(<span class="keyword">end</span>, :)';
+0069     south = v(:, 1);
+0070     north = v(:, end);
+0071     Eu = sparse([c(1, 2:end-1)'; c(<span class="keyword">end</span>, 2:end-1)'], [west; east], <span class="keyword">...</span>
+0072                 f.s*[-1./lu(west); 1./lu(east)], M, numel(u));
+0073     Ev = sparse([c(2:end-1, 1); c(2:end-1, end)], [south; north], <span class="keyword">...</span>
+0074                 f.s*[-1./lv(south); 1./lv(north)], M, numel(v));
+0075     N = Eu*f.Fu+Ev*f.Fv;
+0076 
+0077     <span class="comment">% Corners: d/dxi along the eta-boundary, from the values next to the</span>
+0078     <span class="comment">% corner, and d/deta across it</span>
+0079     Ae = sparse(m+1, m+1);
+0080     Ae([1 end], :) = f.a.Tc;
+0081     An = sparse(n+1, n+1);
+0082     An([1 end], :) = f.b.G([1 end], :);
+0083     Fe = kron(speye(n+1), Ae);
+0084     Fn = kron(An, speye(m+1));
+0085 
+0086     <span class="comment">% -1 at the corners of eta = 0, 1 at those of eta = 1</span>
+0087     se = zeros(m+1, n+1);
+0088     se([1 end], 1) = -1;
+0089     se([1 end], end) = 1;
+0090     se = se(:);
+0091     corners = se ~= 0;
+0092 
+0093     <span class="comment">% Outward normal of the eta-boundary: J*grad(eta) = (-y_xi, x_xi)</span>
+0094     nx = -f.s*se.*<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, f.xc{2});
+0095     ny = f.s*se.*<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, f.xc{1});
+0096     len = hypot(nx, ny);
+0097     assert(all(len(corners) &gt; 0), <span class="keyword">...</span>
+0098            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
+0099     nx(corners) = nx(corners)./len(corners);
+0100     ny(corners) = ny(corners)./len(corners);
+0101 
+0102     N = b*(N+<a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Fe, Fn}, f.xc, {nx, ny}, corners));
+0103 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 23-Dec-2026 16:14:03 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

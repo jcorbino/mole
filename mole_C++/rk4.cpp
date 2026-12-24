@@ -1,4 +1,5 @@
 #include "rk4.h"
+#include <cassert>
 #include <cmath>
 
 namespace {
@@ -9,8 +10,13 @@ namespace {
 u32 stepCount(const vec &tspan, Real dt) {
   const Real ratio = (tspan(1) - tspan(0)) / dt;
 
-  if (!(ratio > 0))
+  // No step when dt points away from tspan(1) or is zero, as with the MATLAB
+  // colon operator
+  if (!(ratio > 0) || !std::isfinite(ratio))
     return 0;
+
+  // The count has to fit in a u32
+  assert(ratio < 4294967295.0);
 
   u32 n = static_cast<u32>(std::floor(ratio));
   if (ratio - static_cast<Real>(n) > 1.0 - 1e-8)

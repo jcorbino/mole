@@ -106,7 +106,13 @@ public:
 
   /**
    * @brief P Vector for the weighted inner product
-   * 
+   *
+   * Set by the 1-D constructor only, and not for the grid the operator was
+   * built on: these are the weights of the faces of the smallest grid, 2k
+   * cells of unit spacing, stored to about six digits (all ones for the
+   * periodic operator). The 2-D, 3-D and curvilinear constructors leave it
+   * empty. MATLAB's weightsP(k, m, dx) gives the weights for any m.
+   *
    * @return vec Weights depend on the order of accuracy
    */
   vec getP();

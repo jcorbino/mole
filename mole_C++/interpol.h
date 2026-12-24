@@ -74,11 +74,45 @@ public:
   Interpol(u32 m, u32 n, u32 o, Real c1, Real c2, Real c3,
            bool periodic = false);
   
-  // 1-D Constructor for second type
+  /**
+   * @brief 1-D Constructor for the second type, from the faces to the centers
+   *
+   * The counterpart of MATLAB's interpolD: m+2 by m+1, where the first type
+   * above is m+1 by m+2.
+   *
+   * @param type Only selects this constructor: its value is not read, so
+   *        false gives the second type as well
+   * @param m Number of cells
+   * @param c Interpolation coefficient
+   */
   Interpol(bool type, u32 m, Real c);
-  // 2-D Constructor for second type
+
+  /**
+   * @brief 2-D Constructor for the second type, from the faces to the centers
+   *
+   * The counterpart of MATLAB's interpolD2D.
+   *
+   * @param type Only selects this constructor: its value is not read
+   * @param m Number of cells along x-axis
+   * @param n Number of cells along y-axis
+   * @param c1 Interpolation coefficient along x-axis
+   * @param c2 Interpolation coefficient along y-axis
+   */
   Interpol(bool type, u32 m, u32 n, Real c1, Real c2);
-  // 3-D Constructor for second type
+
+  /**
+   * @brief 3-D Constructor for the second type, from the faces to the centers
+   *
+   * The counterpart of MATLAB's interpolD3D.
+   *
+   * @param type Only selects this constructor: its value is not read
+   * @param m Number of cells along x-axis
+   * @param n Number of cells along y-axis
+   * @param o Number of cells along z-axis
+   * @param c1 Interpolation coefficient along x-axis
+   * @param c2 Interpolation coefficient along y-axis
+   * @param c3 Interpolation coefficient along z-axis
+   */
   Interpol(bool type, u32 m, u32 n, u32 o, Real c1, Real c2, Real c3);
 };
 

@@ -5,7 +5,9 @@ CXXFLAGS = -O0 -g
 else
 CXXFLAGS = -O3
 endif
-CXXFLAGS += -fopenmp
+# The same Armadillo mode as the tests and the examples: they link the BLAS
+# library themselves, and not Armadillo's wrapper library
+CXXFLAGS += -fopenmp -DARMA_DONT_USE_WRAPPER
 
 ifdef ARMA
 INCPATH = -I. -I$(ARMA)/include

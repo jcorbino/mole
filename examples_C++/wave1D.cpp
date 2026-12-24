@@ -2,6 +2,11 @@
  * Solves the 1D wave equation with the position Verlet algorithm.
  * C++ counterpart of examples_MATLAB/wave1D.m
  *
+ * The boundary rows of the Laplacian are empty, so the "force" is zero at the
+ * boundary and the string stays where the initial condition puts it there
+ * (Dirichlet BC). Use k = 2 or 4: for k = 6 and 8 this Laplacian has complex
+ * eigenvalues and the solution grows without bound.
+ *
  * Prints "x u" per line:
  *   gnuplot> plot 'solution' with linespoints
  */
@@ -43,8 +48,8 @@ int main() {
   auto F = [&](const vec &x) { return vec(c * c * (Lsp * x)); };
 
   // TIME/dt is an integer but for roundoff, and can come out a hair under
-  // it: take that integer, or the run stops one step early. Octave's colon
-  // operator does the same in "1 : TIME/dt"; MATLAB's does not.
+  // it: take that integer, or the run stops one step early. The MATLAB
+  // example rounds it.
   Real last = TIME / dt;
   int nsteps = (int)std::floor(last);
   if (last - nsteps > 1.0 - 1e-8)

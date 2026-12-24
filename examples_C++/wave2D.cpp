@@ -2,9 +2,10 @@
  * Solves the 2D wave equation with the position Verlet algorithm.
  * C++ counterpart of examples_MATLAB/wave2D.m
  *
- * Uses both interpolators: Interpol maps cell centres to faces, and the
- * second-type Interpol(true, ...) maps faces back to centres, which is what
- * lets the position and velocity live on their natural staggered locations.
+ * The boundary rows of the Laplacian are empty, so the "force" is zero at the
+ * boundary and the membrane stays where the initial condition puts it there
+ * (Dirichlet BC). Use k = 2 or 4: for k = 6 and 8 this Laplacian has complex
+ * eigenvalues and the solution grows without bound.
  *
  * Prints the membrane as a matrix:
  *   gnuplot> set pm3d map
@@ -13,6 +14,7 @@
 
 #include "mole.h"
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 
 using namespace std;
@@ -29,15 +31,11 @@ int main() {
   Real dx = (b - a) / m;
   Real dy = (d - c) / n;
 
-  // Mimetic operators
+  // Mimetic operator
   Laplacian L(k, m, n, dx, dy);
-  RobinBC BC(k, m, dx, n, dy, 1, 0); // Dirichlet BC
-  sp_mat Lsp = (sp_mat)L + (sp_mat)BC;
+  sp_mat Lsp = L;
 
-  Interpol I(m, n, 0.5, 0.5);        // centres -> faces
-  Interpol I2(true, m, n, 0.5, 0.5); // faces -> centres
-
-  Real speed = 1;  // (T/p) Tension over density
+  Real speed = 1;  // sqrt(T/p), with T/p the tension over the density
   Real TIME = 1;   // Simulation time
   Real dt = std::min(dx, dy) / (2 * speed); // CFL
 
@@ -52,24 +50,30 @@ int main() {
     ygrid(j) = c + (j - 0.5) * dy;
   ygrid(n + 1) = d;
 
-  // Initial condition: position sin(pi x) sin(pi y), velocity zero
+  // Initial condition: position sin(pi x) sin(pi y), velocity zero. The
+  // velocity lives where the position does
   vec uold((m + 2) * (n + 2));
   for (int j = 0; j < n + 2; ++j)
     for (int i = 0; i < m + 2; ++i)
       uold(j * (m + 2) + i) =
           sin(datum::pi * xgrid(i)) * sin(datum::pi * ygrid(j));
 
-  vec vold(2 * m * n + m + n, fill::zeros);
+  vec vold((m + 2) * (n + 2), fill::zeros);
 
-  // Premultiply I and I2
-  sp_mat Idt = dt * (sp_mat)I;
-  sp_mat I2dt = 0.5 * dt * (sp_mat)I2;
+  // TIME/dt is an integer but for roundoff, and can come out a hair under
+  // it: take that integer, or the run stops one step early. The MATLAB
+  // example rounds it.
+  Real last = TIME / dt;
+  int nsteps = (int)std::floor(last);
+  if (last - nsteps > 1.0 - 1e-8)
+    nsteps += 1;
 
-  for (int t = 1; t <= (int)(TIME / dt); ++t) {
-    // Position Verlet
-    uold = uold + I2dt * vold;
-    vec vnew = vold + Idt * (speed * speed * (Lsp * uold));
-    vec unew = uold + I2dt * vnew;
+  // nsteps steps of size dt reach TIME
+  for (int t = 0; t < nsteps; ++t) {
+    // Position Verlet, 2nd-order in time
+    uold = uold + 0.5 * dt * vold;
+    vec vnew = vold + dt * (speed * speed * (Lsp * uold));
+    vec unew = uold + 0.5 * dt * vnew;
 
     uold = unew;
     vold = vnew;

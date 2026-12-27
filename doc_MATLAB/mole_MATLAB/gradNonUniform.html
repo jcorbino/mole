@@ -31,8 +31,17 @@
 
  Parameters:
                 k : Order of accuracy
-                ticks : Centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]
-                        (including the boundaries!)</pre></div>
+                ticks : Cell centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]
+                        (including the boundaries!)
+
+ The order k is reached when the ticks are the images x(xi) of a uniform
+ staggered grid under a smooth stretching x. The cell centers are then not
+ the midpoints of the edges: built on the midpoints, the operator is of
+ order 2 for every k. For m cells,
+
+      ticks = interpolFacesToCentersG1D(k, m)*edges(:);
+
+ gives the cell centers to order k from the edges, boundaries included.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -53,24 +62,33 @@ This function is called by:
 0004 <span class="comment">%</span>
 0005 <span class="comment">% Parameters:</span>
 0006 <span class="comment">%                k : Order of accuracy</span>
-0007 <span class="comment">%                ticks : Centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]</span>
+0007 <span class="comment">%                ticks : Cell centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]</span>
 0008 <span class="comment">%                        (including the boundaries!)</span>
-0009 
-0010     <span class="comment">% Get uniform operator without scaling</span>
-0011     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, length(ticks)-2, 1);
-0012     
-0013     [m, ~] = size(G);
-0014     
-0015     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
-0016     <span class="keyword">if</span> size(ticks, 1) == 1
-0017         J = spdiags((G*ticks').^-1, 0, m, m);
-0018     <span class="keyword">else</span>
-0019         J = spdiags((G*ticks).^-1, 0, m, m);
-0020     <span class="keyword">end</span>
+0009 <span class="comment">%</span>
+0010 <span class="comment">% The order k is reached when the ticks are the images x(xi) of a uniform</span>
+0011 <span class="comment">% staggered grid under a smooth stretching x. The cell centers are then not</span>
+0012 <span class="comment">% the midpoints of the edges: built on the midpoints, the operator is of</span>
+0013 <span class="comment">% order 2 for every k. For m cells,</span>
+0014 <span class="comment">%</span>
+0015 <span class="comment">%      ticks = interpolFacesToCentersG1D(k, m)*edges(:);</span>
+0016 <span class="comment">%</span>
+0017 <span class="comment">% gives the cell centers to order k from the edges, boundaries included.</span>
+0018 
+0019     <span class="comment">% Get uniform operator without scaling</span>
+0020     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, length(ticks)-2, 1);
 0021     
-0022     <span class="comment">% This is the non-uniform operator</span>
-0023     G = J*G;
-0024 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0022     [m, ~] = size(G);
+0023     
+0024     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
+0025     <span class="keyword">if</span> size(ticks, 1) == 1
+0026         J = spdiags((G*ticks').^-1, 0, m, m);
+0027     <span class="keyword">else</span>
+0028         J = spdiags((G*ticks).^-1, 0, m, m);
+0029     <span class="keyword">end</span>
+0030     
+0031     <span class="comment">% This is the non-uniform operator</span>
+0032     G = J*G;
+0033 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 08:59:37 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

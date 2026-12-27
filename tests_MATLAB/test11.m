@@ -20,7 +20,7 @@ if ~isequal(size(interpol(m, 0.5)), [m+1, m+2]) || ...
    ~isequal(size(interpol2D(m, n, 0.5, 0.5)), [(m+1)*n+m*(n+1), (m+2)*(n+2)]) || ...
    ~isequal(size(interpol3D(m, n, o, 0.5, 0.5, 0.5)), ...
             [(m+1)*n*o+m*(n+1)*o+m*n*(o+1), (m+2)*(n+2)*(o+2)]) || ...
-   ~isequal(size(interpolD(m, 0.5)), [m+2, m+1])   % Faces -> centres
+   ~isequal(size(interpolD(m, 0.5)), [m+2, m+1])   % Faces -> centers
     fprintf("Test FAILED! (dimensions)\n");
     return
 end
@@ -33,7 +33,7 @@ if ~(norm(interpol(m, 0.5)*ones(m+2, 1)-1, inf) <= tol) || ...
     return
 end
 
-% ---- Order: interpolate sin(x) from cell centres to faces on [0, 2*pi] ----
+% ---- Order: interpolate sin(x) from cell centers to faces on [0, 2*pi] ----
 cs = [0.5 0 1];
 rate = zeros(1, 3);
 for j = 1 : 3
@@ -64,7 +64,7 @@ if ~(norm(full(I(1, :)-I(end, :))) <= tol) || ...
     return
 end
 
-% With an off-centre coefficient the two weights differ, and the seam has to
+% With an off-center coefficient the two weights differ, and the seam has to
 % take them as every other node does: c for the cell to its left, which
 % there is the last one. Between the m cells and the m distinct nodes the
 % interpolator is then a circulant
@@ -74,7 +74,7 @@ C = full(I(2:end, 2:end-1));
 if ~(norm(full(I(1, :)-I(end, :))) <= tol) || ...
    ~(norm(C-circshift(C, [1 1]), 1) <= tol) || ...
    ~(abs(C(1, 1)-c) <= tol) || ~(abs(C(1, 2)-(1-c)) <= tol)
-    fprintf("Test FAILED! (periodic interpolator, off-centre)\n");
+    fprintf("Test FAILED! (periodic interpolator, off-center)\n");
     return
 end
 

@@ -5,6 +5,9 @@ function D = div2DNonUniform(k, xticks, yticks)
 %                k : Order of accuracy
 %                xticks : Edges' ticks (x-axis)
 %                yticks : Edges' ticks (y-axis)
+%
+% As in divNonUniform, the divergence is returned at the images of the cell
+% centers of the uniform grid, which are not the midpoints of the edges.
 
     Dx = divNonUniform(k, xticks);
     Dy = divNonUniform(k, yticks);

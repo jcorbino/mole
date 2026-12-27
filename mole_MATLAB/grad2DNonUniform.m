@@ -3,9 +3,13 @@ function G = grad2DNonUniform(k, xticks, yticks)
 %
 % Parameters:
 %                k : Order of accuracy
-%                xticks : Centers' ticks (x-axis)
-%                yticks : Centers' ticks (y-axis)
+%                xticks : Cell centers' ticks (x-axis)
+%                yticks : Cell centers' ticks (y-axis)
 %                         (including the boundaries!)
+%
+% As in gradNonUniform, the cell centers must be the images of those of
+% the uniform grid and not the midpoints of the edges, or the operator is
+% of order 2 for every k.
 
     Gx = gradNonUniform(k, xticks);
     Gy = gradNonUniform(k, yticks);

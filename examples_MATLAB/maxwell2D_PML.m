@@ -1,10 +1,10 @@
 % 2D TMz Maxwell Solver with Mimetic Operators + split-field PML (Gaussian pulse)
 %
-% A Gaussian pulse in E_z radiates from the centre of the unit square and is
+% A Gaussian pulse in E_z radiates from the center of the unit square and is
 % absorbed by a perfectly matched layer (Berenger's split-field PML).
 %
 % Unknowns, in normalized units (c = 1), flattened with x running fastest:
-%   E : E_z at the cell centres and boundary nodes, (mx+2)*(my+2) values
+%   E : E_z at the cell centers and boundary nodes, (mx+2)*(my+2) values
 %   B : the rotated magnetic field (-B_y, B_x), i.e. -B_y on the vertical
 %       edges followed by B_x on the horizontal edges, so that Maxwell's
 %       equations read

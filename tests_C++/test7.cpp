@@ -127,7 +127,7 @@ int main() {
         D = Divergence(k, N[0], N[1], N[2], h[0], h[1], h[2], true);
       sp_mat Dabs = abs(D);
 
-      // Signed distance of the cell centres to the seam, and the faces
+      // Signed distance of the cell centers to the seam, and the faces
       vec s[3], xf[3];
       for (int a = 0; a < dim; ++a) {
         s[a].set_size(N[a]);
@@ -144,7 +144,7 @@ int main() {
       Real worst = 0, least = datum::inf;
       u32 before = 0; // Faces of the components before this one
       for (int c = 0; c < dim; ++c) {
-        // The faces of this component: nodes along c, centres across
+        // The faces of this component: nodes along c, centers across
         int F[3] = {1, 1, 1};
         for (int a = 0; a < dim; ++a)
           F[a] = N[a] + (a == c);

@@ -38,7 +38,7 @@ for k = [2 4 6 8]
     end
 
     % curl2D takes the field as two functions and returns dV/dx-dU/dy at
-    % the cell centres, which is exact for polynomials of degree k
+    % the cell centers, which is exact for polynomials of degree k
     dx = 0.5; dy = 0.25;
     [Xc, Yc] = ndgrid(dx/2 : dx : m*dx, dy/2 : dy : n*dy);
     for d = [1 k]
@@ -79,7 +79,7 @@ for k = [2 4 6 8]
     end
 
     % F = (2y-z+1, 3z+x, x-4y+2), whose curl is (-7, -2, -1). Each component
-    % lives on the faces across its own axis: nodes along that axis, centres
+    % lives on the faces across its own axis: nodes along that axis, centers
     % (with the two boundary points) along the others. ndgrid: x runs fastest.
     xf = (0:m)*dx; yf = (0:n)*dy; zf = (0:o)*dz;
     xc = [0 dx/2 : dx : m*dx-dx/2 m*dx];

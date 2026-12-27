@@ -18,32 +18,39 @@
 #include "mixedbc.h"
 #include "robinbc.h"
 
+// The operators are cast to a reference to their base class: a cast to sp_mat
+// itself, (sp_mat)op, would copy the whole operator on every product
+
 inline sp_mat operator*(const Divergence &div, const Gradient &grad) {
-  return (sp_mat)div * (sp_mat)grad;
+  return static_cast<const sp_mat &>(div) * static_cast<const sp_mat &>(grad);
 }
 
 inline sp_mat operator+(const Laplacian &lap, const RobinBC &bc) {
-  return (sp_mat)lap + (sp_mat)bc;
+  return static_cast<const sp_mat &>(lap) + static_cast<const sp_mat &>(bc);
 }
 
 inline sp_mat operator+(const Laplacian &lap, const MixedBC &bc) {
-  return (sp_mat)lap + (sp_mat)bc;
+  return static_cast<const sp_mat &>(lap) + static_cast<const sp_mat &>(bc);
 }
 
 inline vec operator*(const Divergence &div, const vec &v) {
-  return (sp_mat)div * v;
+  return static_cast<const sp_mat &>(div) * v;
 }
 
 inline vec operator*(const Gradient &grad, const vec &v) {
-  return (sp_mat)grad * v;
+  return static_cast<const sp_mat &>(grad) * v;
 }
 
 inline vec operator*(const Laplacian &lap, const vec &v) {
-  return (sp_mat)lap * v;
+  return static_cast<const sp_mat &>(lap) * v;
 }
 
-inline vec operator*(const Curl &C, const vec &v) { return (sp_mat)C * v; }
+inline vec operator*(const Curl &C, const vec &v) {
+  return static_cast<const sp_mat &>(C) * v;
+}
 
-inline vec operator*(const Interpol &I, const vec &v) { return (sp_mat)I * v; }
+inline vec operator*(const Interpol &I, const vec &v) {
+  return static_cast<const sp_mat &>(I) * v;
+}
 
 #endif // OPERATORS_H

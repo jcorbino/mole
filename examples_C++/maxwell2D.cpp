@@ -2,7 +2,7 @@
  * 2D TMz Maxwell solver using mimetic operators and leapfrog.
  * C++ counterpart of examples_MATLAB/maxwell2D.m
  *
- * E lives at cell centres, B on the faces, so Gradient takes E to B's home and
+ * E lives at cell centers, B on the faces, so Gradient takes E to B's home and
  * Divergence brings B back -- the staggering the scheme wants, for free.
  *
  * Prints the electric field as a matrix:

@@ -6,7 +6,7 @@
  *   3. Second-order accurate at c = 0.5, but only first-order for any other
  *      coefficient -- upwinding trades that order for its numerical diffusion
  *   4. The periodic interpolator wraps: its two boundary-node rows agree, it
- *      never reads the boundary unknowns, and with an off-centre coefficient
+ *      never reads the boundary unknowns, and with an off-center coefficient
  *      the seam takes the two weights as every other node does
  */
 
@@ -32,7 +32,7 @@ static Real norm_or_nan(const vec &v) {
   return v.has_nan() ? datum::nan : norm(v);
 }
 
-// Interpolate sin(x) from cell centres to faces on [0,2pi]
+// Interpolate sin(x) from cell centers to faces on [0,2pi]
 static Real interp_err(int m, Real c) {
   Real L = 2 * datum::pi;
   Real dx = L / m;
@@ -64,7 +64,7 @@ int main() {
         I3.n_cols != (u32)((m + 2) * (n + 2) * (o + 2)))
       fail();
 
-    // Faces -> centres, the second type
+    // Faces -> centers, the second type
     Interpol J1(true, m, 0.5);
     if (J1.n_rows != (u32)(m + 2) || J1.n_cols != (u32)(m + 1))
       fail();
@@ -115,7 +115,7 @@ int main() {
         !(norm_or_nan(vec(mat(Is.col(m + 1)))) <= tol))
       fail();
 
-    // With an off-centre coefficient the two weights differ, and the seam has
+    // With an off-center coefficient the two weights differ, and the seam has
     // to take them as every other node does: c for the cell to its left,
     // which there is the last one. Between the m cells and the m distinct
     // nodes the interpolator is then a circulant

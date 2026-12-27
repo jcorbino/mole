@@ -5,6 +5,17 @@ function D = divNonUniform(k, ticks)
 % Parameters:
 %                k : Order of accuracy
 %                ticks : Edges' ticks e.g. [0 0.1 0.15 0.2 0.3 0.4 0.45]
+%
+% The order k is reached when the edges are the images x(xi) of a uniform
+% grid under a smooth stretching x. The divergence is then returned at the
+% images of the cell centers of that uniform grid, which are not the
+% midpoints of the edges: taken at the midpoints, it is of order 2 for
+% every k. For m cells,
+%
+%      centers = interpolFacesToCentersG1D(k, m)*ticks(:);
+%
+% gives those cell centers to order k, boundaries included, as
+% gradNonUniform takes them.
 
     % Get uniform operator without scaling
     D = div(k, length(ticks)-1, 1);

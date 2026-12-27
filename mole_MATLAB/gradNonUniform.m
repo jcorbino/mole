@@ -4,8 +4,17 @@ function G = gradNonUniform(k, ticks)
 %
 % Parameters:
 %                k : Order of accuracy
-%                ticks : Centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]
+%                ticks : Cell centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]
 %                        (including the boundaries!)
+%
+% The order k is reached when the ticks are the images x(xi) of a uniform
+% staggered grid under a smooth stretching x. The cell centers are then not
+% the midpoints of the edges: built on the midpoints, the operator is of
+% order 2 for every k. For m cells,
+%
+%      ticks = interpolFacesToCentersG1D(k, m)*edges(:);
+%
+% gives the cell centers to order k from the edges, boundaries included.
 
     % Get uniform operator without scaling
     G = grad(k, length(ticks)-2, 1);

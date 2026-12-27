@@ -35,6 +35,13 @@ public:
   static sp_mat spjoin_cols_mole(const sp_mat &A, const sp_mat &B);
 
   static vec spsolve_eigen(const sp_mat &A, const vec &b);
+
+  // Weights of the mimetic quadrature of a one-dimensional operator A of unit
+  // step: the w that solves A'*w = (-1, 0, ..., 0, 1)', where A holds the cell
+  // rows of the divergence, or the gradient. The rows of A add up to zero, so
+  // the last equation follows from the others: it is left out, and the rest
+  // are solved by Gaussian elimination with partial pivoting
+  static vec weights(const sp_mat &A);
 };
 
 #endif // UTILS_H

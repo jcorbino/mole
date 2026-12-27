@@ -1,4 +1,5 @@
 #include "gradient.h"
+#include "divergence.h"
 #include <vector>
 
 namespace {
@@ -44,7 +45,7 @@ u32 wrapCell(int p, u32 m) {
 
 // 1-D Constructor
 Gradient::Gradient(u16 k, u32 m, Real dx, bool periodic)
-    : sp_mat(m + 1, m + 2) {
+    : sp_mat(m + 1, m + 2), order(k), wraps(periodic), cells{m}, steps{dx} {
   assert(!(k % 2));
   assert(k > 1 && k < 9);
   assert(m >= 2 * k);
@@ -61,9 +62,6 @@ Gradient::Gradient(u16 k, u32 m, Real dx, bool periodic)
     for (u32 i = 0; i < m + 1; i++)
       for (size_t t = 0; t < S.size(); t++)
         at(i, wrapCell(static_cast<int>(i) + offS[t], m) + 1) += S[t];
-
-    // No one-sided closures, so the mimetic weights are uniform.
-    P = ones<vec>(2 * k + 1);
 
     // Scaling
     *this /= dx;
@@ -85,8 +83,6 @@ Gradient::Gradient(u16 k, u32 m, Real dx, bool periodic)
       at(i, i) = -1.0;
       at(i, i + 1) = 1.0;
     }
-    // Weights
-    P = {3.0 / 8.0, 9.0 / 8.0, 1.0, 9.0 / 8.0, 3.0 / 8.0};
     break;
   case 4:
     // A
@@ -118,10 +114,6 @@ Gradient::Gradient(u16 k, u32 m, Real dx, bool periodic)
       at(i, i + 1) = 9.0 / 8.0;
       at(i, i + 2) = -1.0 / 24.0;
     }
-    // Weights
-    P = {1606.0 / 4535.0, 941.0 / 766.0, 1384.0 / 1541.0,
-         1371.0 / 1346.0, 701.0 / 700.0, 1371.0 / 1346.0,
-         1384.0 / 1541.0, 941.0 / 766.0, 1606.0 / 4535.0};
     break;
   case 6:
     // A
@@ -177,12 +169,6 @@ Gradient::Gradient(u16 k, u32 m, Real dx, bool periodic)
       at(i, i + 2) = -25.0 / 384.0;
       at(i, i + 3) = 3.0 / 640.0;
     }
-    // Weights
-    P = {420249.0 / 1331069.0,  2590978.0 / 1863105.0, 882762.0 / 1402249.0,
-         1677712.0 / 1359311.0, 239985.0 / 261097.0,   664189.0 / 657734.0,
-         756049.0 / 754729.0,   664189.0 / 657734.0,   239985.0 / 261097.0,
-         1677712.0 / 1359311.0, 882762.0 / 1402249.0,  2590978.0 / 1863105.0,
-         420249.0 / 1331069.0};
     break;
   case 8:
     // A
@@ -270,13 +256,6 @@ Gradient::Gradient(u16 k, u32 m, Real dx, bool periodic)
       at(i, i + 3) = 49.0 / 5120.0;
       at(i, i + 4) = -5.0 / 7168.0;
     }
-    // Weights
-    P = {267425.0 / 904736.0,   2307435.0 / 1517812.0, 847667.0 / 3066027.0,
-         4050911.0 / 2301238.0, 498943.0 / 1084999.0,  211042.0 / 170117.0,
-         2065895.0 / 2191686.0, 1262499.0 / 1258052.0, 1314891.0 / 1312727.0,
-         1262499.0 / 1258052.0, 2065895.0 / 2191686.0, 211042.0 / 170117.0,
-         498943.0 / 1084999.0,  4050911.0 / 2301238.0, 847667.0 / 3066027.0,
-         2307435.0 / 1517812.0, 267425.0 / 904736.0};
     break;
   }
 
@@ -302,6 +281,11 @@ Gradient::Gradient(u16 k, u32 m, u32 n, Real dx, Real dy, bool periodic) {
 
   // Dimensions = 2*m*n+m+n, (m+2)*(n+2)
   *this = Utils::spjoin_cols(G1, G2);
+
+  order = k;
+  wraps = periodic;
+  cells = {m, n};
+  steps = {dx, dy};
 }
 
 // 3-D Constructor
@@ -328,7 +312,64 @@ Gradient::Gradient(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
 
   // Dimensions = 3*m*n*o+m*n+m*o+n*o, (m+2)*(n+2)*(o+2)
   *this = Utils::spjoin_cols(G1, G2, G3);
+
+  order = k;
+  wraps = periodic;
+  cells = {m, n, o};
+  steps = {dx, dy, dz};
 }
 
-// Returns weights
-vec Gradient::getP() { return P; }
+// Weights of the m+1 faces of a one-dimensional grid
+vec Gradient::weights(u16 k, u32 m, Real dx, bool periodic) {
+  vec p(m + 1);
+
+  if (periodic) {
+    // Every face row is the same stencil, wrapped around the domain. The
+    // first face and the last are the same point, and share its weight
+    p.fill(dx);
+    p(0) = p(m) = dx / 2;
+  } else if (m <= 60) {
+    p = dx * Utils::weights(Gradient(k, m, 1.0));
+  } else {
+    // Away from the two ends the weights are the step to roundoff whatever m
+    // is, so a long grid takes its ends from one of 60 cells
+    const vec e = weights(k, 60, dx, false);
+    p.fill(dx);
+    p.head(30) = e.head(30);
+    p.tail(30) = e.tail(30);
+  }
+
+  return p;
+}
+
+// Returns weights. A face is a node along the axis it is normal to and a cell
+// center along the others: its weight is the product of those
+vec Gradient::getP() const {
+  const size_t d = cells.size();
+
+  if (d == 0)
+    return vec();
+  if (d == 1)
+    return weights(order, cells[0], steps[0], wraps);
+
+  // The weights of the cells are the divergence's, which needs one more cell
+  // than the gradient does
+  for (size_t a = 0; a < d; ++a) {
+    assert(cells[a] > 2u * order &&
+           "The weights need 2k+1 cells along each axis");
+    if (!(cells[a] > 2u * order))
+      return vec();
+  }
+
+  std::vector<vec> p(d), q(d);
+  for (size_t a = 0; a < d; ++a) {
+    p[a] = weights(order, cells[a], steps[a], wraps);
+    q[a] = Divergence::weights(order, cells[a], steps[a], wraps)
+               .subvec(1, cells[a]);
+  }
+
+  if (d == 2)
+    return join_cols(kron(q[1], p[0]), kron(p[1], q[0]));
+  return join_cols(kron(q[2], kron(q[1], p[0])), kron(q[2], kron(p[1], q[0])),
+                   kron(p[2], kron(q[1], q[0])));
+}

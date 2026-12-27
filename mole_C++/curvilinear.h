@@ -116,6 +116,44 @@ public:
                    cube &Yc, cube &Zc, cube &Xu, cube &Yu, cube &Zu, cube &Xv,
                    cube &Yv, cube &Zv, cube &Xw, cube &Yw, cube &Zw);
 
+  /**
+   * @brief Weights of the mimetic quadrature Q on a 2-D curvilinear grid
+   *
+   * @param k Order of accuracy
+   * @param X x-coordinates of the nodes, (m+1) by (n+1)
+   * @param Y y-coordinates of the nodes
+   * @return vec The weights of the (m+2)(n+2) centers, xi running fastest
+   *
+   * dot(Q, f) is the integral of a scalar field f given at the centers, as
+   * the curvilinear Laplacian takes it. grid gives the coordinates of those
+   * points; the field should be sampled there.
+   *
+   * The weights are those of Divergence::getQ at unit step along each
+   * logical axis, times the area of the cell. That area is the one the
+   * curvilinear Laplacian divides by, so the sum of L*f with these weights
+   * is the flux of the gradient through the boundary, to roundoff: the
+   * discrete Gauss theorem. With the curvilinear Divergence it holds to
+   * order k only. The quadrature is of order k, and the boundary points have
+   * no weight. On a Cartesian grid these are the weights of
+   * Divergence::getQ. They are MATLAB's weightsQ2DCurv.
+   */
+  static vec weightsQ(u16 k, const mat &X, const mat &Y);
+
+  /**
+   * @brief Weights of the mimetic quadrature Q on a 3-D curvilinear grid
+   *
+   * @param k Order of accuracy
+   * @param X x-coordinates of the nodes, (m+1) by (n+1) by (o+1)
+   * @param Y y-coordinates of the nodes
+   * @param Z z-coordinates of the nodes
+   * @return vec The weights of the (m+2)(n+2)(o+2) centers, xi running
+   *         fastest and zeta slowest
+   *
+   * See the 2-D ones: here the weights along each logical axis multiply the
+   * volume of the cell. They are MATLAB's weightsQ3DCurv.
+   */
+  static vec weightsQ(u16 k, const cube &X, const cube &Y, const cube &Z);
+
   // ------------------------------------------------------------------------
   // What follows is internal to the curvilinear constructors of Divergence,
   // Gradient, Laplacian and RobinBC

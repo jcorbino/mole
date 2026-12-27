@@ -14,6 +14,7 @@
 
 #include "utils.h"
 #include <cassert>
+#include <vector>
 
 /**
  * @brief Mimetic Gradient operator
@@ -105,20 +106,51 @@ public:
   Gradient(u16 k, const cube &X, const cube &Y, const cube &Z);
 
   /**
-   * @brief P Vector for the weighted inner product
+   * @brief Weights of the mimetic quadrature P, for the grid the operator was
+   *        built on
    *
-   * Set by the 1-D constructor only, and not for the grid the operator was
-   * built on: these are the weights of the faces of the smallest grid, 2k
-   * cells of unit spacing, stored to about six digits (all ones for the
-   * periodic operator). The 2-D, 3-D and curvilinear constructors leave it
-   * empty. MATLAB's weightsP(k, m, dx) gives the weights for any m.
+   * dot(P, u % v) is the integral of the dot product of two vector fields u
+   * and v given at the faces, laid out as the fields that the operator
+   * returns: m+1 entries in 1-D; the x-component at the (m+1)n faces normal
+   * to x followed by the y-component at the m(n+1) faces normal to y in 2-D;
+   * three such blocks in 3-D. x runs fastest in all of them.
    *
-   * @return vec Weights depend on the order of accuracy
+   * The weights are the ones that make the sum of the gradient telescope: in
+   * 1-D, for any field f given at the centers, dot(P, G*f) is
+   * f(m+1) - f(0), to roundoff. The quadrature is exact for the polynomials
+   * of degree k-1 in each variable, and its error is of order k. Away from
+   * the boundary the weights are the size of the cell; all of them are
+   * positive in 1-D.
+   *
+   * In 2-D and 3-D a face is a node along the axis it is normal to and a cell
+   * center along the others, and its weight is the product of that of P
+   * along the first and those of Divergence::getQ along the rest. Those need
+   * 2k+1 cells along every axis, one more than the gradient does: this is
+   * asserted, and with the assertions off the weights of a smaller grid are
+   * empty.
+   *
+   * With the periodic operator every face has the weight dx, but the first
+   * and the last along an axis, which are the same point and have dx/2 each.
+   *
+   * They are MATLAB's weightsP, weightsP2D and weightsP3D, and are computed
+   * when asked for: the operator stores none. With the curvilinear
+   * constructors they are empty.
+   *
+   * @return vec Weights of the faces
    */
-  vec getP();
+  vec getP() const;
 
 private:
-  vec P;
+  // Weights of the m+1 faces of a one-dimensional grid
+  static vec weights(u16 k, u32 m, Real dx, bool periodic);
+
+  // The grid the operator was built on, for getP: order, whether it is
+  // periodic, and the number of cells and the step along each axis (none on
+  // a curvilinear grid)
+  u16 order = 0;
+  bool wraps = false;
+  std::vector<u32> cells;
+  std::vector<Real> steps;
 };
 
 #endif // GRADIENT_H

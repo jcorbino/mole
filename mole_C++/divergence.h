@@ -14,6 +14,7 @@
 
 #include "utils.h"
 #include <cassert>
+#include <vector>
 
 /**
  * @brief Mimetic Divergence operator
@@ -110,20 +111,46 @@ public:
   Divergence(u16 k, const cube &X, const cube &Y, const cube &Z);
 
   /**
-   * @brief Q Vector for the weighted inner product
+   * @brief Weights of the mimetic quadrature Q, for the grid the operator was
+   *        built on
    *
-   * Set by the 1-D constructor only, and not for the grid the operator was
-   * built on: these are the weights of the cells of the smallest grid, 2k+1
-   * cells of unit spacing, stored to about six digits (all ones for the
-   * periodic operator). The 2-D, 3-D and curvilinear constructors leave it
-   * empty. MATLAB's weightsQ(k, m, dx) gives the weights for any m.
+   * dot(Q, f) is the integral of a scalar field f given at the centers, laid
+   * out as the fields that the operator returns: m+2 entries in 1-D,
+   * (m+2)(n+2) in 2-D and (m+2)(n+2)(o+2) in 3-D, with x running fastest. The
+   * boundary points hold no cell, and their weight is zero.
    *
-   * @return vec Weights depend on the order of accuracy
+   * The weights of the cells are the ones that make the sum of the divergence
+   * telescope: for any field v given at the faces, dot(Q, D*v) is the flux of
+   * v through the boundary, to roundoff. The quadrature is exact for the
+   * polynomials of degree k-1 in each variable, and its error is of order k.
+   * In 2-D and 3-D the weights are the products of those along each axis.
+   *
+   * Away from the boundary the weights are the size of the cell. At k = 8
+   * one of them near each end of an axis is negative (-1.05 times that), so
+   * Q integrates, but it is not a norm for k = 8. With the periodic operator
+   * every cell has the weight dx.
+   *
+   * They are MATLAB's weightsQ, weightsQ2D and weightsQ3D, and are computed
+   * when asked for: the operator stores none. With the curvilinear
+   * constructors they are empty: see Curvilinear::weightsQ.
+   *
+   * @return vec Weights of the centers
    */
-  vec getQ();
+  vec getQ() const;
 
 private:
-  vec Q;
+  friend class Gradient; // The weights of its faces need those of the cells
+
+  // Weights of the m+2 centers of a one-dimensional grid
+  static vec weights(u16 k, u32 m, Real dx, bool periodic);
+
+  // The grid the operator was built on, for getQ: order, whether it is
+  // periodic, and the number of cells and the step along each axis (none on
+  // a curvilinear grid)
+  u16 order = 0;
+  bool wraps = false;
+  std::vector<u32> cells;
+  std::vector<Real> steps;
 };
 
 #endif // DIVERGENCE_H

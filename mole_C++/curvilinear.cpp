@@ -778,7 +778,9 @@ struct Flux2D {
   uvec cells;    // Mask of the cell centers among the centers
 };
 
-Flux2D flux2D(u16 k, const mat &X0, const mat &Y0) {
+// The fluxes Fu and Fv take most of the time, and the areas need neither:
+// without them, the two are left empty
+Flux2D flux2D(u16 k, const mat &X0, const mat &Y0, bool fluxes = true) {
   u32 m = X0.n_rows;
   u32 n = X0.n_cols;
 
@@ -795,12 +797,6 @@ Flux2D flux2D(u16 k, const mat &X0, const mat &Y0) {
   Curvilinear::Operators1D a = Curvilinear::operators1D(k, m - 1);
   Curvilinear::Operators1D b = Curvilinear::operators1D(k, n - 1);
 
-  // d/dxi and d/deta of the field at the u-faces and at the v-faces
-  sp_mat Ue = spkron(b.S, a.G);
-  sp_mat Un = spkron(b.Tg, a.Ig) + spkron(b.Tb, a.Ib);
-  sp_mat Ve = spkron(b.Ig, a.Tg) + spkron(b.Ib, a.Tb);
-  sp_mat Vn = spkron(b.G, a.S);
-
   // Area vectors of the faces: the edge between the two nodes of a face,
   // turned by 90 degrees
   sp_mat Tu = spkron(sp_mat(b.S * b.D), identity(m));
@@ -810,9 +806,18 @@ Flux2D flux2D(u16 k, const mat &X0, const mat &Y0) {
   std::vector<vec> av = {-Curvilinear::metric(Tv, x[1]),
                          Curvilinear::metric(Tv, x[0])};
 
-  // Flux of the gradient across the faces
-  sp_mat Fu = Curvilinear::chainRule({Ue, Un}, xc, au, allRows(Ue.n_rows));
-  sp_mat Fv = Curvilinear::chainRule({Ve, Vn}, xc, av, allRows(Ve.n_rows));
+  sp_mat Fu, Fv;
+  if (fluxes) {
+    // d/dxi and d/deta of the field at the u-faces and at the v-faces
+    sp_mat Ue = spkron(b.S, a.G);
+    sp_mat Un = spkron(b.Tg, a.Ig) + spkron(b.Tb, a.Ib);
+    sp_mat Ve = spkron(b.Ig, a.Tg) + spkron(b.Ib, a.Tb);
+    sp_mat Vn = spkron(b.G, a.S);
+
+    // Flux of the gradient across the faces
+    Fu = Curvilinear::chainRule({Ue, Un}, xc, au, allRows(Ue.n_rows));
+    Fv = Curvilinear::chainRule({Ve, Vn}, xc, av, allRows(Ve.n_rows));
+  }
 
   // Mimetic divergence along xi and along eta
   sp_mat De = spkron(sp_mat(b.S.t()), a.D);
@@ -865,7 +870,9 @@ struct Flux3D {
   uvec cells; // Mask of the cell centers among the centers
 };
 
-Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
+// As in flux2D, without the fluxes Fu, Fv and Fw are left empty
+Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0,
+              bool fluxes = true) {
   u32 m = X0.n_rows;
   u32 n = X0.n_cols;
   u32 o = X0.n_slices;
@@ -884,19 +891,6 @@ Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
   Curvilinear::Operators1D b = Curvilinear::operators1D(k, n - 1);
   Curvilinear::Operators1D c = Curvilinear::operators1D(k, o - 1);
   sp_mat aSt = a.S.t(), bSt = b.S.t(), cSt = c.S.t();
-
-  // d/dxi, d/deta and d/dzeta of the field at the u-, v- and w-faces
-  sp_mat Ue = spkron(c.S, b.S, a.G);
-  sp_mat Un = spkron(c.S, spkron(b.Tg, a.Ig) + spkron(b.Tb, a.Ib));
-  sp_mat Uc = spkron(c.Tg, b.S, a.Ig) + spkron(c.Tb, b.S, a.Ib);
-
-  sp_mat Ve = spkron(c.S, spkron(b.Ig, a.Tg) + spkron(b.Ib, a.Tb));
-  sp_mat Vn = spkron(c.S, b.G, a.S);
-  sp_mat Vc = spkron(c.Tg, b.Ig, a.S) + spkron(c.Tb, b.Ib, a.S);
-
-  sp_mat We = spkron(c.Ig, b.S, a.Tg) + spkron(c.Ib, b.S, a.Tb);
-  sp_mat Wn = spkron(c.Ig, b.Tg, a.S) + spkron(c.Ib, b.Tb, a.S);
-  sp_mat Wc = spkron(c.G, b.S, a.S);
 
   // From the nodes of a line to its cell centers: derivative and
   // interpolation, the latter as in the staggered grid
@@ -937,10 +931,26 @@ Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
     aw[i] = Curvilinear::metric(WnE, En) - Curvilinear::metric(WeE, Ee);
   }
 
-  // Flux of the gradient across the faces
-  sp_mat Fu = Curvilinear::chainRule({Ue, Un, Uc}, xc, au, allRows(Ue.n_rows));
-  sp_mat Fv = Curvilinear::chainRule({Ve, Vn, Vc}, xc, av, allRows(Ve.n_rows));
-  sp_mat Fw = Curvilinear::chainRule({We, Wn, Wc}, xc, aw, allRows(We.n_rows));
+  sp_mat Fu, Fv, Fw;
+  if (fluxes) {
+    // d/dxi, d/deta and d/dzeta of the field at the u-, v- and w-faces
+    sp_mat Ue = spkron(c.S, b.S, a.G);
+    sp_mat Un = spkron(c.S, spkron(b.Tg, a.Ig) + spkron(b.Tb, a.Ib));
+    sp_mat Uc = spkron(c.Tg, b.S, a.Ig) + spkron(c.Tb, b.S, a.Ib);
+
+    sp_mat Ve = spkron(c.S, spkron(b.Ig, a.Tg) + spkron(b.Ib, a.Tb));
+    sp_mat Vn = spkron(c.S, b.G, a.S);
+    sp_mat Vc = spkron(c.Tg, b.Ig, a.S) + spkron(c.Tb, b.Ib, a.S);
+
+    sp_mat We = spkron(c.Ig, b.S, a.Tg) + spkron(c.Ib, b.S, a.Tb);
+    sp_mat Wn = spkron(c.Ig, b.Tg, a.S) + spkron(c.Ib, b.Tb, a.S);
+    sp_mat Wc = spkron(c.G, b.S, a.S);
+
+    // Flux of the gradient across the faces
+    Fu = Curvilinear::chainRule({Ue, Un, Uc}, xc, au, allRows(Ue.n_rows));
+    Fv = Curvilinear::chainRule({Ve, Vn, Vc}, xc, av, allRows(Ve.n_rows));
+    Fw = Curvilinear::chainRule({We, Wn, Wc}, xc, aw, allRows(We.n_rows));
+  }
 
   // Mimetic divergence along xi, eta and zeta
   sp_mat De = spkron(cSt, bSt, a.D);
@@ -1120,6 +1130,31 @@ Laplacian::Laplacian(u16 k, const cube &X, const cube &Y, const cube &Z) {
       w(r) = 1 / f.J(r);
 
   *this = scaleRows(w, sp_mat(f.De * f.Fu + f.Dn * f.Fv + f.Dc * f.Fw));
+}
+
+// ---------------------------------------------------------------------------
+// Weights of the quadrature: those of the Cartesian one at unit step along
+// each logical axis, times the area (the volume) of the cell that the
+// Laplacian divides by
+// ---------------------------------------------------------------------------
+
+vec Curvilinear::weightsQ(u16 k, const mat &X, const mat &Y) {
+  Flux2D f = flux2D(k, X, Y, false);
+
+  vec Qm = Divergence(k, f.m - 1, 1.0).getQ();
+  vec Qn = Divergence(k, f.n - 1, 1.0).getQ();
+
+  return kron(Qn, Qm) % abs(f.J);
+}
+
+vec Curvilinear::weightsQ(u16 k, const cube &X, const cube &Y, const cube &Z) {
+  Flux3D f = flux3D(k, X, Y, Z, false);
+
+  vec Qm = Divergence(k, f.m - 1, 1.0).getQ();
+  vec Qn = Divergence(k, f.n - 1, 1.0).getQ();
+  vec Qo = Divergence(k, f.o - 1, 1.0).getQ();
+
+  return kron(Qo, kron(Qn, Qm)) % abs(f.J);
 }
 
 // ---------------------------------------------------------------------------

@@ -174,3 +174,43 @@ sp_mat Utils::spjoin_cols_mole(const sp_mat &A, const sp_mat &B) {
 
   return result;
 }
+
+vec Utils::weights(const sp_mat &A) {
+  const u32 n = A.n_rows;
+
+  // The equations but the last, with the right-hand side as one more column
+  mat M(n, n + 1, fill::zeros);
+  for (sp_mat::const_iterator it = A.begin(); it != A.end(); ++it)
+    if (it.col() < n)
+      M(it.col(), it.row()) = *it;
+  M(0, n) = -1;
+
+  for (u32 c = 0; c < n; ++c) {
+    // Pivot
+    u32 p = c;
+    for (u32 r = c + 1; r < n; ++r)
+      if (std::abs(M(r, c)) > std::abs(M(p, c)))
+        p = r;
+    if (p != c)
+      for (u32 j = c; j <= n; ++j)
+        std::swap(M(p, j), M(c, j));
+    // Elimination: A is banded, so most of the rows are done already
+    for (u32 r = c + 1; r < n; ++r)
+      if (M(r, c) != 0) {
+        const Real f = M(r, c) / M(c, c);
+        for (u32 j = c; j <= n; ++j)
+          M(r, j) -= f * M(c, j);
+      }
+  }
+
+  // Back substitution
+  vec w(n);
+  for (u32 r = n; r-- > 0;) {
+    Real s = M(r, n);
+    for (u32 j = r + 1; j < n; ++j)
+      s -= M(r, j) * w(j);
+    w(r) = s / M(r, r);
+  }
+
+  return w;
+}

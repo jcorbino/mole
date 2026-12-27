@@ -105,7 +105,7 @@ sp_mat transverseLift(u32 m, u16 k, bool periodic) {
 
 // 1-D Constructor
 Divergence::Divergence(u16 k, u32 m, Real dx, bool periodic)
-    : sp_mat(m + 2, m + 1) {
+    : sp_mat(m + 2, m + 1), order(k), wraps(periodic), cells{m}, steps{dx} {
   assert(!(k % 2));
   assert(k > 1 && k < 9);
   assert(m > 2 * k);
@@ -127,9 +127,6 @@ Divergence::Divergence(u16 k, u32 m, Real dx, bool periodic)
       at(m + 1, wrapFace(static_cast<int>(m) + offC[t], m)) += C[t];
     }
 
-    // No one-sided closures, so the mimetic weights are uniform.
-    Q = ones<vec>(2 * k + 1);
-
     // Scaling
     *this /= dx;
     return;
@@ -141,8 +138,6 @@ Divergence::Divergence(u16 k, u32 m, Real dx, bool periodic)
       at(i, i - 1) = -1.0;
       at(i, i) = 1.0;
     }
-    // Weights
-    Q = {1.0, 1.0, 1.0, 1.0, 1.0};
     break;
   case 4:
     // A
@@ -164,10 +159,6 @@ Divergence::Divergence(u16 k, u32 m, Real dx, bool periodic)
       at(i, i) = 9.0 / 8.0;
       at(i, i + 1) = -1.0 / 24.0;
     }
-    // Weights
-    Q = {2186.0 / 1943.0, 2125.0 / 2828.0, 1441.0 / 1240.0,
-         648.0 / 673.0,   349.0 / 350.0,   648.0 / 673.0,
-         1441.0 / 1240.0, 2125.0 / 2828.0, 2186.0 / 1943.0};
     break;
   case 6:
     // A
@@ -209,11 +200,6 @@ Divergence::Divergence(u16 k, u32 m, Real dx, bool periodic)
       at(i, i + 1) = -25.0 / 384.0;
       at(i, i + 2) = 3.0 / 640.0;
     }
-    // Weights
-    Q = {2383.0 / 2005.0, 929.0 / 2002.0,  887.0 / 531.0,   3124.0 / 5901.0,
-         1706.0 / 1457.0, 457.0 / 467.0,   1057.0 / 1061.0, 457.0 / 467.0,
-         1706.0 / 1457.0, 3124.0 / 5901.0, 887.0 / 531.0,   929.0 / 2002.0,
-         2383.0 / 2005.0};
     break;
   case 8: {
     // A
@@ -245,11 +231,6 @@ Divergence::Divergence(u16 k, u32 m, Real dx, bool periodic)
       at(i, i + 2) = 49.0 / 5120.0;
       at(i, i + 3) = -5.0 / 7168.0;
     }
-    // Weights, as MATLAB's weightsQ gives them for m = 2k+1 cells
-    Q = {1.2493984198, 0.0740437194, 2.7307366282, -1.0504762033, 2.5544863254,
-         0.2780466144, 1.1778463577, 0.9884925198, 0.9948512374,  0.9884925198,
-         1.1778463577, 0.2780466144, 2.5544863254, -1.0504762033, 2.7307366282,
-         0.0740437194, 1.2493984198};
     break;
   }
   }
@@ -271,6 +252,11 @@ Divergence::Divergence(u16 k, u32 m, u32 n, Real dx, Real dy, bool periodic) {
 
   // Dimensions = (m+2)*(n+2), 2*m*n+m+n
   *this = Utils::spjoin_rows(D1, D2);
+
+  order = k;
+  wraps = periodic;
+  cells = {m, n};
+  steps = {dx, dy};
 }
 
 // 3-D Constructor
@@ -290,7 +276,45 @@ Divergence::Divergence(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
 
   // Dimensions = (m+2)*(n+2)*(o+2), 3*m*n*o+m*n+m*o+n*o
   *this = Utils::spjoin_rows(D1, D2, D3);
+
+  order = k;
+  wraps = periodic;
+  cells = {m, n, o};
+  steps = {dx, dy, dz};
 }
 
-// Returns weights
-vec Divergence::getQ() { return Q; }
+// Weights of the m+2 centers of a one-dimensional grid
+vec Divergence::weights(u16 k, u32 m, Real dx, bool periodic) {
+  vec q(m + 2, fill::zeros);
+
+  if (periodic) {
+    // Every cell row is the same stencil, wrapped around the domain
+    q.subvec(1, m).fill(dx);
+  } else if (m <= 60) {
+    q.subvec(1, m) = dx * Utils::weights(Divergence(k, m, 1.0).rows(1, m));
+  } else {
+    // Away from the two ends the weights are the step to roundoff whatever m
+    // is, so a long grid takes its ends from one of 60 cells
+    const vec e = weights(k, 60, dx, false);
+    q.subvec(1, m).fill(dx);
+    q.subvec(1, 30) = e.subvec(1, 30);
+    q.subvec(m - 29, m) = e.subvec(31, 60);
+  }
+
+  return q;
+}
+
+// Returns weights: the products of those along each axis, x running fastest
+vec Divergence::getQ() const {
+  vec Q;
+
+  for (size_t a = 0; a < cells.size(); ++a) {
+    const vec q = weights(order, cells[a], steps[a], wraps);
+    if (a == 0)
+      Q = q;
+    else
+      Q = kron(q, Q);
+  }
+
+  return Q;
+}

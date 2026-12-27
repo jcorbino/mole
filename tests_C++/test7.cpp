@@ -169,8 +169,8 @@ int main() {
               idx[a] = e;
               u32 row = idx[0] + (N[0] + 2) * (idx[1] + (N[1] + 2) * idx[2]);
               if (d < k) {
-                Real err = std::abs(v(row) - (d == 0)) /
-                           std::max(scale(row), (Real)1);
+                Real err =
+                    std::abs(v(row) - (d == 0)) / std::max(scale(row), (Real)1);
                 // The larger of the two, and a NaN if the error is one
                 worst = err > worst || err != err ? err : worst;
               } else {

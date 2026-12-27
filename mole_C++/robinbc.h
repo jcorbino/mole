@@ -33,7 +33,7 @@ public:
    * @param b Neumann coefficient
    */
   RobinBC(u16 k, u32 m, Real dx, Real a, Real b);
-  
+
   /**
    * @brief 2-D Constructor
    *
@@ -46,7 +46,7 @@ public:
    * @param b Neumann coefficient
    */
   RobinBC(u16 k, u32 m, Real dx, u32 n, Real dy, Real a, Real b);
-  
+
   /**
    * @brief 3-D Constructor
    *

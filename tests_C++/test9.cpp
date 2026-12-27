@@ -7,13 +7,15 @@
  *
  * The default operators are checked on their interior rows: the boundary rows
  * of a 1D Divergence are empty by construction, since a BC operator is meant to
- * fill them. The periodic operators are checked everywhere, having no such rows.
+ * fill them. The periodic operators are checked everywhere, having no such
+ * rows.
  *
- * A convergence rate is a blunt instrument for the boundary closures: on a field
- * whose truncation error is large, a closure coefficient wrong in the 11th digit
- * changes nothing measurable. So the closures are checked separately, by
- * polynomial exactness -- a k-th order operator must differentiate every
- * polynomial up to degree k exactly, with no truncation error to hide behind.
+ * A convergence rate is a blunt instrument for the boundary closures: on a
+ * field whose truncation error is large, a closure coefficient wrong in the
+ * 11th digit changes nothing measurable. So the closures are checked
+ * separately, by polynomial exactness -- a k-th order operator must
+ * differentiate every polynomial up to degree k exactly, with no truncation
+ * error to hide behind.
  */
 
 #include "mole.h"
@@ -88,8 +90,9 @@ static Real grad_periodic_err(int k, int m) {
   return maxabs((sp_mat)G * f - ex);
 }
 
-// Polynomial exactness. Sampling x^p on the grid an operator expects, its output
-// must be the exact derivative at every point it writes -- closures included.
+// Polynomial exactness. Sampling x^p on the grid an operator expects, its
+// output must be the exact derivative at every point it writes -- closures
+// included.
 static Real grad_poly_err(int k, int m) {
   Real dx = 1.0 / m;
   Gradient G(k, m, dx);

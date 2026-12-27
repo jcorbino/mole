@@ -19,17 +19,17 @@ using namespace std;
 using namespace arma;
 
 int main() {
-  int k = 2;    // Order of accuracy (spatial)
-  int m = 50;   // Number of cells
-  Real a = 0;   // Left boundary
-  Real b = 1;   // Right boundary
+  int k = 2;  // Order of accuracy (spatial)
+  int m = 50; // Number of cells
+  Real a = 0; // Left boundary
+  Real b = 1; // Right boundary
   Real dx = (b - a) / m;
 
   Laplacian L(k, m, dx);
   sp_mat Lsp = L;
 
-  Real c = 2;      // Wave propagation speed
-  Real TIME = 1;   // Simulation time
+  Real c = 2;             // Wave propagation speed
+  Real TIME = 1;          // Simulation time
   Real dt = dx / (2 * c); // CFL
 
   // 1D staggered grid

@@ -18,7 +18,7 @@ void periodicGradStencil(u16 k, std::vector<Real> &S, std::vector<int> &offS) {
     offS = {-2, -1, 0, 1};
     break;
   case 6:
-    S = {-3.0 / 640.0, 25.0 / 384.0, -75.0 / 64.0,
+    S = {-3.0 / 640.0, 25.0 / 384.0,  -75.0 / 64.0,
          75.0 / 64.0,  -25.0 / 384.0, 3.0 / 640.0};
     offS = {-3, -2, -1, 0, 1, 2};
     break;
@@ -301,14 +301,7 @@ Gradient::Gradient(u16 k, u32 m, u32 n, Real dx, Real dy, bool periodic) {
   sp_mat G2 = Utils::spkron(Gy, Im);
 
   // Dimensions = 2*m*n+m+n, (m+2)*(n+2)
-  if (m != n)
-    *this = Utils::spjoin_cols(G1, G2);
-  else {
-    sp_mat A1(2, 1);
-    sp_mat A2(2, 1);
-    A1(0, 0) = A2(1, 0) = 1.0;
-    *this = Utils::spkron(A1, G1) + Utils::spkron(A2, G2);
-  }
+  *this = Utils::spjoin_cols(G1, G2);
 }
 
 // 3-D Constructor
@@ -334,16 +327,7 @@ Gradient::Gradient(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
   sp_mat G3 = Utils::spkron(Utils::spkron(Gz, In), Im);
 
   // Dimensions = 3*m*n*o+m*n+m*o+n*o, (m+2)*(n+2)*(o+2)
-  if ((m != n) || (n != o))
-    *this = Utils::spjoin_cols(Utils::spjoin_cols(G1, G2), G3);
-  else {
-    sp_mat A1(3, 1);
-    sp_mat A2(3, 1);
-    sp_mat A3(3, 1);
-    A1(0, 0) = A2(1, 0) = A3(2, 0) = 1.0;
-    *this =
-        Utils::spkron(A1, G1) + Utils::spkron(A2, G2) + Utils::spkron(A3, G3);
-  }
+  *this = Utils::spjoin_cols(G1, G2, G3);
 }
 
 // Returns weights

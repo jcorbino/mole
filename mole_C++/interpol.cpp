@@ -42,14 +42,7 @@ Interpol::Interpol(u32 m, u32 n, Real c1, Real c2, bool periodic) {
   sp_mat I2 = Utils::spkron(Iy, Im);
 
   // Dimensions = 2*m*n+m+n, (m+2)*(n+2)
-  if (m != n)
-    *this = Utils::spjoin_cols(I1, I2);
-  else {
-    sp_mat A1(2, 1);
-    sp_mat A2(2, 1);
-    A1(0, 0) = A2(1, 0) = 1.0;
-    *this = Utils::spkron(A1, I1) + Utils::spkron(A2, I2);
-  }
+  *this = Utils::spjoin_cols(I1, I2);
 }
 
 // 3-D Constructor
@@ -75,16 +68,7 @@ Interpol::Interpol(u32 m, u32 n, u32 o, Real c1, Real c2, Real c3,
   sp_mat I3 = Utils::spkron(Utils::spkron(Iz, In), Im);
 
   // Dimensions = 3*m*n*o+m*n+m*o+n*o, (m+2)*(n+2)*(o+2)
-  if ((m != n) || (n != o))
-    *this = Utils::spjoin_cols(Utils::spjoin_cols(I1, I2), I3);
-  else {
-    sp_mat A1(3, 1);
-    sp_mat A2(3, 1);
-    sp_mat A3(3, 1);
-    A1(0, 0) = A2(1, 0) = A3(2, 0) = 1.0;
-    *this =
-        Utils::spkron(A1, I1) + Utils::spkron(A2, I2) + Utils::spkron(A3, I3);
-  }
+  *this = Utils::spjoin_cols(I1, I2, I3);
 }
 
 // 1-D Constructor for second type
@@ -142,5 +126,5 @@ Interpol::Interpol(bool /* type */, u32 m, u32 n, u32 o, Real c1, Real c2,
   sp_mat Sy = Utils::spkron(Utils::spkron(Io, Iy), Im);
   sp_mat Sz = Utils::spkron(Utils::spkron(Iz, In), Im);
 
-  *this = Utils::spjoin_rows(Utils::spjoin_rows(Sx, Sy), Sz);
+  *this = Utils::spjoin_rows(Sx, Sy, Sz);
 }

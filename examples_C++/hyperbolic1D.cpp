@@ -69,7 +69,7 @@ int main() {
   vec U2 = U + 0.5 * (A * U); // one Euler step to start
   // U2 is at time dt here, so n_steps-1 more steps reach t
   for (int i = 1; i < n_steps; ++i) {
-    vec U3 = U + A * U2;      // leapfrog
+    vec U3 = U + A * U2; // leapfrog
     U = U2;
     U2 = U3;
   }

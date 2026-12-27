@@ -71,8 +71,8 @@ public:
    *        field lives here
    * @param Yv y-coordinates of the v-faces
    */
-  static void grid(u16 k, const mat &X, const mat &Y, mat &Xc, mat &Yc,
-                   mat &Xu, mat &Yu, mat &Xv, mat &Yv);
+  static void grid(u16 k, const mat &X, const mat &Y, mat &Xc, mat &Yc, mat &Xu,
+                   mat &Yu, mat &Xv, mat &Yv);
 
   /**
    * @brief Staggered grid of the 3-D curvilinear operators: the centers
@@ -85,8 +85,8 @@ public:
    * @param Yc y-coordinates of the centers
    * @param Zc z-coordinates of the centers
    */
-  static void grid(u16 k, const cube &X, const cube &Y, const cube &Z,
-                   cube &Xc, cube &Yc, cube &Zc);
+  static void grid(u16 k, const cube &X, const cube &Y, const cube &Z, cube &Xc,
+                   cube &Yc, cube &Zc);
 
   /**
    * @brief Staggered grid of the 3-D curvilinear operators: the centers and
@@ -112,9 +112,9 @@ public:
    * @param Yw y-coordinates of the w-faces
    * @param Zw z-coordinates of the w-faces
    */
-  static void grid(u16 k, const cube &X, const cube &Y, const cube &Z,
-                   cube &Xc, cube &Yc, cube &Zc, cube &Xu, cube &Yu, cube &Zu,
-                   cube &Xv, cube &Yv, cube &Zv, cube &Xw, cube &Yw, cube &Zw);
+  static void grid(u16 k, const cube &X, const cube &Y, const cube &Z, cube &Xc,
+                   cube &Yc, cube &Zc, cube &Xu, cube &Yu, cube &Zu, cube &Xv,
+                   cube &Yv, cube &Zv, cube &Xw, cube &Yw, cube &Zw);
 
   // ------------------------------------------------------------------------
   // What follows is internal to the curvilinear constructors of Divergence,
@@ -169,8 +169,8 @@ public:
    * for linear fields on any grid.
    */
   static sp_mat chainRule(const std::vector<sp_mat> &F,
-                          const std::vector<vec> &x,
-                          const std::vector<vec> &a, const uvec &rows);
+                          const std::vector<vec> &x, const std::vector<vec> &a,
+                          const uvec &rows);
 
   /**
    * @brief The same, along the Cartesian axis c (0 = x, 1 = y, 2 = z)

@@ -215,8 +215,8 @@ int main() {
         mat F = exp(0.5 * Xc) % sin(1.2 * Yc + 0.3);
         mat Fx = 0.5 * F;
         mat Fy = 1.2 * exp(0.5 * Xc) % cos(1.2 * Yc + 0.3);
-        mat r = reshape(sp_mat(RobinBC(k, Xs, Ys, 0, 1)) * vectorise(F),
-                        mm + 2, nn + 2);
+        mat r = reshape(sp_mat(RobinBC(k, Xs, Ys, 0, 1)) * vectorise(F), mm + 2,
+                        nn + 2);
         err[2][q] = 0;
         for (int j = 0; j <= nn + 1; ++j)
           for (int i = 0; i <= mm + 1; ++i) {
@@ -225,8 +225,10 @@ int main() {
             // Logical coordinates of the center
             Real s = i == 0 ? 0 : (i == mm + 1 ? 1 : (i - 0.5) / mm);
             Real t = j == 0 ? 0 : (j == nn + 1 ? 1 : (j - 0.5) / nn);
-            Real xs = cos(0.5 * pi * t), ys = sin(0.5 * pi * t) - 0.1 * sin(2 * s);
-            Real xt = -0.5 * pi * (1 + s) * sin(0.5 * pi * t) + 0.15 * cos(3 * t);
+            Real xs = cos(0.5 * pi * t),
+                 ys = sin(0.5 * pi * t) - 0.1 * sin(2 * s);
+            Real xt =
+                -0.5 * pi * (1 + s) * sin(0.5 * pi * t) + 0.15 * cos(3 * t);
             Real yt = 0.5 * pi * (1 + s) * cos(0.5 * pi * t);
             Real nx, ny;
             if (j == 0 || j == nn + 1) {
@@ -371,7 +373,8 @@ int main() {
           Z(i, j, l) = 2 + dz * l;
         }
     {
-      sp_mat D = Divergence(k, X, Y, Z), Dc = Divergence(k, m, n, o, dx, dy, dz);
+      sp_mat D = Divergence(k, X, Y, Z),
+             Dc = Divergence(k, m, n, o, dx, dy, dz);
       sp_mat G = Gradient(k, X, Y, Z), Gc = Gradient(k, m, n, o, dx, dy, dz);
       sp_mat L = Laplacian(k, X, Y, Z), Lc = Laplacian(k, m, n, o, dx, dy, dz);
       sp_mat R = RobinBC(k, X, Y, Z, 0.3, 1.7);
@@ -393,17 +396,16 @@ int main() {
         }
     {
       cube Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw;
-      Curvilinear::grid(k, X, Y, Z, Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw,
-                        Yw, Zw);
+      Curvilinear::grid(k, X, Y, Z, Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw,
+                        Zw);
       sp_mat D = Divergence(k, X, Y, Z);
       sp_mat G = Gradient(k, X, Y, Z);
       sp_mat L = Laplacian(k, X, Y, Z);
 
       vec f = vectorise(1.5 + 2 * Xc - 3 * Yc + 0.5 * Zc);
-      vec U = join_cols(
-          join_cols(vectorise(2 + 3 * Xu - 1.5 * Yu + 0.7 * Zu),
-                    vectorise(-1 + 0.5 * Xv + 4 * Yv - 2 * Zv)),
-          vectorise(1 - Xw + 2 * Yw - 5 * Zw));
+      vec U = join_cols(join_cols(vectorise(2 + 3 * Xu - 1.5 * Yu + 0.7 * Zu),
+                                  vectorise(-1 + 0.5 * Xv + 4 * Yv - 2 * Zv)),
+                        vectorise(1 - Xw + 2 * Yw - 5 * Zw));
       vec d = D * U, g = G * f, l = L * f;
       Real Lsize = maxabs(L);
 
@@ -411,7 +413,8 @@ int main() {
         for (int j = 0; j <= n + 1; ++j)
           for (int i = 0; i <= m + 1; ++i) {
             int p = i + (m + 2) * (j + (n + 2) * ll);
-            bool inner = i > 0 && i <= m && j > 0 && j <= n && ll > 0 && ll <= o;
+            bool inner =
+                i > 0 && i <= m && j > 0 && j <= n && ll > 0 && ll <= o;
             if (!(std::abs(d(p) - (inner ? 2 : 0)) <= tol) ||
                 !(std::abs(l(p)) <= tol * Lsize))
               fail("linear fields, 3-D");

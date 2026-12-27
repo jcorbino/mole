@@ -60,7 +60,8 @@ int main() {
     if (I2.n_rows != (u32)((m + 1) * n + m * (n + 1)) ||
         I2.n_cols != (u32)((m + 2) * (n + 2)))
       fail();
-    if (I3.n_rows != (u32)((m + 1) * n * o + m * (n + 1) * o + m * n * (o + 1)) ||
+    if (I3.n_rows !=
+            (u32)((m + 1) * n * o + m * (n + 1) * o + m * n * (o + 1)) ||
         I3.n_cols != (u32)((m + 2) * (n + 2) * (o + 2)))
       fail();
 
@@ -125,7 +126,8 @@ int main() {
     mat C = A.submat(1, 1, m, m);
     if (!(norm_or_nan(vec((A.row(0) - A.row(m)).t())) <= tol) ||
         !(maxabs(C - shift(shift(C, 1, 0), 1, 1)) <= tol) ||
-        !(std::abs(C(0, 0) - c) <= tol) || !(std::abs(C(0, 1) - (1 - c)) <= tol))
+        !(std::abs(C(0, 0) - c) <= tol) ||
+        !(std::abs(C(0, 1) - (1 - c)) <= tol))
       fail();
   }
 

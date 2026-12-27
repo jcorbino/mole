@@ -81,9 +81,9 @@ Curl::Curl(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz) {
   // Row 1: [  Z1     -dFy_dz    dFz_dy  ]  Cx = dFz/dy - dFy/dz
   // Row 2: [ dFx_dz    Z2      -dFz_dx  ]  Cy = dFx/dz - dFz/dx
   // Row 3: [-dFx_dy   dFy_dx     Z3     ]  Cz = dFy/dx - dFx/dy
-  sp_mat row1 = Utils::spjoin_rows(Utils::spjoin_rows(Z1, -dFy_dz), dFz_dy);
-  sp_mat row2 = Utils::spjoin_rows(Utils::spjoin_rows(dFx_dz, Z2), -dFz_dx);
-  sp_mat row3 = Utils::spjoin_rows(Utils::spjoin_rows(-dFx_dy, dFy_dx), Z3);
+  sp_mat row1 = Utils::spjoin_rows(Z1, -dFy_dz, dFz_dy);
+  sp_mat row2 = Utils::spjoin_rows(dFx_dz, Z2, -dFz_dx);
+  sp_mat row3 = Utils::spjoin_rows(-dFx_dy, dFy_dx, Z3);
 
-  *this = Utils::spjoin_cols(Utils::spjoin_cols(row1, row2), row3);
+  *this = Utils::spjoin_cols(row1, row2, row3);
 }

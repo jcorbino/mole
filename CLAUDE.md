@@ -211,6 +211,15 @@ C++ gotchas:
   accident; the resulting operator is silently wrong rather than an error.
   `RobinBC` and `MixedBC` interleave as MATLAB does:
   `RobinBC(k, m, dx, n, dy, a, b)`.
+- `Utils::spkron`, `spjoin_rows` and `spjoin_cols` **are Armadillo's** `kron`,
+  `join_rows` and `join_cols`. The joins also take three blocks; one above the
+  other, that is faster than two calls. Join the blocks of an operator rather
+  than adding Kronecker products padded with a selector matrix: the join is
+  faster and needs about a third less memory. MOLE's own versions (a sorted
+  list of entries, several times slower) are **kept on purpose** as
+  `Utils::spkron_mole`, `spjoin_rows_mole` and `spjoin_cols_mole`: the owner
+  asked that they not be deleted. `tests_C++/test13.cpp` checks that both give
+  the same matrices.
 
 ## Conventions
 

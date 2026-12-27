@@ -39,7 +39,7 @@ public:
    *        since a periodic problem carries no independent boundary unknowns.
    */
   Gradient(u16 k, u32 m, Real dx, bool periodic = false);
-  
+
   /**
    * @brief 2-D Constructor
    *
@@ -56,7 +56,7 @@ public:
    *        Defaults to false. Pair it with Divergence(k, m, n, dx, dy, true).
    */
   Gradient(u16 k, u32 m, u32 n, Real dx, Real dy, bool periodic = false);
-  
+
   /**
    * @brief 3-D Constructor
    *
@@ -72,7 +72,7 @@ public:
    */
   Gradient(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
            bool periodic = false);
-  
+
   /**
    * @brief 2-D Curvilinear Constructor
    *

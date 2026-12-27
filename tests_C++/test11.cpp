@@ -76,7 +76,7 @@ int main() {
 
     Laplacian L(k, m, n, o, dx, dy, dz);
 
-    // Cell-space coordinates: boundary node, m centres, boundary node
+    // Cell-space coordinates: boundary node, m centers, boundary node
     vec xc(m + 2), yc(n + 2), zc(o + 2);
     xc(0) = 0.0;
     for (int i = 1; i <= m; ++i)

@@ -1,6 +1,6 @@
 /**
  * Solves the 1D inviscid Burgers' equation, written in conservative form and
- * discretised with an upwind interpolator.
+ * discretized with an upwind interpolator.
  * C++ counterpart of examples_MATLAB/burgers1D.m
  *
  * Interpol(m, 1) is the upwind choice, which is 1st-order by construction --

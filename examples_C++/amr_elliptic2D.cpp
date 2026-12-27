@@ -116,7 +116,7 @@ int main() {
   RobinBC BC_c(k, mc, dx_c, nc, dy_c, 1, 0); // Dirichlet
   L_c = L_c + BC_c;
 
-  // The mimetic operator discretises nabla^2, and the problem is
+  // The mimetic operator discretizes nabla^2, and the problem is
   // -nabla^2 u = f, so the right-hand side is -f. Without the sign the solve
   // returns -u, whose maximum is the zero Dirichlet boundary rather than the
   // peak of the solution.

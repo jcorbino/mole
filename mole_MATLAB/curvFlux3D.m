@@ -1,4 +1,4 @@
-function f = curvFlux3D(k, X, Y, Z)
+function f = curvFlux3D(k, X, Y, Z, fluxes)
 % Returns the flux of the gradient across the faces of a three-dimensional
 % curvilinear grid, and what else lap3DCurv and neumann3DCurv are made of.
 % Internal to the curvilinear mimetic operators
@@ -8,6 +8,9 @@ function f = curvFlux3D(k, X, Y, Z)
 %                X : x-coordinates (physical) of meshgrid
 %                Y : y-coordinates (physical) of meshgrid
 %                Z : z-coordinates (physical) of meshgrid
+%           fluxes : (optional) false to leave Fu, Fv and Fw out: they
+%                    take most of the time, and the volumes need none.
+%                    Default: true
 %
 % Returns a struct with fields:
 %
@@ -37,6 +40,10 @@ function f = curvFlux3D(k, X, Y, Z)
 % for (i, j) = (y, z), (z, x), (x, y), which makes the discrete surface of
 % every cell closed: De*au + Dn*av + Dc*aw vanishes.
 
+    if nargin < 5
+        fluxes = true;
+    end
+
     assert(ndims(X) == 3 && isequal(size(X), size(Y), size(Z)), ...
                          'X, Y and Z must be 3-D arrays of the same size');
 
@@ -60,19 +67,6 @@ function f = curvFlux3D(k, X, Y, Z)
     a = curvOperators1D(k, m-1);
     b = curvOperators1D(k, n-1);
     c = curvOperators1D(k, o-1);
-
-    % d/dxi, d/deta and d/dzeta of the field at the u-, v- and w-faces
-    Ue = kron(c.S, kron(b.S, a.G));
-    Un = kron(c.S, kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib));
-    Uc = kron(c.Tg, kron(b.S, a.Ig))+kron(c.Tb, kron(b.S, a.Ib));
-
-    Ve = kron(c.S, kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb));
-    Vn = kron(c.S, kron(b.G, a.S));
-    Vc = kron(c.Tg, kron(b.Ig, a.S))+kron(c.Tb, kron(b.Ib, a.S));
-
-    We = kron(c.Ig, kron(b.S, a.Tg))+kron(c.Ib, kron(b.S, a.Tb));
-    Wn = kron(c.Ig, kron(b.Tg, a.S))+kron(c.Ib, kron(b.Tb, a.S));
-    Wc = kron(c.G, kron(b.S, a.S));
 
     % From the nodes of a line to its cell centers: derivative and
     % interpolation, the latter as in grid3DCurv
@@ -113,10 +107,25 @@ function f = curvFlux3D(k, X, Y, Z)
                -curvMetric(kron(nc, kron(db, ca)), Ee);
     end
 
-    % Flux of the gradient across the faces
-    f.Fu = curvChainRule({Ue, Un, Uc}, xc, au);
-    f.Fv = curvChainRule({Ve, Vn, Vc}, xc, av);
-    f.Fw = curvChainRule({We, Wn, Wc}, xc, aw);
+    if fluxes
+        % d/dxi, d/deta and d/dzeta of the field at the u-, v- and w-faces
+        Ue = kron(c.S, kron(b.S, a.G));
+        Un = kron(c.S, kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib));
+        Uc = kron(c.Tg, kron(b.S, a.Ig))+kron(c.Tb, kron(b.S, a.Ib));
+
+        Ve = kron(c.S, kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb));
+        Vn = kron(c.S, kron(b.G, a.S));
+        Vc = kron(c.Tg, kron(b.Ig, a.S))+kron(c.Tb, kron(b.Ib, a.S));
+
+        We = kron(c.Ig, kron(b.S, a.Tg))+kron(c.Ib, kron(b.S, a.Tb));
+        Wn = kron(c.Ig, kron(b.Tg, a.S))+kron(c.Ib, kron(b.Tb, a.S));
+        Wc = kron(c.G, kron(b.S, a.S));
+
+        % Flux of the gradient across the faces
+        f.Fu = curvChainRule({Ue, Un, Uc}, xc, au);
+        f.Fv = curvChainRule({Ve, Vn, Vc}, xc, av);
+        f.Fw = curvChainRule({We, Wn, Wc}, xc, aw);
+    end
 
     % Mimetic divergence along xi, eta and zeta
     f.De = kron(c.S', kron(b.S', a.D));

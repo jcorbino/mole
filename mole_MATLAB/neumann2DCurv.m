@@ -25,10 +25,10 @@ function N = neumann2DCurv(k, X, Y, b)
 % across that edge, the very one that lap2DCurv takes the divergence of
 % (see curvFlux2D), over the length of the edge. Prescribing the normal
 % derivative is then prescribing the flux that enters the boundary cells,
-% and the discrete Gauss theorem holds: with the weights of the mimetic
-% divergence (see weightsQ), the Laplacian of a field times the area of
-% the cell, added over the cells, is its normal derivative times the
-% length of the edge, added over the boundary.
+% and the discrete Gauss theorem holds: the Laplacian of a field, added
+% over the cells with the weights of weightsQ2DCurv, is its normal
+% derivative times the length of the edge, added over the boundary with
+% the weights of the mimetic divergence along it (weightsQ at unit step).
 %
 % As in robinBC2D, the four corners belong to the eta-boundaries: their
 % rows hold the derivative along the normal of that boundary. No face of

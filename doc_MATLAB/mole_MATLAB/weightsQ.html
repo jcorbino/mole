@@ -4,7 +4,7 @@
 <head>
   <title>Description of weightsQ</title>
   <meta name="keywords" content="weightsQ">
-  <meta name="description" content="Returns the m+2 weights of Q">
+  <meta name="description" content="Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
   <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
@@ -20,18 +20,41 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Returns the m+2 weights of Q</strong></div>
+<div class="box"><strong>Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function Q = weightsQ(k, m, dx) </strong></div>
+<div class="box"><strong>function Q = weightsQ(k, m, dx, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Returns the m+2 weights of Q
+<div class="fragment"><pre class="comment"> Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral
+ of a scalar field f given at the centers
 
  Parameters:
                 k : Order of accuracy
                 m : Number of cells
-               dx : Step size</pre></div>
+               dx : Step size
+               bc : (optional) boundary-condition flag. Pass 'periodic'
+                    (or a nonzero/true value) for the weights of the
+                    periodic divergence (see div): dx for every cell. Omit
+                    (or pass 'none'/0) for those of the standard mimetic
+                    operator.
+
+ The centers are the m cell centers and the two boundary points, as in
+ [a a+dx/2 : dx : b-dx/2 b]. The two boundary points hold no cell, and
+ their weight is zero.
+
+ The weights of the cells are the ones that make the sum of the mimetic
+ divergence telescope. For any field v given at the m+1 faces,
+
+      Q'*(div(k, m, dx)*v) = v(end)-v(1)
+
+ to roundoff: what the cells gain is what crosses the two ends. The
+ quadrature is exact for polynomials of degree k-1, and its error is of
+ order k.
+
+ Away from the ends the weights are dx. Near them they are not, and at
+ k = 8 one of them is negative (-1.05*dx, at the fourth cell from each
+ end): Q integrates, but it is not a norm for k = 8.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -40,26 +63,70 @@ This function calls:
 <li><a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>	Returns a m+2 by m+1 one-dimensional mimetic divergence operator</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="mimeticB.html" class="code" title="function B = mimeticB(k, m)">mimeticB</a>	Returns a m+2 by m+1 one-dimensional mimetic boundary operator</li></ul>
+<li><a href="mimeticB.html" class="code" title="function B = mimeticB(k, m)">mimeticB</a>	Returns a m+2 by m+1 one-dimensional mimetic boundary operator</li><li><a href="weightsP2D.html" class="code" title="function P = weightsP2D(k, m, dx, n, dy, bc)">weightsP2D</a>	Returns the 2mn+m+n weights of the two-dimensional mimetic quadrature P:</li><li><a href="weightsP3D.html" class="code" title="function P = weightsP3D(k, m, dx, n, dy, o, dz, bc)">weightsP3D</a>	Returns the 3mno+mn+mo+no weights of the three-dimensional mimetic</li><li><a href="weightsQ2D.html" class="code" title="function Q = weightsQ2D(k, m, dx, n, dy, bc)">weightsQ2D</a>	Returns the (m+2)(n+2) weights of the two-dimensional mimetic quadrature</li><li><a href="weightsQ2DCurv.html" class="code" title="function Q = weightsQ2DCurv(k, X, Y)">weightsQ2DCurv</a>	Returns the weights of the mimetic quadrature Q on a two-dimensional</li><li><a href="weightsQ3D.html" class="code" title="function Q = weightsQ3D(k, m, dx, n, dy, o, dz, bc)">weightsQ3D</a>	Returns the (m+2)(n+2)(o+2) weights of the three-dimensional mimetic</li><li><a href="weightsQ3DCurv.html" class="code" title="function Q = weightsQ3DCurv(k, X, Y, Z)">weightsQ3DCurv</a>	Returns the weights of the mimetic quadrature Q on a three-dimensional</li><li><a href="weightsQNonUniform.html" class="code" title="function Q = weightsQNonUniform(k, ticks)">weightsQNonUniform</a>	Returns the m+2 weights of the mimetic quadrature Q on a one-dimensional</li></ul>
 <!-- crossreference -->
 
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function Q = weightsQ(k, m, dx)</a>
-0002 <span class="comment">% Returns the m+2 weights of Q</span>
-0003 <span class="comment">%</span>
-0004 <span class="comment">% Parameters:</span>
-0005 <span class="comment">%                k : Order of accuracy</span>
-0006 <span class="comment">%                m : Number of cells</span>
-0007 <span class="comment">%               dx : Step size</span>
-0008 
-0009     D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, dx);
-0010     
-0011     b = [-1; zeros(m-1, 1); 1]; <span class="comment">% RHS</span>
-0012     
-0013     Q = [1; D(2:end-1, :)'\b; 1];
-0014 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function Q = weightsQ(k, m, dx, bc)</a>
+0002 <span class="comment">% Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral</span>
+0003 <span class="comment">% of a scalar field f given at the centers</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%                k : Order of accuracy</span>
+0007 <span class="comment">%                m : Number of cells</span>
+0008 <span class="comment">%               dx : Step size</span>
+0009 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic'</span>
+0010 <span class="comment">%                    (or a nonzero/true value) for the weights of the</span>
+0011 <span class="comment">%                    periodic divergence (see div): dx for every cell. Omit</span>
+0012 <span class="comment">%                    (or pass 'none'/0) for those of the standard mimetic</span>
+0013 <span class="comment">%                    operator.</span>
+0014 <span class="comment">%</span>
+0015 <span class="comment">% The centers are the m cell centers and the two boundary points, as in</span>
+0016 <span class="comment">% [a a+dx/2 : dx : b-dx/2 b]. The two boundary points hold no cell, and</span>
+0017 <span class="comment">% their weight is zero.</span>
+0018 <span class="comment">%</span>
+0019 <span class="comment">% The weights of the cells are the ones that make the sum of the mimetic</span>
+0020 <span class="comment">% divergence telescope. For any field v given at the m+1 faces,</span>
+0021 <span class="comment">%</span>
+0022 <span class="comment">%      Q'*(div(k, m, dx)*v) = v(end)-v(1)</span>
+0023 <span class="comment">%</span>
+0024 <span class="comment">% to roundoff: what the cells gain is what crosses the two ends. The</span>
+0025 <span class="comment">% quadrature is exact for polynomials of degree k-1, and its error is of</span>
+0026 <span class="comment">% order k.</span>
+0027 <span class="comment">%</span>
+0028 <span class="comment">% Away from the ends the weights are dx. Near them they are not, and at</span>
+0029 <span class="comment">% k = 8 one of them is negative (-1.05*dx, at the fourth cell from each</span>
+0030 <span class="comment">% end): Q integrates, but it is not a norm for k = 8.</span>
+0031 
+0032     <span class="keyword">if</span> nargin &lt; 4
+0033         bc = <span class="string">'none'</span>;
+0034     <span class="keyword">end</span>
+0035 
+0036     <span class="keyword">if</span> ischar(bc) || isa(bc, <span class="string">'string'</span>)
+0037         assert(any(strcmpi(bc, {<span class="string">'periodic'</span>, <span class="string">'none'</span>})), <span class="keyword">...</span>
+0038                <span class="string">'bc must be ''periodic'' or ''none'''</span>);
+0039         is_periodic = strcmpi(bc, <span class="string">'periodic'</span>);
+0040     <span class="keyword">else</span>
+0041         is_periodic = ~isempty(bc) &amp;&amp; all(logical(bc));
+0042     <span class="keyword">end</span>
+0043 
+0044     <span class="keyword">if</span> is_periodic
+0045         <span class="comment">% Assertions (those of div):</span>
+0046         assert(k &gt;= 2, <span class="string">'k &gt;= 2'</span>);
+0047         assert(k &lt;= 8, <span class="string">'k &lt;= 8'</span>);
+0048         assert(mod(k, 2) == 0, <span class="string">'k % 2 = 0'</span>);
+0049         assert(m &gt;= 2*k+1, [<span class="string">'m &gt;= '</span> num2str(2*k+1) <span class="string">' for k = '</span> num2str(k)]);
+0050 
+0051         <span class="comment">% Every cell row is the same stencil, wrapped around the domain</span>
+0052         Q = [0; dx*ones(m, 1); 0];
+0053     <span class="keyword">else</span>
+0054         D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, dx);
+0055         b = [-1; zeros(m-1, 1); 1]; <span class="comment">% RHS</span>
+0056         Q = [0; D(2:end-1, :)'\b; 0];
+0057     <span class="keyword">end</span>
+0058 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

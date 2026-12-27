@@ -52,10 +52,10 @@
  across that edge, the very one that lap2DCurv takes the divergence of
  (see curvFlux2D), over the length of the edge. Prescribing the normal
  derivative is then prescribing the flux that enters the boundary cells,
- and the discrete Gauss theorem holds: with the weights of the mimetic
- divergence (see weightsQ), the Laplacian of a field times the area of
- the cell, added over the cells, is its normal derivative times the
- length of the edge, added over the boundary.
+ and the discrete Gauss theorem holds: the Laplacian of a field, added
+ over the cells with the weights of weightsQ2DCurv, is its normal
+ derivative times the length of the edge, added over the boundary with
+ the weights of the mimetic divergence along it (weightsQ at unit step).
 
  As in robinBC2D, the four corners belong to the eta-boundaries: their
  rows hold the derivative along the normal of that boundary. No face of
@@ -73,7 +73,7 @@
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li></ul>
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -109,10 +109,10 @@ This function is called by:
 0025 <span class="comment">% across that edge, the very one that lap2DCurv takes the divergence of</span>
 0026 <span class="comment">% (see curvFlux2D), over the length of the edge. Prescribing the normal</span>
 0027 <span class="comment">% derivative is then prescribing the flux that enters the boundary cells,</span>
-0028 <span class="comment">% and the discrete Gauss theorem holds: with the weights of the mimetic</span>
-0029 <span class="comment">% divergence (see weightsQ), the Laplacian of a field times the area of</span>
-0030 <span class="comment">% the cell, added over the cells, is its normal derivative times the</span>
-0031 <span class="comment">% length of the edge, added over the boundary.</span>
+0028 <span class="comment">% and the discrete Gauss theorem holds: the Laplacian of a field, added</span>
+0029 <span class="comment">% over the cells with the weights of weightsQ2DCurv, is its normal</span>
+0030 <span class="comment">% derivative times the length of the edge, added over the boundary with</span>
+0031 <span class="comment">% the weights of the mimetic divergence along it (weightsQ at unit step).</span>
 0032 <span class="comment">%</span>
 0033 <span class="comment">% As in robinBC2D, the four corners belong to the eta-boundaries: their</span>
 0034 <span class="comment">% rows hold the derivative along the normal of that boundary. No face of</span>
@@ -133,7 +133,7 @@ This function is called by:
 0049         b = 1;
 0050     <span class="keyword">end</span>
 0051 
-0052     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>(k, X, Y);
+0052     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y);
 0053     m = f.m;
 0054     n = f.n;
 0055     M = (m+1)*(n+1);
@@ -185,6 +185,6 @@ This function is called by:
 0101 
 0102     N = b*(N+<a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Fe, Fn}, f.xc, {nx, ny}, corners));
 0103 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 23-Dec-2026 16:14:03 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

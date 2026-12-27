@@ -1,0 +1,86 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of weightsQ2DNonUniform</title>
+  <meta name="keywords" content="weightsQ2DNonUniform">
+  <meta name="description" content="Returns the (m+2)(n+2) weights of the mimetic quadrature Q on a">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>weightsQ2DNonUniform
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns the (m+2)(n+2) weights of the mimetic quadrature Q on a</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function Q = weightsQ2DNonUniform(k, xticks, yticks) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns the (m+2)(n+2) weights of the mimetic quadrature Q on a
+ two-dimensional non-uniform grid: Q'*f is the integral of a scalar field
+ f given at the centers
+
+ Parameters:
+                k : Order of accuracy
+                xticks : Edges' ticks (x-axis)
+                yticks : Edges' ticks (y-axis)
+
+ f is laid out as the fields that div2DNonUniform returns, with x running
+ fastest. The weights are the products of those of weightsQNonUniform
+ along each axis: for any field v given at the faces,
+ Q'*(div2DNonUniform(k, xticks, yticks)*v) is the flux of v through the
+ boundary, to roundoff.
+
+ As in weightsQNonUniform, f must be given at the images of the cell
+ centers of the uniform grid, which are not the midpoints of the edges.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="weightsQNonUniform.html" class="code" title="function Q = weightsQNonUniform(k, ticks)">weightsQNonUniform</a>	Returns the m+2 weights of the mimetic quadrature Q on a one-dimensional</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function Q = weightsQ2DNonUniform(k, xticks, yticks)</a>
+0002 <span class="comment">% Returns the (m+2)(n+2) weights of the mimetic quadrature Q on a</span>
+0003 <span class="comment">% two-dimensional non-uniform grid: Q'*f is the integral of a scalar field</span>
+0004 <span class="comment">% f given at the centers</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                k : Order of accuracy</span>
+0008 <span class="comment">%                xticks : Edges' ticks (x-axis)</span>
+0009 <span class="comment">%                yticks : Edges' ticks (y-axis)</span>
+0010 <span class="comment">%</span>
+0011 <span class="comment">% f is laid out as the fields that div2DNonUniform returns, with x running</span>
+0012 <span class="comment">% fastest. The weights are the products of those of weightsQNonUniform</span>
+0013 <span class="comment">% along each axis: for any field v given at the faces,</span>
+0014 <span class="comment">% Q'*(div2DNonUniform(k, xticks, yticks)*v) is the flux of v through the</span>
+0015 <span class="comment">% boundary, to roundoff.</span>
+0016 <span class="comment">%</span>
+0017 <span class="comment">% As in weightsQNonUniform, f must be given at the images of the cell</span>
+0018 <span class="comment">% centers of the uniform grid, which are not the midpoints of the edges.</span>
+0019 
+0020     Qm = <a href="weightsQNonUniform.html" class="code" title="function Q = weightsQNonUniform(k, ticks)">weightsQNonUniform</a>(k, xticks);
+0021     Qn = <a href="weightsQNonUniform.html" class="code" title="function Q = weightsQNonUniform(k, ticks)">weightsQNonUniform</a>(k, yticks);
+0022 
+0023     Q = kron(Qn, Qm);
+0024 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

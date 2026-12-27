@@ -4,7 +4,7 @@
 <head>
   <title>Description of weightsQ2D</title>
   <meta name="keywords" content="weightsQ2D">
-  <meta name="description" content="Returns the (m+2)(n+2) weights of Q in 2-D">
+  <meta name="description" content="Returns the (m+2)(n+2) weights of the two-dimensional mimetic quadrature">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
   <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
@@ -20,26 +20,40 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Returns the (m+2)(n+2) weights of Q in 2-D</strong></div>
+<div class="box"><strong>Returns the (m+2)(n+2) weights of the two-dimensional mimetic quadrature</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function Q = weightsQ2D(m, n, d) </strong></div>
+<div class="box"><strong>function Q = weightsQ2D(k, m, dx, n, dy, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Returns the (m+2)(n+2) weights of Q in 2-D
+<div class="fragment"><pre class="comment"> Returns the (m+2)(n+2) weights of the two-dimensional mimetic quadrature
+ Q: Q'*f is the integral of a scalar field f given at the centers
 
  Parameters:
+                k : Order of accuracy
                 m : Number of cells along x-axis
+               dx : Step size along x-axis
                 n : Number of cells along y-axis
-                d : Step size (assuming d = dx = dy)
+               dy : Step size along y-axis
+               bc : (optional) boundary-condition flag. Pass 'periodic'
+                    for the weights of the periodic operators, or one flag
+                    per axis, e.g. {'periodic', 'none'} (see div2D). Omit
+                    (or pass 'none') for those of the standard mimetic
+                    operators.
 
- Only works for 2nd-order 2-D Mimetic divergence operator</pre></div>
+ f is laid out as the fields that div2D returns, with x running fastest.
+ The weights are the products of those of weightsQ along each axis, so
+ the boundary points have none.
+
+ For any field v given at the faces, Q'*(div2D(k, m, dx, n, dy)*v) is the
+ flux of v through the boundary, to roundoff. The quadrature is exact for
+ the polynomials of degree k-1 in each variable.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-</ul>
+<li><a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>	Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -48,18 +62,49 @@ This function is called by:
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function Q = weightsQ2D(m, n, d)</a>
-0002 <span class="comment">% Returns the (m+2)(n+2) weights of Q in 2-D</span>
-0003 <span class="comment">%</span>
-0004 <span class="comment">% Parameters:</span>
-0005 <span class="comment">%                m : Number of cells along x-axis</span>
-0006 <span class="comment">%                n : Number of cells along y-axis</span>
-0007 <span class="comment">%                d : Step size (assuming d = dx = dy)</span>
-0008 <span class="comment">%</span>
-0009 <span class="comment">% Only works for 2nd-order 2-D Mimetic divergence operator</span>
-0010 
-0011     Q = d*ones((m+2)*(n+2), 1);
-0012 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function Q = weightsQ2D(k, m, dx, n, dy, bc)</a>
+0002 <span class="comment">% Returns the (m+2)(n+2) weights of the two-dimensional mimetic quadrature</span>
+0003 <span class="comment">% Q: Q'*f is the integral of a scalar field f given at the centers</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%                k : Order of accuracy</span>
+0007 <span class="comment">%                m : Number of cells along x-axis</span>
+0008 <span class="comment">%               dx : Step size along x-axis</span>
+0009 <span class="comment">%                n : Number of cells along y-axis</span>
+0010 <span class="comment">%               dy : Step size along y-axis</span>
+0011 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic'</span>
+0012 <span class="comment">%                    for the weights of the periodic operators, or one flag</span>
+0013 <span class="comment">%                    per axis, e.g. {'periodic', 'none'} (see div2D). Omit</span>
+0014 <span class="comment">%                    (or pass 'none') for those of the standard mimetic</span>
+0015 <span class="comment">%                    operators.</span>
+0016 <span class="comment">%</span>
+0017 <span class="comment">% f is laid out as the fields that div2D returns, with x running fastest.</span>
+0018 <span class="comment">% The weights are the products of those of weightsQ along each axis, so</span>
+0019 <span class="comment">% the boundary points have none.</span>
+0020 <span class="comment">%</span>
+0021 <span class="comment">% For any field v given at the faces, Q'*(div2D(k, m, dx, n, dy)*v) is the</span>
+0022 <span class="comment">% flux of v through the boundary, to roundoff. The quadrature is exact for</span>
+0023 <span class="comment">% the polynomials of degree k-1 in each variable.</span>
+0024 
+0025     <span class="keyword">if</span> nargin &lt; 6
+0026         bc = <span class="string">'none'</span>;
+0027     <span class="keyword">end</span>
+0028 
+0029     <span class="comment">% One flag per axis</span>
+0030     <span class="keyword">if</span> ~iscell(bc)
+0031         <span class="keyword">if</span> ischar(bc) || numel(bc) &lt; 2
+0032             bc = {bc, bc};
+0033         <span class="keyword">else</span>
+0034             bc = num2cell(bc);
+0035         <span class="keyword">end</span>
+0036     <span class="keyword">end</span>
+0037     assert(numel(bc) == 2, <span class="string">'bc needs one flag per axis'</span>);
+0038 
+0039     Qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, dx, bc{1});
+0040     Qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, n, dy, bc{2});
+0041 
+0042     Q = kron(Qn, Qm);
+0043 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

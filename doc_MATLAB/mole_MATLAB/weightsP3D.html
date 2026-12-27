@@ -1,0 +1,131 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of weightsP3D</title>
+  <meta name="keywords" content="weightsP3D">
+  <meta name="description" content="Returns the 3mno+mn+mo+no weights of the three-dimensional mimetic">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>weightsP3D
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns the 3mno+mn+mo+no weights of the three-dimensional mimetic</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function P = weightsP3D(k, m, dx, n, dy, o, dz, bc) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns the 3mno+mn+mo+no weights of the three-dimensional mimetic
+ quadrature P: P'*(u.*v) is the integral of the dot product of two vector
+ fields u and v given at the faces
+
+ Parameters:
+                k : Order of accuracy
+                m : Number of cells along x-axis
+               dx : Step size along x-axis
+                n : Number of cells along y-axis
+               dy : Step size along y-axis
+                o : Number of cells along z-axis
+               dz : Step size along z-axis
+               bc : (optional) boundary-condition flag. Pass 'periodic'
+                    for the weights of the periodic operators, or one flag
+                    per axis, e.g. {'periodic', 'periodic', 'none'} (see
+                    grad3D). Omit (or pass 'none') for those of the
+                    standard mimetic operators.
+
+ u and v are laid out as the fields that grad3D returns: the x-component
+ at the (m+1)no faces normal to x, followed by the y-component at the
+ m(n+1)o faces normal to y and by the z-component at the mn(o+1) faces
+ normal to z, with x running fastest and z slowest in all three.
+
+ A face is a node along the axis it is normal to and a cell center along
+ the other two, so its weight is the product of that of weightsP along
+ the first and those of weightsQ along the others. The grid needs at
+ least 2k+1 cells along each axis, as div3D does. The quadrature is exact
+ for the polynomials of degree k-1 in each variable.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>	Returns the m+1 weights of the mimetic quadrature P: P'*u is the integral</li><li><a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>	Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function P = weightsP3D(k, m, dx, n, dy, o, dz, bc)</a>
+0002 <span class="comment">% Returns the 3mno+mn+mo+no weights of the three-dimensional mimetic</span>
+0003 <span class="comment">% quadrature P: P'*(u.*v) is the integral of the dot product of two vector</span>
+0004 <span class="comment">% fields u and v given at the faces</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                k : Order of accuracy</span>
+0008 <span class="comment">%                m : Number of cells along x-axis</span>
+0009 <span class="comment">%               dx : Step size along x-axis</span>
+0010 <span class="comment">%                n : Number of cells along y-axis</span>
+0011 <span class="comment">%               dy : Step size along y-axis</span>
+0012 <span class="comment">%                o : Number of cells along z-axis</span>
+0013 <span class="comment">%               dz : Step size along z-axis</span>
+0014 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic'</span>
+0015 <span class="comment">%                    for the weights of the periodic operators, or one flag</span>
+0016 <span class="comment">%                    per axis, e.g. {'periodic', 'periodic', 'none'} (see</span>
+0017 <span class="comment">%                    grad3D). Omit (or pass 'none') for those of the</span>
+0018 <span class="comment">%                    standard mimetic operators.</span>
+0019 <span class="comment">%</span>
+0020 <span class="comment">% u and v are laid out as the fields that grad3D returns: the x-component</span>
+0021 <span class="comment">% at the (m+1)no faces normal to x, followed by the y-component at the</span>
+0022 <span class="comment">% m(n+1)o faces normal to y and by the z-component at the mn(o+1) faces</span>
+0023 <span class="comment">% normal to z, with x running fastest and z slowest in all three.</span>
+0024 <span class="comment">%</span>
+0025 <span class="comment">% A face is a node along the axis it is normal to and a cell center along</span>
+0026 <span class="comment">% the other two, so its weight is the product of that of weightsP along</span>
+0027 <span class="comment">% the first and those of weightsQ along the others. The grid needs at</span>
+0028 <span class="comment">% least 2k+1 cells along each axis, as div3D does. The quadrature is exact</span>
+0029 <span class="comment">% for the polynomials of degree k-1 in each variable.</span>
+0030 
+0031     <span class="keyword">if</span> nargin &lt; 8
+0032         bc = <span class="string">'none'</span>;
+0033     <span class="keyword">end</span>
+0034 
+0035     <span class="comment">% One flag per axis</span>
+0036     <span class="keyword">if</span> ~iscell(bc)
+0037         <span class="keyword">if</span> ischar(bc) || numel(bc) &lt; 2
+0038             bc = {bc, bc, bc};
+0039         <span class="keyword">else</span>
+0040             bc = num2cell(bc);
+0041         <span class="keyword">end</span>
+0042     <span class="keyword">end</span>
+0043     assert(numel(bc) == 3, <span class="string">'bc needs one flag per axis'</span>);
+0044 
+0045     <span class="comment">% Weights of the faces and of the cell centers along each axis</span>
+0046     pm = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, m, dx, bc{1});
+0047     pn = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, n, dy, bc{2});
+0048     po = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, o, dz, bc{3});
+0049     qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, dx, bc{1});
+0050     qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, n, dy, bc{2});
+0051     qo = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, o, dz, bc{3});
+0052     qm = qm(2:end-1);
+0053     qn = qn(2:end-1);
+0054     qo = qo(2:end-1);
+0055 
+0056     P = [kron(qo, kron(qn, pm)); kron(qo, kron(pn, qm)); <span class="keyword">...</span>
+0057          kron(po, kron(qn, qm))];
+0058 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

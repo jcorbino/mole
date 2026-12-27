@@ -31,7 +31,18 @@
 
  Parameters:
                 k : Order of accuracy
-                ticks : Edges' ticks e.g. [0 0.1 0.15 0.2 0.3 0.4 0.45]</pre></div>
+                ticks : Edges' ticks e.g. [0 0.1 0.15 0.2 0.3 0.4 0.45]
+
+ The order k is reached when the edges are the images x(xi) of a uniform
+ grid under a smooth stretching x. The divergence is then returned at the
+ images of the cell centers of that uniform grid, which are not the
+ midpoints of the edges: taken at the midpoints, it is of order 2 for
+ every k. For m cells,
+
+      centers = interpolFacesToCentersG1D(k, m)*ticks(:);
+
+ gives those cell centers to order k, boundaries included, as
+ gradNonUniform takes them.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -53,22 +64,33 @@ This function is called by:
 0005 <span class="comment">% Parameters:</span>
 0006 <span class="comment">%                k : Order of accuracy</span>
 0007 <span class="comment">%                ticks : Edges' ticks e.g. [0 0.1 0.15 0.2 0.3 0.4 0.45]</span>
-0008 
-0009     <span class="comment">% Get uniform operator without scaling</span>
-0010     D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, length(ticks)-1, 1);
-0011     
-0012     [m, ~] = size(D);
-0013     
-0014     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
-0015     <span class="keyword">if</span> size(ticks, 1) == 1
-0016         J = spdiags((D*ticks').^-1, 0, m, m);
-0017     <span class="keyword">else</span>
-0018         J = spdiags((D*ticks).^-1, 0, m, m);
-0019     <span class="keyword">end</span>
-0020     
-0021     <span class="comment">% This is the non-uniform operator</span>
-0022     D = J*D;
-0023 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0008 <span class="comment">%</span>
+0009 <span class="comment">% The order k is reached when the edges are the images x(xi) of a uniform</span>
+0010 <span class="comment">% grid under a smooth stretching x. The divergence is then returned at the</span>
+0011 <span class="comment">% images of the cell centers of that uniform grid, which are not the</span>
+0012 <span class="comment">% midpoints of the edges: taken at the midpoints, it is of order 2 for</span>
+0013 <span class="comment">% every k. For m cells,</span>
+0014 <span class="comment">%</span>
+0015 <span class="comment">%      centers = interpolFacesToCentersG1D(k, m)*ticks(:);</span>
+0016 <span class="comment">%</span>
+0017 <span class="comment">% gives those cell centers to order k, boundaries included, as</span>
+0018 <span class="comment">% gradNonUniform takes them.</span>
+0019 
+0020     <span class="comment">% Get uniform operator without scaling</span>
+0021     D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, length(ticks)-1, 1);
+0022     
+0023     [m, ~] = size(D);
+0024     
+0025     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
+0026     <span class="keyword">if</span> size(ticks, 1) == 1
+0027         J = spdiags((D*ticks').^-1, 0, m, m);
+0028     <span class="keyword">else</span>
+0029         J = spdiags((D*ticks).^-1, 0, m, m);
+0030     <span class="keyword">end</span>
+0031     
+0032     <span class="comment">% This is the non-uniform operator</span>
+0033     D = J*D;
+0034 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 08:59:37 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

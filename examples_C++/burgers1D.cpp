@@ -21,12 +21,12 @@ using namespace arma;
 int main() {
   Real west = -15; // Domain's limits
   Real east = 15;
-  int k = 2;       // Operator's order of accuracy
-  int m = 300;     // Number of cells
+  int k = 2;   // Operator's order of accuracy
+  int m = 300; // Number of cells
   Real dx = (east - west) / m;
 
-  Real t = 10;   // Simulation time
-  Real dt = dx;  // CFL condition with max(|u|) <= 1
+  Real t = 10;  // Simulation time
+  Real dt = dx; // CFL condition with max(|u|) <= 1
 
   Divergence D(k, m, dx);
   Interpol I(m, 1); // upwind

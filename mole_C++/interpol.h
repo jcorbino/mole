@@ -43,7 +43,7 @@ public:
    *        unstable no matter how small the time step is.
    */
   Interpol(u32 m, Real c, bool periodic = false);
-  
+
   /**
    * @brief 2-D Constructor
    *
@@ -58,7 +58,7 @@ public:
    *        false. Use together with Divergence(k, m, n, dx, dy, true).
    */
   Interpol(u32 m, u32 n, Real c1, Real c2, bool periodic = false);
-  
+
   /**
    * @brief 3-D Constructor
    *
@@ -73,7 +73,7 @@ public:
    */
   Interpol(u32 m, u32 n, u32 o, Real c1, Real c2, Real c3,
            bool periodic = false);
-  
+
   /**
    * @brief 1-D Constructor for the second type, from the faces to the centers
    *

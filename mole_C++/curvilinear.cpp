@@ -26,7 +26,8 @@ sp_mat identity(u32 n) { return speye<sp_mat>(n, n); }
 // grids", Math. Comp. 51 (1988).
 rowvec weights(const rowvec &x, u32 nu) {
   u32 n = x.n_elem;
-  mat C(nu + 1, n, fill::zeros); // Row s holds the weights of the s-th derivative
+  // Row s holds the weights of the s-th derivative
+  mat C(nu + 1, n, fill::zeros);
   C(0, 0) = 1;
   Real c1 = 1;
   Real c4 = x(0);
@@ -662,19 +663,22 @@ Gradient::Gradient(u16 k, const cube &X, const cube &Y, const cube &Z) {
   sp_mat Ue = spkron(c.S, b.S, a.G);
   sp_mat Un = spkron(c.S, spkron(b.Tg, a.Ig) + spkron(b.Tb, a.Ib));
   sp_mat Uc = spkron(c.Tg, b.S, a.Ig) + spkron(c.Tb, b.S, a.Ib);
-  sp_mat Gx = Curvilinear::chainRuleAxis({Ue, Un, Uc}, x, 0, allRows(Ue.n_rows));
+  sp_mat Gx =
+      Curvilinear::chainRuleAxis({Ue, Un, Uc}, x, 0, allRows(Ue.n_rows));
 
   // d/dxi, d/deta and d/dzeta at the v-faces
   sp_mat Ve = spkron(c.S, spkron(b.Ig, a.Tg) + spkron(b.Ib, a.Tb));
   sp_mat Vn = spkron(c.S, b.G, a.S);
   sp_mat Vc = spkron(c.Tg, b.Ig, a.S) + spkron(c.Tb, b.Ib, a.S);
-  sp_mat Gy = Curvilinear::chainRuleAxis({Ve, Vn, Vc}, x, 1, allRows(Ve.n_rows));
+  sp_mat Gy =
+      Curvilinear::chainRuleAxis({Ve, Vn, Vc}, x, 1, allRows(Ve.n_rows));
 
   // d/dxi, d/deta and d/dzeta at the w-faces
   sp_mat We = spkron(c.Ig, b.S, a.Tg) + spkron(c.Ib, b.S, a.Tb);
   sp_mat Wn = spkron(c.Ig, b.Tg, a.S) + spkron(c.Ib, b.Tb, a.S);
   sp_mat Wc = spkron(c.G, b.S, a.S);
-  sp_mat Gz = Curvilinear::chainRuleAxis({We, Wn, Wc}, x, 2, allRows(We.n_rows));
+  sp_mat Gz =
+      Curvilinear::chainRuleAxis({We, Wn, Wc}, x, 2, allRows(We.n_rows));
 
   *this = Utils::spjoin_cols(Gx, Gy, Gz);
 }
@@ -818,7 +822,8 @@ Flux2D flux2D(u16 k, const mat &X0, const mat &Y0) {
 
   // Area of the cells, from the divergence of the position vector
   vec J = (times(De, vec(au[0] % xu[0] + au[1] % xu[1])) +
-           times(Dn, vec(av[0] % xv[0] + av[1] % xv[1]))) / 2;
+           times(Dn, vec(av[0] % xv[0] + av[1] % xv[1]))) /
+          2;
 
   Real sum = 0;
   for (u32 r = 0; r < J.n_elem; ++r) {
@@ -867,8 +872,7 @@ Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
 
   cube X = centered(X0), Y = centered(Y0), Z = centered(Z0);
   cube Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw;
-  Curvilinear::grid(k, X, Y, Z, Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw,
-                    Zw);
+  Curvilinear::grid(k, X, Y, Z, Xc, Yc, Zc, Xu, Yu, Zu, Xv, Yv, Zv, Xw, Yw, Zw);
 
   std::vector<vec> x = {vectorise(X), vectorise(Y), vectorise(Z)};
   std::vector<vec> xc = {vectorise(Xc), vectorise(Yc), vectorise(Zc)};
@@ -934,12 +938,9 @@ Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
   }
 
   // Flux of the gradient across the faces
-  sp_mat Fu =
-      Curvilinear::chainRule({Ue, Un, Uc}, xc, au, allRows(Ue.n_rows));
-  sp_mat Fv =
-      Curvilinear::chainRule({Ve, Vn, Vc}, xc, av, allRows(Ve.n_rows));
-  sp_mat Fw =
-      Curvilinear::chainRule({We, Wn, Wc}, xc, aw, allRows(We.n_rows));
+  sp_mat Fu = Curvilinear::chainRule({Ue, Un, Uc}, xc, au, allRows(Ue.n_rows));
+  sp_mat Fv = Curvilinear::chainRule({Ve, Vn, Vc}, xc, av, allRows(Ve.n_rows));
+  sp_mat Fw = Curvilinear::chainRule({We, Wn, Wc}, xc, aw, allRows(We.n_rows));
 
   // Mimetic divergence along xi, eta and zeta
   sp_mat De = spkron(cSt, bSt, a.D);
@@ -951,7 +952,8 @@ Flux3D flux3D(u16 k, const cube &X0, const cube &Y0, const cube &Z0) {
   // Volume of the cells, from the divergence of the position vector
   vec J = (times(De, vec(au[0] % xu[0] + au[1] % xu[1] + au[2] % xu[2])) +
            times(Dn, vec(av[0] % xv[0] + av[1] % xv[1] + av[2] % xv[2])) +
-           times(Dc, vec(aw[0] % xw[0] + aw[1] % xw[1] + aw[2] % xw[2]))) / 3;
+           times(Dc, vec(aw[0] % xw[0] + aw[1] % xw[1] + aw[2] % xw[2]))) /
+          3;
 
   Real sum = 0;
   for (u32 r = 0; r < J.n_elem; ++r) {
@@ -1059,9 +1061,8 @@ vec lengthOf(const std::vector<vec> &a) {
 // Derivative along the normal of the boundaries of a logical axis at the
 // given rows, by the chain rule on the derivatives F along the three logical
 // axes. sgn makes the normal the outward one
-sp_mat normalDerivative(const std::vector<sp_mat> &F,
-                        const std::vector<vec> &x, u32 axis, const vec &sgn,
-                        const uvec &rows) {
+sp_mat normalDerivative(const std::vector<sp_mat> &F, const std::vector<vec> &x,
+                        u32 axis, const vec &sgn, const uvec &rows) {
   std::vector<std::vector<vec>> r(3, std::vector<vec>(3));
   for (u32 j = 0; j < 3; ++j)
     for (u32 i = 0; i < 3; ++i)

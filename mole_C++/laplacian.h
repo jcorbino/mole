@@ -39,7 +39,7 @@ public:
    *        Laplacian. Defaults to false.
    */
   Laplacian(u16 k, u32 m, Real dx, bool periodic = false);
-  
+
   /**
    * @brief 2-D Constructor
    *
@@ -52,7 +52,7 @@ public:
    *        constructor. Defaults to false.
    */
   Laplacian(u16 k, u32 m, u32 n, Real dx, Real dy, bool periodic = false);
-  
+
   /**
    * @brief 3-D Constructor
    *

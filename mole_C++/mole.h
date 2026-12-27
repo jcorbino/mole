@@ -4,9 +4,9 @@
  * @brief Umbrella header including all MOLE operators
  * @version 3.0
  * @date 2024-05-25
- * 
+ *
  * @copyright Copyright (c) 2024
- * 
+ *
  */
 
 #ifndef MOLE_H

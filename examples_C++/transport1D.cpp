@@ -29,7 +29,7 @@ int main() {
 
   // Allocate fields
   vec C(m + 2, fill::zeros); // Scalar field (concentrations)
-  vec V(m + 1); // Vector field (velocities)
+  vec V(m + 1);              // Vector field (velocities)
 
   // Impose initial conditions
   C(0) = C0;

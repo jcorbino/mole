@@ -18,14 +18,14 @@ using namespace std;
 using namespace arma;
 
 int main() {
-  Real alpha = 1;    // Thermal diffusivity
-  Real west = 0;     // Domain's limits
+  Real alpha = 1; // Thermal diffusivity
+  Real west = 0;  // Domain's limits
   Real east = 1;
   int k = 2;         // Operator's order of accuracy
   int m = 2 * k + 1; // Minimum number of cells to attain the desired accuracy
   Real dx = (east - west) / m;
 
-  Real t = 1;                    // Simulation time
+  Real t = 1;                      // Simulation time
   Real dt = dx * dx / (3 * alpha); // von Neumann stability criterion
 
   Laplacian L(k, m, dx);
@@ -34,7 +34,7 @@ int main() {
   sp_mat A = alpha * dt * (sp_mat)L + speye<sp_mat>(m + 2, m + 2);
 
   vec U(m + 2, fill::zeros);
-  U(0) = 100;     // BC
+  U(0) = 100; // BC
   U(m + 1) = 100;
 
   // 1D staggered grid

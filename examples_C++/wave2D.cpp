@@ -35,8 +35,8 @@ int main() {
   Laplacian L(k, m, n, dx, dy);
   sp_mat Lsp = L;
 
-  Real speed = 1;  // sqrt(T/p), with T/p the tension over the density
-  Real TIME = 1;   // Simulation time
+  Real speed = 1; // sqrt(T/p), with T/p the tension over the density
+  Real TIME = 1;  // Simulation time
   Real dt = std::min(dx, dy) / (2 * speed); // CFL
 
   // 2D staggered grid

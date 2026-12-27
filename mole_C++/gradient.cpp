@@ -18,7 +18,7 @@ void periodicGradStencil(u16 k, std::vector<Real> &S, std::vector<int> &offS) {
     offS = {-2, -1, 0, 1};
     break;
   case 6:
-    S = {-3.0 / 640.0, 25.0 / 384.0, -75.0 / 64.0,
+    S = {-3.0 / 640.0, 25.0 / 384.0,  -75.0 / 64.0,
          75.0 / 64.0,  -25.0 / 384.0, 3.0 / 640.0};
     offS = {-3, -2, -1, 0, 1, 2};
     break;

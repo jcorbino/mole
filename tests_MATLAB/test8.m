@@ -118,7 +118,7 @@ for dim = [2 3]
         worst = zeros(dim, dim, k);
         least = Inf;
         for c = 1 : dim                 % The component
-            % The faces of this component: nodes along c, centres across
+            % The faces of this component: nodes along c, centers across
             g = s; g{c} = xf{c};
             A = cell(1, dim);
             [A{:}] = ndgrid(g{:});

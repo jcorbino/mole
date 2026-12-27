@@ -57,7 +57,7 @@ dx = 1/m; dy = 1/n; dz = 1/o;
 
 L = lap3D(k, m, dx, n, dy, o, dz);
 
-% Cell-space coordinates: boundary node, the centres, boundary node.
+% Cell-space coordinates: boundary node, the centers, boundary node.
 % ndgrid, so that x runs fastest, then y, then z.
 [X, Y, Z] = ndgrid([0 dx/2 : dx : 1-dx/2 1], [0 dy/2 : dy : 1-dy/2 1], ...
                    [0 dz/2 : dz : 1-dz/2 1]);

@@ -22,10 +22,10 @@ earlier matrix-analysis derivation in Castillo & Grone (2003). GPL.
 The two languages are ports of each other. **A change to one usually needs the
 same change to the other** — and the C++ signature often differs, see below.
 
-## The staggered grid, and the one convention to internalise
+## The staggered grid, and the one convention to internalize
 
 For an m×n grid, a **scalar** carries `(m+2)(n+2)` values: the m interior cell
-centres per axis, plus one entry at each boundary node. A **vector** field is
+centers per axis, plus one entry at each boundary node. A **vector** field is
 split by component — `u` on vertical faces is `(m+1) × n`, `v` on horizontal
 faces is `m × (n+1)` — so `div2D` maps `(m+1)n + m(n+1) → (m+2)(n+2)`.
 
@@ -54,7 +54,7 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
   fields on any grid; do not replace it with metrics computed elsewhere and
   interpolated — that is what capped the old ones at 1st/2nd order.
 - **Sample fields on `grid2DCurv`/`grid3DCurv`**, or on the analytic mapping.
-  Averaging neighbouring nodes gives 2nd order at best, 1st for the gradient at
+  Averaging neighboring nodes gives 2nd order at best, 1st for the gradient at
   boundary faces. The staggered points are interpolated at order k+2 on purpose:
   at order k a field sampled on the analytic mapping loses an order at the boundary.
 - A derivative across the grid lines uses the scalar's boundary values on
@@ -69,13 +69,13 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
 - **Solve with `lap2DCurv`/`lap3DCurv`, not `D*G`.** `D` and `G` exchange
   Cartesian components on logical faces, so where the grid is turned ~90° from
   the axes `D*G` is built from wide stencils only: nearly singular when a row of
-  cell centres sits exactly there (half annulus, even number of nodes along θ).
+  cell centers sits exactly there (half annulus, even number of nodes along θ).
   That is the formulation, not the metrics. The `lap` operators take the flux
   across each face instead (area vectors from the nodes, in curl form in 3-D so
   every cell is closed), are as compact as `lap2D`/`lap3D` at any angle, and
   had no eigenvalue with non-negative real part on any grid tried, k = 2–8.
 - **`neumann2DCurv(k, X, Y, b)`/`neumann3DCurv`** give `b` times the derivative
-  along the true outward normal at the boundary centres (corners and edges
+  along the true outward normal at the boundary centers (corners and edges
   follow `robinBC2D`/`robinBC3D`), from the grid and not from `G`: `G` holds one
   Cartesian component per face, which is the normal derivative only on a
   boundary aligned with the axes. For Robin add `robinBC2D(k, m-1, 1, n-1, 1, a, 0)`.
@@ -150,19 +150,26 @@ interior. Discrete mass is conserved to roundoff.
 
 ## Sharp edges worth knowing before you debug something
 
-- **The interpolators are 2nd-order only at `c = 0.5`.** Any off-centre
+- **The interpolators are 2nd-order only at `c = 0.5`.** Any off-center
   coefficient is 1st-order; upwinding (`c = 1`) and downwinding (`c = 0`) are
   1st-order by design, and that truncation term *is* their numerical diffusion.
 - **`interpol` has no order argument at all.** So a composite like
   `div * interpol` is 2nd-order however large `k` is. Raising `k` does not
   improve an advection scheme built that way — it only helps the diffusive term.
 - **The default (non-periodic) Laplacian is order k−1**, not k, in the max norm.
-  The loss is entirely localised at the rows touching the one-sided closures; the
+  The loss is entirely localized at the rows touching the one-sided closures; the
   deep interior is order k. The periodic Laplacian is uniformly order k.
 - **At k = 8 the default `Divergence`/`Gradient` reach roundoff on the coarsest
   grid they allow** (2k+1 cells) for a smooth field, so an order-8 rate cannot
   be measured there: check the closures by polynomial exactness instead, as
   `tests_C++/test9.cpp` does.
+- **The `NonUniform` operators are order k only with the right cell centers.**
+  The edges must be a smooth stretching of a uniform grid, and the cell
+  centers the images of the uniform ones: `interpolFacesToCentersG1D(k, m)*edges`
+  gives them. With the midpoints of the edges, the obvious choice, the
+  operators and the Poisson solve are 2nd-order for every k; on ticks whose
+  spacing jumps the gradient is 1st-order. `elliptic1DNonUniform.m` shows the
+  usage.
 - **The default Laplacian has complex eigenvalues at k = 6, 8** (real at
   k = 2, 4 on every grid tried; the periodic one is real at every k). Harmless
   for diffusion, but `u_tt = c² L u` and `i ψ_t = −½ L ψ` then grow without
@@ -174,7 +181,7 @@ interior. Discrete mass is conserved to roundoff.
   to that right-hand side is not a Dirichlet condition but `u_b'' = c² u_b`,
   which grows.
 - **The round trip `interpolD2D*interpol2D` is not an average**: at a cell
-  centre its row sums to 2 (to 3 in 3-D), one copy of the field through the
+  center its row sums to 2 (to 3 in 3-D), one copy of the field through the
   faces of each axis.
 
 ## Building and testing
@@ -211,6 +218,8 @@ C++ gotchas:
   *"Add periodic BC support to the 2-D/3-D operators"*. Most commits are
   subject-only. MATLAB and C++ changes are usually separate commits.
 - New arguments go **last and defaulted**, so existing call sites keep working.
+- American spelling in comments, help texts and messages: *cell centers*, not
+  *centres*.
 - When touching an operator, verify the untouched path is **bit-for-bit**
   unchanged: extract the old file with `git show HEAD:path`, build both, and diff
   the assembled matrices. For C++, dumping sparse triplets at full precision and

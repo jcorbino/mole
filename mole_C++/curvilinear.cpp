@@ -265,7 +265,7 @@ sp_mat atEnds(const sp_mat &F) {
 sp_mat lineDerivative(const Curvilinear::Operators1D &a) {
   sp_mat first(a.Tc.row(0));
   sp_mat last(a.Tc.row(1));
-  return Utils::spjoin_cols(Utils::spjoin_cols(first, a.Tb), last);
+  return Utils::spjoin_cols(first, a.Tb, last);
 }
 
 } // namespace
@@ -676,7 +676,7 @@ Gradient::Gradient(u16 k, const cube &X, const cube &Y, const cube &Z) {
   sp_mat Wc = spkron(c.G, b.S, a.S);
   sp_mat Gz = Curvilinear::chainRuleAxis({We, Wn, Wc}, x, 2, allRows(We.n_rows));
 
-  *this = Utils::spjoin_cols(Utils::spjoin_cols(Gx, Gy), Gz);
+  *this = Utils::spjoin_cols(Gx, Gy, Gz);
 }
 
 // ---------------------------------------------------------------------------
@@ -751,7 +751,7 @@ Divergence::Divergence(u16 k, const cube &X, const cube &Y, const cube &Z) {
   sp_mat Wc = spkron(c.D, bSt, aSt);
   sp_mat Dz = Curvilinear::chainRuleAxis({We, Wn, Wc}, w, 2, cells);
 
-  *this = Utils::spjoin_rows(Utils::spjoin_rows(Dx, Dy), Dz);
+  *this = Utils::spjoin_rows(Dx, Dy, Dz);
 }
 
 // ---------------------------------------------------------------------------

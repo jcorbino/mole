@@ -270,14 +270,7 @@ Divergence::Divergence(u16 k, u32 m, u32 n, Real dx, Real dy, bool periodic) {
   sp_mat D2 = Utils::spkron(Dy, Im);
 
   // Dimensions = (m+2)*(n+2), 2*m*n+m+n
-  if (m != n)
-    *this = Utils::spjoin_rows(D1, D2);
-  else {
-    sp_mat A1(1, 2);
-    sp_mat A2(1, 2);
-    A1(0, 0) = A2(0, 1) = 1.0;
-    *this = Utils::spkron(A1, D1) + Utils::spkron(A2, D2);
-  }
+  *this = Utils::spjoin_rows(D1, D2);
 }
 
 // 3-D Constructor
@@ -296,16 +289,7 @@ Divergence::Divergence(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
   sp_mat D3 = Utils::spkron(Utils::spkron(Dz, In), Im);
 
   // Dimensions = (m+2)*(n+2)*(o+2), 3*m*n*o+m*n+m*o+n*o
-  if ((m != n) || (n != o))
-    *this = Utils::spjoin_rows(Utils::spjoin_rows(D1, D2), D3);
-  else {
-    sp_mat A1(1, 3);
-    sp_mat A2(1, 3);
-    sp_mat A3(1, 3);
-    A1(0, 0) = A2(0, 1) = A3(0, 2) = 1.0;
-    *this =
-        Utils::spkron(A1, D1) + Utils::spkron(A2, D2) + Utils::spkron(A3, D3);
-  }
+  *this = Utils::spjoin_rows(D1, D2, D3);
 }
 
 // Returns weights

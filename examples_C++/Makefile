@@ -37,7 +37,7 @@ MOLE_DEPS = $(wildcard $(MOLE)/*.h $(MOLE)/libmole.a $(MOLE)/libmole.so)
 
 all: transport1D schrodinger1D maxwell1D elliptic1D elliptic2D vorticity2D amr_elliptic2D taylor_green_vortex \
      parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D \
-     elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv
+     elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv integration1D
 
 transport1D: transport1D.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o transport1D transport1D.cpp $(LIBS)
@@ -93,7 +93,10 @@ wave2D: wave2D.cpp $(MOLE_DEPS)
 maxwell2D: maxwell2D.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o maxwell2D maxwell2D.cpp $(LIBS)
 
+integration1D: integration1D.cpp $(MOLE_DEPS)
+	$(CXX) $(CXXFLAGS) $(INCPATH) -o integration1D integration1D.cpp $(LIBS)
+
 clean:
 	rm -f transport1D schrodinger1D maxwell1D elliptic1D elliptic2D vorticity2D amr_elliptic2D taylor_green_vortex \
 	      parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D \
-	      elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv amr_coarse.dat amr_fine.dat
+	      elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv integration1D amr_coarse.dat amr_fine.dat

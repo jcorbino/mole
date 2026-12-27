@@ -48,7 +48,34 @@ sp_mat Utils::spkron(const sp_mat &A, const sp_mat &B)
 }
 */
 
-sp_mat Utils::spkron(const sp_mat &A, const sp_mat &B) {
+// The helpers are Armadillo's kron(), join_rows() and join_cols(). These write
+// the result in order, so they take a fraction of the time and less than half
+// the memory of MOLE's own versions, which are kept further down
+sp_mat Utils::spkron(const sp_mat &A, const sp_mat &B) { return kron(A, B); }
+
+sp_mat Utils::spjoin_rows(const sp_mat &A, const sp_mat &B) {
+  return join_rows(A, B);
+}
+
+sp_mat Utils::spjoin_cols(const sp_mat &A, const sp_mat &B) {
+  return join_cols(A, B);
+}
+
+// Three blocks in one call. One above the other, that is faster than joining
+// them two at a time
+sp_mat Utils::spjoin_rows(const sp_mat &A, const sp_mat &B, const sp_mat &C) {
+  return join_rows(A, B, C);
+}
+
+sp_mat Utils::spjoin_cols(const sp_mat &A, const sp_mat &B, const sp_mat &C) {
+  return join_cols(A, B, C);
+}
+
+// MOLE's own Kronecker product and joins, from when Armadillo had no kron()
+// for sparse matrices (before version 8.4) and slower joins of them (before
+// 9.6). They list every entry of the result and leave the sorting to the
+// constructor of the sparse matrix
+sp_mat Utils::spkron_mole(const sp_mat &A, const sp_mat &B) {
   sp_mat::const_iterator itA = A.begin();
   sp_mat::const_iterator endA = A.end();
   sp_mat::const_iterator itB = B.begin();
@@ -80,7 +107,7 @@ sp_mat Utils::spkron(const sp_mat &A, const sp_mat &B) {
   return result;
 }
 
-sp_mat Utils::spjoin_rows(const sp_mat &A, const sp_mat &B) {
+sp_mat Utils::spjoin_rows_mole(const sp_mat &A, const sp_mat &B) {
   sp_mat::const_iterator itA = A.begin();
   sp_mat::const_iterator endA = A.end();
   sp_mat::const_iterator itB = B.begin();
@@ -114,7 +141,7 @@ sp_mat Utils::spjoin_rows(const sp_mat &A, const sp_mat &B) {
   return result;
 }
 
-sp_mat Utils::spjoin_cols(const sp_mat &A, const sp_mat &B) {
+sp_mat Utils::spjoin_cols_mole(const sp_mat &A, const sp_mat &B) {
   sp_mat::const_iterator itA = A.begin();
   sp_mat::const_iterator endA = A.end();
   sp_mat::const_iterator itB = B.begin();

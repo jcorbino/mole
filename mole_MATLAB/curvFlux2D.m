@@ -1,4 +1,4 @@
-function f = curvFlux2D(k, X, Y)
+function f = curvFlux2D(k, X, Y, fluxes)
 % Returns the flux of the gradient across the faces of a two-dimensional
 % curvilinear grid, and what else lap2DCurv and neumann2DCurv are made of.
 % Internal to the curvilinear mimetic operators
@@ -7,6 +7,9 @@ function f = curvFlux2D(k, X, Y)
 %                k : Order of accuracy
 %                X : x-coordinates (physical) of meshgrid
 %                Y : y-coordinates (physical) of meshgrid
+%           fluxes : (optional) false to leave Fu and Fv out: they take
+%                    most of the time, and the areas need neither.
+%                    Default: true
 %
 % Returns a struct with fields:
 %
@@ -31,6 +34,10 @@ function f = curvFlux2D(k, X, Y)
 % divergence, which makes the discrete surface of every cell closed:
 % De*au + Dn*av vanishes.
 
+    if nargin < 4
+        fluxes = true;
+    end
+
     assert(ismatrix(X) && isequal(size(X), size(Y)), ...
                                    'X and Y must be matrices of the same size');
 
@@ -52,12 +59,6 @@ function f = curvFlux2D(k, X, Y)
     a = curvOperators1D(k, m-1);
     b = curvOperators1D(k, n-1);
 
-    % d/dxi and d/deta of the field at the u-faces and at the v-faces
-    Ue = kron(b.S, a.G);
-    Un = kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib);
-    Ve = kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb);
-    Vn = kron(b.G, a.S);
-
     % Area vectors of the faces: the edge between the two nodes of a face,
     % turned by 90 degrees
     Tu = kron(b.S*b.D, speye(m));
@@ -65,9 +66,17 @@ function f = curvFlux2D(k, X, Y)
     au = {curvMetric(Tu, x{2}), -curvMetric(Tu, x{1})};
     av = {-curvMetric(Tv, x{2}), curvMetric(Tv, x{1})};
 
-    % Flux of the gradient across the faces
-    f.Fu = curvChainRule({Ue, Un}, xc, au);
-    f.Fv = curvChainRule({Ve, Vn}, xc, av);
+    if fluxes
+        % d/dxi and d/deta of the field at the u-faces and at the v-faces
+        Ue = kron(b.S, a.G);
+        Un = kron(b.Tg, a.Ig)+kron(b.Tb, a.Ib);
+        Ve = kron(b.Ig, a.Tg)+kron(b.Ib, a.Tb);
+        Vn = kron(b.G, a.S);
+
+        % Flux of the gradient across the faces
+        f.Fu = curvChainRule({Ue, Un}, xc, au);
+        f.Fv = curvChainRule({Ve, Vn}, xc, av);
+    end
 
     % Mimetic divergence along xi and along eta
     f.De = kron(b.S', a.D);

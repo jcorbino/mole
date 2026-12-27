@@ -84,8 +84,8 @@ for k = [2 4]
     f = col2(exp(0.5*Xc).*sin(1.2*Yc+0.3));
     l = reshape(lap2DCurv(k, X, Y)*f, m+1, n+1);
     d = reshape(neumann2DCurv(k, X, Y)*f, m+1, n+1);
-    qa = weightsQ(k, m-1, 1); qa([1 end]) = 0;
-    qb = weightsQ(k, n-1, 1); qb([1 end]) = 0;
+    qa = weightsQ(k, m-1, 1);
+    qb = weightsQ(k, n-1, 1);
     inside = abs(det(A))/((m-1)*(n-1))*(qa'*l*qb);
     around = norm(A(:, 2))/(n-1)*((d(1, :)+d(end, :))*qb) ...
             +norm(A(:, 1))/(m-1)*(qa'*(d(:, 1)+d(:, end)));
@@ -285,9 +285,9 @@ Z = A(3, 1)*S+A(3, 2)*T+A(3, 3)*V;
 f = col3(exp(0.5*Xc).*sin(1.2*Yc+0.3).*cos(0.8*Zc));
 l = reshape(lap3DCurv(k, X, Y, Z)*f, m+1, n+1, o+1);
 d = reshape(neumann3DCurv(k, X, Y, Z)*f, m+1, n+1, o+1);
-qa = weightsQ(k, m-1, 1); qa([1 end]) = 0;
-qb = weightsQ(k, n-1, 1); qb([1 end]) = 0;
-qc = weightsQ(k, o-1, 1); qc([1 end]) = 0;
+qa = weightsQ(k, m-1, 1);
+qb = weightsQ(k, n-1, 1);
+qc = weightsQ(k, o-1, 1);
 % Sum over the cells of a slab normal to xi, to eta and to zeta
 sxi = @(F) qb'*squeeze(F)*qc; seta = @(F) qa'*squeeze(F)*qc; szeta = @(F) qa'*F*qb;
 inside = 0;

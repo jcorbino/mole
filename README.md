@@ -73,7 +73,7 @@ to build the C++ version if you are just interested in using MOLE from MATLAB/Oc
 Here are instructions on how to run the provided examples and tests for both the C++ and MATLAB versions of the library to help you quickly get started with MOLE.
 
 * **tests_C++:**
-These tests, which are automatically executed upon constructing the library's C++ version, play a crucial role in verifying the correct installation of MOLE and its dependencies. There are twelve tests in total.
+These tests, which are automatically executed upon constructing the library's C++ version, play a crucial role in verifying the correct installation of MOLE and its dependencies. There are thirteen tests in total; the last one checks the sparse-matrix helpers of the C++ version, and has no MATLAB counterpart.
 
 * **tests_MATLAB:**
 We encourage MATLAB users to execute these tests before using MOLE by entering the `tests_MATLAB` directory and executing `run_tests.m` from MATLAB. There are seventeen tests: twelve check the same properties as those contained in `tests_C++`, and five more cover the curl, mixed boundary conditions, nodal and non-uniform operators, and the grid generators.

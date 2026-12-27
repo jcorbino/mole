@@ -4,7 +4,7 @@
 <head>
   <title>Description of weightsP2D</title>
   <meta name="keywords" content="weightsP2D">
-  <meta name="description" content="Returns the 2mn+m+n weights of P in 2-D">
+  <meta name="description" content="Returns the 2mn+m+n weights of the two-dimensional mimetic quadrature P:">
   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
   <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
   <meta name="robots" content="index, follow">
@@ -20,26 +20,43 @@
 </h1>
 
 <h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>Returns the 2mn+m+n weights of P in 2-D</strong></div>
+<div class="box"><strong>Returns the 2mn+m+n weights of the two-dimensional mimetic quadrature P:</strong></div>
 
 <h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="box"><strong>function P = weightsP2D(k, m, dx, n, dy) </strong></div>
+<div class="box"><strong>function P = weightsP2D(k, m, dx, n, dy, bc) </strong></div>
 
 <h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre class="comment"> Returns the 2mn+m+n weights of P in 2-D
+<div class="fragment"><pre class="comment"> Returns the 2mn+m+n weights of the two-dimensional mimetic quadrature P:
+ P'*(u.*v) is the integral of the dot product of two vector fields u and
+ v given at the faces
 
  Parameters:
                 k : Order of accuracy
                 m : Number of cells along x-axis
                dx : Step size along x-axis
                 n : Number of cells along y-axis
-               dy : Step size along y-axis</pre></div>
+               dy : Step size along y-axis
+               bc : (optional) boundary-condition flag. Pass 'periodic'
+                    for the weights of the periodic operators, or one flag
+                    per axis, e.g. {'periodic', 'none'} (see grad2D). Omit
+                    (or pass 'none') for those of the standard mimetic
+                    operators.
+
+ u and v are laid out as the fields that grad2D returns: the x-component
+ at the (m+1)n vertical faces, followed by the y-component at the m(n+1)
+ horizontal faces, with x running fastest in both.
+
+ A face is a node along the axis it is normal to and a cell center along
+ the other one, so its weight is the product of that of weightsP along
+ the first and that of weightsQ along the second. The grid needs at least
+ 2k+1 cells along each axis, as div2D does. The quadrature is exact for
+ the polynomials of degree k-1 in each variable.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx)">weightsP</a>	Returns the m+1 weights of P</li></ul>
+<li><a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>	Returns the m+1 weights of the mimetic quadrature P: P'*u is the integral</li><li><a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>	Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -48,24 +65,57 @@ This function is called by:
 
 
 <h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
-<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function P = weightsP2D(k, m, dx, n, dy)</a>
-0002 <span class="comment">% Returns the 2mn+m+n weights of P in 2-D</span>
-0003 <span class="comment">%</span>
-0004 <span class="comment">% Parameters:</span>
-0005 <span class="comment">%                k : Order of accuracy</span>
-0006 <span class="comment">%                m : Number of cells along x-axis</span>
-0007 <span class="comment">%               dx : Step size along x-axis</span>
-0008 <span class="comment">%                n : Number of cells along y-axis</span>
-0009 <span class="comment">%               dy : Step size along y-axis</span>
-0010 
-0011     Im = speye(m);
-0012     In = speye(n);
-0013     
-0014     Pm = diag(<a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx)">weightsP</a>(k, m, dx));
-0015     Pn = diag(<a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx)">weightsP</a>(k, n, dy));
-0016     
-0017     P = [diag(kron(In, Pm)); diag(kron(Pn, Im))];
-0018 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function P = weightsP2D(k, m, dx, n, dy, bc)</a>
+0002 <span class="comment">% Returns the 2mn+m+n weights of the two-dimensional mimetic quadrature P:</span>
+0003 <span class="comment">% P'*(u.*v) is the integral of the dot product of two vector fields u and</span>
+0004 <span class="comment">% v given at the faces</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                k : Order of accuracy</span>
+0008 <span class="comment">%                m : Number of cells along x-axis</span>
+0009 <span class="comment">%               dx : Step size along x-axis</span>
+0010 <span class="comment">%                n : Number of cells along y-axis</span>
+0011 <span class="comment">%               dy : Step size along y-axis</span>
+0012 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic'</span>
+0013 <span class="comment">%                    for the weights of the periodic operators, or one flag</span>
+0014 <span class="comment">%                    per axis, e.g. {'periodic', 'none'} (see grad2D). Omit</span>
+0015 <span class="comment">%                    (or pass 'none') for those of the standard mimetic</span>
+0016 <span class="comment">%                    operators.</span>
+0017 <span class="comment">%</span>
+0018 <span class="comment">% u and v are laid out as the fields that grad2D returns: the x-component</span>
+0019 <span class="comment">% at the (m+1)n vertical faces, followed by the y-component at the m(n+1)</span>
+0020 <span class="comment">% horizontal faces, with x running fastest in both.</span>
+0021 <span class="comment">%</span>
+0022 <span class="comment">% A face is a node along the axis it is normal to and a cell center along</span>
+0023 <span class="comment">% the other one, so its weight is the product of that of weightsP along</span>
+0024 <span class="comment">% the first and that of weightsQ along the second. The grid needs at least</span>
+0025 <span class="comment">% 2k+1 cells along each axis, as div2D does. The quadrature is exact for</span>
+0026 <span class="comment">% the polynomials of degree k-1 in each variable.</span>
+0027 
+0028     <span class="keyword">if</span> nargin &lt; 6
+0029         bc = <span class="string">'none'</span>;
+0030     <span class="keyword">end</span>
+0031 
+0032     <span class="comment">% One flag per axis</span>
+0033     <span class="keyword">if</span> ~iscell(bc)
+0034         <span class="keyword">if</span> ischar(bc) || numel(bc) &lt; 2
+0035             bc = {bc, bc};
+0036         <span class="keyword">else</span>
+0037             bc = num2cell(bc);
+0038         <span class="keyword">end</span>
+0039     <span class="keyword">end</span>
+0040     assert(numel(bc) == 2, <span class="string">'bc needs one flag per axis'</span>);
+0041 
+0042     <span class="comment">% Weights of the faces and of the cell centers along each axis</span>
+0043     pm = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, m, dx, bc{1});
+0044     pn = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, n, dy, bc{2});
+0045     qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, dx, bc{1});
+0046     qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, n, dy, bc{2});
+0047     qm = qm(2:end-1);
+0048     qn = qn(2:end-1);
+0049 
+0050     P = [kron(qn, pm); kron(pn, qm)];
+0051 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

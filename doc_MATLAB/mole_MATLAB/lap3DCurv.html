@@ -71,7 +71,7 @@
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li></ul>
+<li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -122,7 +122,7 @@ This function is called by:
 0040 <span class="comment">% neumann3DCurv shares: the normal derivative that it prescribes on the</span>
 0041 <span class="comment">% boundary is the flux that L takes the divergence of.</span>
 0042 
-0043     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>(k, X, Y, Z);
+0043     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>(k, X, Y, Z);
 0044 
 0045     w = zeros(size(f.J));
 0046     w(f.cells) = 1./f.J(f.cells);
@@ -130,6 +130,6 @@ This function is called by:
 0048     <span class="comment">% Final 3D curvilinear mimetic Laplacian operator</span>
 0049     L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv+f.Dc*f.Fw);
 0050 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

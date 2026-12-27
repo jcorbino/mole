@@ -72,7 +72,7 @@
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li></ul>
+<li><a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>	Returns the flux of the gradient across the faces of a two-dimensional</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -124,7 +124,7 @@ This function is called by:
 0041 <span class="comment">% neumann2DCurv shares: the normal derivative that it prescribes on the</span>
 0042 <span class="comment">% boundary is the flux that L takes the divergence of.</span>
 0043 
-0044     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y)">curvFlux2D</a>(k, X, Y);
+0044     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y);
 0045 
 0046     w = zeros(size(f.J));
 0047     w(f.cells) = 1./f.J(f.cells);
@@ -132,6 +132,6 @@ This function is called by:
 0049     <span class="comment">% Final 2D curvilinear mimetic Laplacian operator</span>
 0050     L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv);
 0051 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

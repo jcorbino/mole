@@ -1,0 +1,119 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of weightsQ3D</title>
+  <meta name="keywords" content="weightsQ3D">
+  <meta name="description" content="Returns the (m+2)(n+2)(o+2) weights of the three-dimensional mimetic">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>weightsQ3D
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns the (m+2)(n+2)(o+2) weights of the three-dimensional mimetic</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function Q = weightsQ3D(k, m, dx, n, dy, o, dz, bc) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns the (m+2)(n+2)(o+2) weights of the three-dimensional mimetic
+ quadrature Q: Q'*f is the integral of a scalar field f given at the
+ centers
+
+ Parameters:
+                k : Order of accuracy
+                m : Number of cells along x-axis
+               dx : Step size along x-axis
+                n : Number of cells along y-axis
+               dy : Step size along y-axis
+                o : Number of cells along z-axis
+               dz : Step size along z-axis
+               bc : (optional) boundary-condition flag. Pass 'periodic'
+                    for the weights of the periodic operators, or one flag
+                    per axis, e.g. {'periodic', 'periodic', 'none'} (see
+                    div3D). Omit (or pass 'none') for those of the
+                    standard mimetic operators.
+
+ f is laid out as the fields that div3D returns, with x running fastest
+ and z slowest. The weights are the products of those of weightsQ along
+ each axis, so the boundary points have none.
+
+ For any field v given at the faces,
+ Q'*(div3D(k, m, dx, n, dy, o, dz)*v) is the flux of v through the
+ boundary, to roundoff. The quadrature is exact for the polynomials of
+ degree k-1 in each variable.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>	Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function Q = weightsQ3D(k, m, dx, n, dy, o, dz, bc)</a>
+0002 <span class="comment">% Returns the (m+2)(n+2)(o+2) weights of the three-dimensional mimetic</span>
+0003 <span class="comment">% quadrature Q: Q'*f is the integral of a scalar field f given at the</span>
+0004 <span class="comment">% centers</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                k : Order of accuracy</span>
+0008 <span class="comment">%                m : Number of cells along x-axis</span>
+0009 <span class="comment">%               dx : Step size along x-axis</span>
+0010 <span class="comment">%                n : Number of cells along y-axis</span>
+0011 <span class="comment">%               dy : Step size along y-axis</span>
+0012 <span class="comment">%                o : Number of cells along z-axis</span>
+0013 <span class="comment">%               dz : Step size along z-axis</span>
+0014 <span class="comment">%               bc : (optional) boundary-condition flag. Pass 'periodic'</span>
+0015 <span class="comment">%                    for the weights of the periodic operators, or one flag</span>
+0016 <span class="comment">%                    per axis, e.g. {'periodic', 'periodic', 'none'} (see</span>
+0017 <span class="comment">%                    div3D). Omit (or pass 'none') for those of the</span>
+0018 <span class="comment">%                    standard mimetic operators.</span>
+0019 <span class="comment">%</span>
+0020 <span class="comment">% f is laid out as the fields that div3D returns, with x running fastest</span>
+0021 <span class="comment">% and z slowest. The weights are the products of those of weightsQ along</span>
+0022 <span class="comment">% each axis, so the boundary points have none.</span>
+0023 <span class="comment">%</span>
+0024 <span class="comment">% For any field v given at the faces,</span>
+0025 <span class="comment">% Q'*(div3D(k, m, dx, n, dy, o, dz)*v) is the flux of v through the</span>
+0026 <span class="comment">% boundary, to roundoff. The quadrature is exact for the polynomials of</span>
+0027 <span class="comment">% degree k-1 in each variable.</span>
+0028 
+0029     <span class="keyword">if</span> nargin &lt; 8
+0030         bc = <span class="string">'none'</span>;
+0031     <span class="keyword">end</span>
+0032 
+0033     <span class="comment">% One flag per axis</span>
+0034     <span class="keyword">if</span> ~iscell(bc)
+0035         <span class="keyword">if</span> ischar(bc) || numel(bc) &lt; 2
+0036             bc = {bc, bc, bc};
+0037         <span class="keyword">else</span>
+0038             bc = num2cell(bc);
+0039         <span class="keyword">end</span>
+0040     <span class="keyword">end</span>
+0041     assert(numel(bc) == 3, <span class="string">'bc needs one flag per axis'</span>);
+0042 
+0043     Qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, dx, bc{1});
+0044     Qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, n, dy, bc{2});
+0045     Qo = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, o, dz, bc{3});
+0046 
+0047     Q = kron(Qo, kron(Qn, Qm));
+0048 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

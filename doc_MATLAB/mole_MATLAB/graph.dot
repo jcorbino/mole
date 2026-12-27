@@ -92,7 +92,26 @@ digraph m2html {
   robinBC3D -> robinBC;
   weightsP -> grad;
   weightsP2D -> weightsP;
+  weightsP2D -> weightsQ;
+  weightsP2DNonUniform -> weightsPNonUniform;
+  weightsP2DNonUniform -> weightsQNonUniform;
+  weightsP3D -> weightsP;
+  weightsP3D -> weightsQ;
+  weightsP3DNonUniform -> weightsPNonUniform;
+  weightsP3DNonUniform -> weightsQNonUniform;
+  weightsPNonUniform -> grad;
+  weightsPNonUniform -> weightsP;
   weightsQ -> div;
+  weightsQ2D -> weightsQ;
+  weightsQ2DCurv -> curvFlux2D;
+  weightsQ2DCurv -> weightsQ;
+  weightsQ2DNonUniform -> weightsQNonUniform;
+  weightsQ3D -> weightsQ;
+  weightsQ3DCurv -> curvFlux3D;
+  weightsQ3DCurv -> weightsQ;
+  weightsQ3DNonUniform -> weightsQNonUniform;
+  weightsQNonUniform -> div;
+  weightsQNonUniform -> weightsQ;
 
   amean [URL="amean.html"];
   boundaryIdx2D [URL="boundaryIdx2D.html"];
@@ -170,6 +189,16 @@ digraph m2html {
   ttm [URL="ttm.html"];
   weightsP [URL="weightsP.html"];
   weightsP2D [URL="weightsP2D.html"];
+  weightsP2DNonUniform [URL="weightsP2DNonUniform.html"];
+  weightsP3D [URL="weightsP3D.html"];
+  weightsP3DNonUniform [URL="weightsP3DNonUniform.html"];
+  weightsPNonUniform [URL="weightsPNonUniform.html"];
   weightsQ [URL="weightsQ.html"];
   weightsQ2D [URL="weightsQ2D.html"];
+  weightsQ2DCurv [URL="weightsQ2DCurv.html"];
+  weightsQ2DNonUniform [URL="weightsQ2DNonUniform.html"];
+  weightsQ3D [URL="weightsQ3D.html"];
+  weightsQ3DCurv [URL="weightsQ3DCurv.html"];
+  weightsQ3DNonUniform [URL="weightsQ3DNonUniform.html"];
+  weightsQNonUniform [URL="weightsQNonUniform.html"];
 }

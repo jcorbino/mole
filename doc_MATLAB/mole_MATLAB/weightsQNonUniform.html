@@ -1,0 +1,104 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of weightsQNonUniform</title>
+  <meta name="keywords" content="weightsQNonUniform">
+  <meta name="description" content="Returns the m+2 weights of the mimetic quadrature Q on a one-dimensional">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>weightsQNonUniform
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns the m+2 weights of the mimetic quadrature Q on a one-dimensional</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function Q = weightsQNonUniform(k, ticks) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns the m+2 weights of the mimetic quadrature Q on a one-dimensional
+ non-uniform grid: Q'*f is the integral of a scalar field f given at the
+ centers
+
+ Parameters:
+                k : Order of accuracy
+                ticks : Edges' ticks e.g. [0 0.1 0.15 0.2 0.3 0.4 0.45]
+
+ The weights are those of weightsQ at unit step, times the size of each
+ cell as divNonUniform measures it. So the sum of that divergence
+ telescopes: for any field v given at the edges,
+
+      Q'*(divNonUniform(k, ticks)*v) = v(end)-v(1)
+
+ to roundoff, for increasing ticks. The two boundary points have no
+ weight.
+
+ As with divNonUniform, the order k is reached when the edges are the
+ images of a uniform grid under a smooth stretching, and f is given at
+ the images of the cell centers of that grid,
+
+      centers = interpolFacesToCentersG1D(k, m)*ticks(:);
+
+ for m cells. Those are not the midpoints of the edges: with f taken at
+ the midpoints, the quadrature is of order 2 for every k.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>	Returns a m+2 by m+1 one-dimensional mimetic divergence operator</li><li><a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>	Returns the m+2 weights of the mimetic quadrature Q: Q'*f is the integral</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="weightsP2DNonUniform.html" class="code" title="function P = weightsP2DNonUniform(k, xticks, yticks, xedges, yedges)">weightsP2DNonUniform</a>	Returns the 2mn+m+n weights of the mimetic quadrature P on a</li><li><a href="weightsP3DNonUniform.html" class="code" title="function P = weightsP3DNonUniform(k, xticks, yticks, zticks, xedges, yedges, zedges)">weightsP3DNonUniform</a>	Returns the 3mno+mn+mo+no weights of the mimetic quadrature P on a</li><li><a href="weightsQ2DNonUniform.html" class="code" title="function Q = weightsQ2DNonUniform(k, xticks, yticks)">weightsQ2DNonUniform</a>	Returns the (m+2)(n+2) weights of the mimetic quadrature Q on a</li><li><a href="weightsQ3DNonUniform.html" class="code" title="function Q = weightsQ3DNonUniform(k, xticks, yticks, zticks)">weightsQ3DNonUniform</a>	Returns the (m+2)(n+2)(o+2) weights of the mimetic quadrature Q on a</li></ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function Q = weightsQNonUniform(k, ticks)</a>
+0002 <span class="comment">% Returns the m+2 weights of the mimetic quadrature Q on a one-dimensional</span>
+0003 <span class="comment">% non-uniform grid: Q'*f is the integral of a scalar field f given at the</span>
+0004 <span class="comment">% centers</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                k : Order of accuracy</span>
+0008 <span class="comment">%                ticks : Edges' ticks e.g. [0 0.1 0.15 0.2 0.3 0.4 0.45]</span>
+0009 <span class="comment">%</span>
+0010 <span class="comment">% The weights are those of weightsQ at unit step, times the size of each</span>
+0011 <span class="comment">% cell as divNonUniform measures it. So the sum of that divergence</span>
+0012 <span class="comment">% telescopes: for any field v given at the edges,</span>
+0013 <span class="comment">%</span>
+0014 <span class="comment">%      Q'*(divNonUniform(k, ticks)*v) = v(end)-v(1)</span>
+0015 <span class="comment">%</span>
+0016 <span class="comment">% to roundoff, for increasing ticks. The two boundary points have no</span>
+0017 <span class="comment">% weight.</span>
+0018 <span class="comment">%</span>
+0019 <span class="comment">% As with divNonUniform, the order k is reached when the edges are the</span>
+0020 <span class="comment">% images of a uniform grid under a smooth stretching, and f is given at</span>
+0021 <span class="comment">% the images of the cell centers of that grid,</span>
+0022 <span class="comment">%</span>
+0023 <span class="comment">%      centers = interpolFacesToCentersG1D(k, m)*ticks(:);</span>
+0024 <span class="comment">%</span>
+0025 <span class="comment">% for m cells. Those are not the midpoints of the edges: with f taken at</span>
+0026 <span class="comment">% the midpoints, the quadrature is of order 2 for every k.</span>
+0027 
+0028     m = numel(ticks)-1;
+0029 
+0030     <span class="comment">% Size of the cells, using the uniform operator and the ticks</span>
+0031     J = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, 1)*ticks(:);
+0032 
+0033     Q = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, 1).*abs(J);
+0034 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

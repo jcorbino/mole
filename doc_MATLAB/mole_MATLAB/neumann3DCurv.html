@@ -69,7 +69,7 @@
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
 This function calls:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li></ul>
+<li><a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>	Returns the operator that differentiates a field along a Cartesian axis,</li><li><a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>	Returns the flux of the gradient across the faces of a three-dimensional</li><li><a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>	Returns F*x, a derivative of the coordinates x of a curvilinear grid</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
 </ul>
@@ -127,7 +127,7 @@ This function is called by:
 0045         b = 1;
 0046     <span class="keyword">end</span>
 0047 
-0048     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z)">curvFlux3D</a>(k, X, Y, Z);
+0048     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>(k, X, Y, Z);
 0049     m = f.m;
 0050     n = f.n;
 0051     o = f.o;
@@ -227,6 +227,6 @@ This function is called by:
 0145 
 0146     N = <a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>(F, x, nrm, rows);
 0147 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 23-Dec-2026 16:28:59 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

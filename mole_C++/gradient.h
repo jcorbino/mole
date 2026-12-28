@@ -127,7 +127,9 @@ public:
    * along the first and those of Divergence::getQ along the rest. Those need
    * 2k+1 cells along every axis, one more than the gradient does: this is
    * asserted, and with the assertions off the weights of a smaller grid are
-   * empty.
+   * empty. At k = 8 one of them near each end of an axis is negative, and
+   * with it the weights of some of the faces: in 2-D and 3-D P integrates,
+   * but it is not a norm for k = 8.
    *
    * With the periodic operator every face has the weight dx, but the first
    * and the last along an axis, which are the same point and have dx/2 each.

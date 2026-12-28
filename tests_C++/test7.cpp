@@ -10,12 +10,15 @@
  *      components along the other axes from across the seam at order k
  *   5. The periodic Laplacian is the periodic Divergence of the periodic
  *      Gradient
+ *   6. A constructor call with a string or a floating-point number where the
+ *      periodic flag goes does not compile
  *
  * The comparisons are written as !(... <= tol), so that a NaN fails them.
  */
 
 #include "mole.h"
 #include <iostream>
+#include <type_traits>
 
 static void fail() {
   cout << "\033[1;31mTest FAILED!\033[0m\n";
@@ -40,8 +43,67 @@ static bool isProduct(const sp_mat &L, const sp_mat &D, const sp_mat &G,
   return e.is_empty() || abs(e).max() <= tol * abs(l).max();
 }
 
+// The periodic flag is a trailing bool, and a string or a floating-point
+// number would be converted to one without a word: Op(k, m, dx, "none") would
+// be the periodic operator, and Op(k, m, n, dx), a 2D call with dy left out,
+// a periodic one in 1D. Whether those calls are refused by the compiler,
+// while a bool or an integer as the flag is not
+template <typename Op> static bool checksItsFlag() {
+  typedef const char *str;
+  using std::is_constructible;
+  bool refused =
+      !is_constructible<Op, u16, u32, Real, str>::value &&
+      !is_constructible<Op, u16, u32, u32, Real>::value &&
+      !is_constructible<Op, u16, u32, u32, Real, Real, str>::value &&
+      !is_constructible<Op, u16, u32, u32, u32, Real, Real>::value &&
+      !is_constructible<Op, u16, u32, u32, u32, Real, Real, Real, str>::value &&
+      !is_constructible<Op, u16, u32, u32, u32, Real, Real, Real, Real>::value;
+  bool accepted =
+      is_constructible<Op, u16, u32, Real>::value &&
+      is_constructible<Op, u16, u32, Real, bool>::value &&
+      is_constructible<Op, u16, u32, Real, int>::value &&
+      is_constructible<Op, u16, u32, u32, Real, Real>::value &&
+      is_constructible<Op, u16, u32, u32, Real, Real, bool>::value &&
+      is_constructible<Op, u16, u32, u32, Real, Real, int>::value &&
+      is_constructible<Op, u16, u32, u32, u32, Real, Real, Real>::value &&
+      is_constructible<Op, u16, u32, u32, u32, Real, Real, Real, bool>::value &&
+      is_constructible<Op, u16, u32, u32, u32, Real, Real, Real, int>::value;
+  return refused && accepted;
+}
+
+// The same for Interpol, which takes a string for the flag no more than the
+// others do. With three arguments its last one is either the flag or the
+// coefficient of the second type, so a number there is not refused
+static bool interpolChecksItsFlag() {
+  typedef const char *str;
+  using std::is_constructible;
+  bool refused =
+      !is_constructible<Interpol, u32, Real, str>::value &&
+      !is_constructible<Interpol, u32, u32, Real, Real, str>::value &&
+      !is_constructible<Interpol, u32, u32, u32, Real, Real, Real, str>::value;
+  bool accepted =
+      is_constructible<Interpol, u32, Real>::value &&
+      is_constructible<Interpol, u32, Real, bool>::value &&
+      is_constructible<Interpol, u32, Real, int>::value &&
+      is_constructible<Interpol, bool, u32, Real>::value &&
+      is_constructible<Interpol, int, u32, Real>::value &&
+      is_constructible<Interpol, u32, u32, Real, Real>::value &&
+      is_constructible<Interpol, u32, u32, Real, Real, bool>::value &&
+      is_constructible<Interpol, bool, u32, u32, Real, Real>::value &&
+      is_constructible<Interpol, u32, u32, u32, Real, Real, Real>::value &&
+      is_constructible<Interpol, u32, u32, u32, Real, Real, Real,
+                       bool>::value &&
+      is_constructible<Interpol, bool, u32, u32, u32, Real, Real, Real>::value;
+  return refused && accepted;
+}
+
 int main() {
   Real tol = 1e-10;
+
+  // ---- What is not taken for the periodic flag ----
+  if (!checksItsFlag<Divergence>() || !checksItsFlag<Gradient>() ||
+      !checksItsFlag<Laplacian>() || !interpolChecksItsFlag())
+    fail();
 
   // ---- 1D ----
   for (int k : {2, 4, 6, 8}) {

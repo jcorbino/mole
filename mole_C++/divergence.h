@@ -14,6 +14,7 @@
 
 #include "utils.h"
 #include <cassert>
+#include <type_traits>
 #include <vector>
 
 /**
@@ -78,6 +79,44 @@ public:
    */
   Divergence(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
              bool periodic = false);
+
+  /**
+   * @brief Not available: a string or a floating-point number as the last
+   * argument
+   *
+   * It would be taken for the periodic flag without a word, and anything but
+   * zero is true: Divergence(k, m, dx, "none") would be the periodic
+   * operator, and so would Divergence(k, m, n, dx), a 2-D call with dy left
+   * out, with n as its step.
+   */
+  template <typename T, typename = typename std::enable_if<
+                            std::is_floating_point<T>::value ||
+                            std::is_pointer<T>::value>::type>
+  Divergence(u16 k, u32 m, Real dx, T periodic) = delete;
+
+  /**
+   * @brief Not available: a string or a floating-point number as the last
+   * argument
+   *
+   * See the 1-D one: Divergence(k, m, n, o, dx, dy), a 3-D call with dz left
+   * out, would be a periodic 2-D operator.
+   */
+  template <typename T, typename = typename std::enable_if<
+                            std::is_floating_point<T>::value ||
+                            std::is_pointer<T>::value>::type>
+  Divergence(u16 k, u32 m, u32 n, Real dx, Real dy, T periodic) = delete;
+
+  /**
+   * @brief Not available: a string or a floating-point number as the last
+   * argument
+   *
+   * See the 1-D one.
+   */
+  template <typename T, typename = typename std::enable_if<
+                            std::is_floating_point<T>::value ||
+                            std::is_pointer<T>::value>::type>
+  Divergence(u16 k, u32 m, u32 n, u32 o, Real dx, Real dy, Real dz,
+             T periodic) = delete;
 
   /**
    * @brief 2-D Curvilinear Constructor

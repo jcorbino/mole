@@ -74,13 +74,13 @@ to build the C++ version if you are just interested in using MOLE from MATLAB/Oc
 Here are instructions on how to run the provided examples and tests for both the C++ and MATLAB versions of the library to help you quickly get started with MOLE.
 
 * **tests_C++:**
-These tests, which are automatically executed upon constructing the library's C++ version, play a crucial role in verifying the correct installation of MOLE and its dependencies. There are fourteen tests in total; one of them checks the sparse-matrix helpers of the C++ version, and has no MATLAB counterpart.
+These tests, which are automatically executed upon constructing the library's C++ version, play a crucial role in verifying the correct installation of MOLE and its dependencies. There are fifteen tests in total; one of them checks the sparse-matrix helpers of the C++ version, and has no MATLAB counterpart.
 
 * **tests_MATLAB:**
-We encourage MATLAB users to execute these tests before using MOLE by entering the `tests_MATLAB` directory and executing `run_tests.m` from MATLAB. There are eighteen tests: thirteen check the same properties as those contained in `tests_C++`, and five more cover the curl, mixed boundary conditions, nodal and non-uniform operators, and the grid generators.
+We encourage MATLAB users to execute these tests before using MOLE by entering the `tests_MATLAB` directory and executing `run_tests.m` from MATLAB. There are nineteen tests: fourteen check the same properties as those contained in `tests_C++`, and five more cover the curl, mixed boundary conditions, nodal and non-uniform operators, and the grid generators.
 
 * **examples_C++:**
-These will be automatically built after calling `make`. We encourage C++ users to make this their entry point to familiarize themselves with this library version. The nineteen examples are self-contained and properly documented: eighteen solve typical PDEs, and one integrates a function with the mimetic quadrature weights.
+These will be automatically built after calling `make`. We encourage C++ users to make this their entry point to familiarize themselves with this library version. The twenty examples are self-contained and properly documented: nineteen solve typical PDEs, and one integrates a function with the mimetic quadrature weights.
 
 * **examples_MATLAB:**
 Most of our examples are provided in the MATLAB scripting language. There are over 30 examples, ranging from linear one-dimensional PDEs to highly nonlinear multidimensional PDEs.

@@ -18,6 +18,7 @@
  *   6. Where the nodes of the boundary are uneven, the normal of RobinBC at
  *      the corners (and at the edges, in 3-D) is still the outward one, and
  *      so it is where the boundary makes a half turn
+ *   7. With b = 0, RobinBC holds a at the boundary points and nothing else
  */
 
 #include "mole.h"
@@ -89,6 +90,14 @@ int main() {
           D.n_nonzero != Dc.n_nonzero || G.n_nonzero != Gc.n_nonzero ||
           L.n_nonzero != Lc.n_nonzero || R.n_nonzero != Rc.n_nonzero)
         fail("Cartesian grid, 2-D");
+
+      // With b = 0 no normal derivative is built: RobinBC holds a at each
+      // of the 2*(m+n+2) boundary points, and nothing else
+      sp_mat R0 = RobinBC(k, X, Y, 0.3, 0);
+      sp_mat R0c = RobinBC(k, m, dx, n, dy, 0.3, 0);
+      if (!(reldiff(R0, R0c) <= tol) || R0.n_nonzero != R0c.n_nonzero ||
+          R0.n_nonzero != (uword)(2 * (m + n + 2)))
+        fail("RobinBC with b = 0, 2-D");
     }
 
     // ---- 2. Linear fields on a rough grid whose boundary is a
@@ -467,6 +476,13 @@ int main() {
           D.n_nonzero != Dc.n_nonzero || G.n_nonzero != Gc.n_nonzero ||
           L.n_nonzero != Lc.n_nonzero || R.n_nonzero != Rc.n_nonzero)
         fail("Cartesian grid, 3-D");
+
+      // With b = 0 it holds a at each boundary point, and nothing else
+      sp_mat R0 = RobinBC(k, X, Y, Z, 0.3, 0);
+      sp_mat R0c = RobinBC(k, m, dx, n, dy, o, dz, 0.3, 0);
+      if (!(reldiff(R0, R0c) <= tol) || R0.n_nonzero != R0c.n_nonzero ||
+          R0.n_nonzero != (uword)((m + 2) * (n + 2) * (o + 2) - m * n * o))
+        fail("RobinBC with b = 0, 3-D");
     }
 
     // Linear fields on a rough grid

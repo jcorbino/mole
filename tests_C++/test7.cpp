@@ -8,6 +8,8 @@
  *      problem carries no independent boundary unknowns
  *   4. At its boundary nodes, a periodic Divergence in 2D and 3D takes the
  *      components along the other axes from across the seam at order k
+ *   5. The periodic Laplacian is the periodic Divergence of the periodic
+ *      Gradient
  *
  * The comparisons are written as !(... <= tol), so that a NaN fails them.
  */
@@ -25,6 +27,17 @@ static void fail() {
 // comparisons below
 static Real norm_or_nan(const vec &v) {
   return v.has_nan() ? datum::nan : norm(v);
+}
+
+// Whether L is D*G: the largest difference, relative to the largest entry of
+// L, is within tol. A NaN in either of them makes it false
+static bool isProduct(const sp_mat &L, const sp_mat &D, const sp_mat &G,
+                      Real tol) {
+  sp_mat E = L - D * G;
+  vec e(E.values, E.n_nonzero), l(L.values, L.n_nonzero);
+  if (e.has_nan() || l.has_nan() || l.is_empty())
+    return false;
+  return e.is_empty() || abs(e).max() <= tol * abs(l).max();
 }
 
 int main() {
@@ -56,6 +69,10 @@ int main() {
     if (!(norm_or_nan(vec(mat(Gs.col(0)))) <= tol) ||
         !(norm_or_nan(vec(mat(Gs.col(m + 1)))) <= tol))
       fail();
+
+    // The Laplacian is the divergence of the gradient, both of them periodic
+    if (!isProduct(L, D, G, tol))
+      fail();
   }
 
   // ---- 2D ----
@@ -82,6 +99,8 @@ int main() {
       fail();
     if (!(norm_or_nan((sp_mat)L * vec(ncells, fill::ones)) <= tol))
       fail();
+    if (!isProduct(L, D, G, tol))
+      fail();
   }
 
   // ---- 3D ----
@@ -93,6 +112,7 @@ int main() {
 
     Divergence D(k, m, n, o, dx, dy, dz, true);
     Gradient G(k, m, n, o, dx, dy, dz, true);
+    Laplacian L(k, m, n, o, dx, dy, dz, true);
 
     int nfaces = (m + 1) * n * o + m * (n + 1) * o + m * n * (o + 1);
     int ncells = (m + 2) * (n + 2) * (o + 2);
@@ -105,6 +125,10 @@ int main() {
     if (!(norm_or_nan((sp_mat)D * vec(nfaces, fill::ones)) <= tol))
       fail();
     if (!(norm_or_nan((sp_mat)G * vec(ncells, fill::ones)) <= tol))
+      fail();
+    if (!(norm_or_nan((sp_mat)L * vec(ncells, fill::ones)) <= tol))
+      fail();
+    if (!isProduct(L, D, G, tol))
       fail();
   }
 

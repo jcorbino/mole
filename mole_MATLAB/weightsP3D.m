@@ -27,6 +27,10 @@ function P = weightsP3D(k, m, dx, n, dy, o, dz, bc)
 % the first and those of weightsQ along the others. The grid needs at
 % least 2k+1 cells along each axis, as div3D does. The quadrature is exact
 % for the polynomials of degree k-1 in each variable.
+%
+% The weights of weightsP are all positive, but at k = 8 one of weightsQ
+% near each end is negative, and with it those of some of the faces: P
+% integrates, but it is not a norm for k = 8.
 
     if nargin < 8
         bc = 'none';

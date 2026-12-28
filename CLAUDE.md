@@ -98,6 +98,28 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
     normal derivative at the corners themselves is 5–20× less accurate than
     with `G` (same order); `L` and the face rows never read those points, and
     the solution there came out within about 2× either way.
+  - **The normal at a corner (an edge, in 3-D) takes its sense from the grid.**
+    `Tc` extrapolates, and on uneven boundary nodes the tangent it gives can
+    come out reversed, and the normal with it: on a straight side whose
+    spacing doubles after two cells, two of the four corners pointed inward
+    for k ≥ 4, and with the nodes of 30 uniform cells rounded to two decimals
+    all four did for k ≥ 6 (none at k = 2). The chain rule is exact for linear
+    fields along whatever unit vector it is given, so only the sense is set:
+    that of the edge of the grid that ends at the corner in 2-D, and of the
+    area vector of the boundary face next to the point in 3-D. It has to be
+    *that* edge or face: where the boundary makes a half turn, the far end of
+    the side runs the other way (`test7.m`/`test12.cpp` have such grids). The
+    face rows are left alone: they are the flux that `lap*Curv` uses. No
+    other row reads the values at the corners (on the edges), so a reversed
+    normal spoiled those values and nothing else: with the spacing doubled
+    after two cells at k = 4, an error of 1.2e-2 at the corners against
+    8.6e-5 everywhere else, the same as with the right normal. With every
+    node of a 3-D grid moved, the tangents that `Tc` extrapolates along the
+    edges are poor at k ≥ 4, in direction and not only in sense: with the
+    nodes moved by 5 % of a cell at k = 4, 76 of 960 edge rows are more than
+    60° off (88 before). A few of those still point into the cell next to
+    them (1 at 5 %, 68 at 30 %; before, 30 and 348): they lie almost along
+    the boundary, where neither sense is right.
   - Still unstable with a normal-derivative condition: a skew of about 63° at
     k ≥ 6 (before: k ≥ 4). The rows cost about half a Laplacian to assemble.
 - **C++ port** (`mole_C++/curvilinear.{h,cpp}`): the operators are extra
@@ -265,13 +287,28 @@ C++ gotchas:
   `operators.h` defines works on them directly: `Divergence*Gradient`,
   `Laplacian+RobinBC`, `Laplacian+MixedBC` and an operator times a `vec`. For
   anything else (`D*I`, `2.0*D`, `D+D`, `-L`) bind to the base first
-  (`sp_mat D = Dm;`).
+  (`sp_mat D = Dm;`). That copies the operator, and so does a cast,
+  `(sp_mat)D`: inside the library multiply through
+  `static_cast<const sp_mat &>(D)` instead, as `laplacian.cpp` does (the 3-D
+  `Laplacian` builds 12–19 % faster with 16–24 % less memory at its peak).
 - The constructors of `Divergence`, `Gradient`, `Laplacian` and `Curl`
   **group** their arguments where MATLAB interleaves them:
   `Divergence(k, m, n, dx, dy)` vs `div2D(k, m, dx, n, dy)`. Easy to transpose by
   accident; the resulting operator is silently wrong rather than an error.
   `RobinBC` and `MixedBC` interleave as MATLAB does:
   `RobinBC(k, m, dx, n, dy, a, b)`.
+- **A string or a floating-point number where the trailing `periodic` flag
+  goes does not compile** in `Divergence`, `Gradient` and `Laplacian` (deleted
+  constructor templates): `Divergence(k, m, dx, "none")` used to be the
+  periodic operator, and `Divergence(k, m, n, dx)`, with `dy` forgotten, a
+  periodic one in 1-D. `Interpol` refuses the string only. Whatever else
+  converts to `bool` (an integer, an enum) is still the flag: refusing every
+  type but `bool` breaks `for (int per = 0; per < 2; ++per)
+  Laplacian(k, m, dx, per)`. Two slips still compile: arguments that are all
+  integers, `Divergence(2, 10, 10, 1)`, and `Interpol(m, n, 0.5)` with `c2`
+  forgotten, which is a 1-D interpolator of the second type and cannot be
+  told from `Interpol(1, m, 0.5)`. `tests_C++/test7.cpp` checks which calls
+  compile, with `std::is_constructible`.
 - `Utils::spkron`, `spjoin_rows` and `spjoin_cols` **are Armadillo's** `kron`,
   `join_rows` and `join_cols`. The joins also take three blocks; one above the
   other, that is faster than two calls. Join the blocks of an operator rather

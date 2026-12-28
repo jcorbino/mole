@@ -1,0 +1,126 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of interpolFineToCoarse1D</title>
+  <meta name="keywords" content="interpolFineToCoarse1D">
+  <meta name="description" content="Returns a m by r*m one-dimensional conservative interpolator from the">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>interpolFineToCoarse1D
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns a m by r*m one-dimensional conservative interpolator from the</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function R = interpolFineToCoarse1D(k, m, r) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns a m by r*m one-dimensional conservative interpolator from the
+ cell centers of a grid of r*m cells to those of the grid that merges
+ every r of them into one
+
+ Parameters:
+                k : Order of accuracy
+                m : Number of cells of the coarse grid
+                r : Number of fine cells per coarse cell
+
+ The cell centers are those of interpolCoarseToFine1D, which goes the
+ opposite way. For r = 1, R is the identity.
+
+ R keeps the integral of the field. With Qc and Qf the weights of the
+ cells of the two grids (weightsQ without its two boundary entries),
+
+      Qc'*R = Qf'
+
+ to roundoff: what R*f adds up to on the coarse grid is what f adds up to
+ on the fine one. Applied to the flux through the side that a refined grid
+ shares with a coarse one, this is what makes the two exchange exactly
+ the same amount. R is exact for polynomials of degree k-1.
+
+ R*f is the mimetic divergence, on the coarse grid, of the running
+ integral of f: the field at the fine nodes whose mimetic divergence is f.
+ At k = 2 that is the average of the r fine values of each coarse cell.
+ For k &gt;= 4 it is not, and it cannot be replaced by it: the average is of
+ order 2 and loses the integral, and the transpose of
+ interpolCoarseToFine1D scaled by the weights keeps the integral but does
+ not reproduce a constant. For k &gt;= 4, R is a full matrix whose entries
+ decay away from the diagonal.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>	Returns a m+2 by m+1 one-dimensional mimetic divergence operator</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function R = interpolFineToCoarse1D(k, m, r)</a>
+0002 <span class="comment">% Returns a m by r*m one-dimensional conservative interpolator from the</span>
+0003 <span class="comment">% cell centers of a grid of r*m cells to those of the grid that merges</span>
+0004 <span class="comment">% every r of them into one</span>
+0005 <span class="comment">%</span>
+0006 <span class="comment">% Parameters:</span>
+0007 <span class="comment">%                k : Order of accuracy</span>
+0008 <span class="comment">%                m : Number of cells of the coarse grid</span>
+0009 <span class="comment">%                r : Number of fine cells per coarse cell</span>
+0010 <span class="comment">%</span>
+0011 <span class="comment">% The cell centers are those of interpolCoarseToFine1D, which goes the</span>
+0012 <span class="comment">% opposite way. For r = 1, R is the identity.</span>
+0013 <span class="comment">%</span>
+0014 <span class="comment">% R keeps the integral of the field. With Qc and Qf the weights of the</span>
+0015 <span class="comment">% cells of the two grids (weightsQ without its two boundary entries),</span>
+0016 <span class="comment">%</span>
+0017 <span class="comment">%      Qc'*R = Qf'</span>
+0018 <span class="comment">%</span>
+0019 <span class="comment">% to roundoff: what R*f adds up to on the coarse grid is what f adds up to</span>
+0020 <span class="comment">% on the fine one. Applied to the flux through the side that a refined grid</span>
+0021 <span class="comment">% shares with a coarse one, this is what makes the two exchange exactly</span>
+0022 <span class="comment">% the same amount. R is exact for polynomials of degree k-1.</span>
+0023 <span class="comment">%</span>
+0024 <span class="comment">% R*f is the mimetic divergence, on the coarse grid, of the running</span>
+0025 <span class="comment">% integral of f: the field at the fine nodes whose mimetic divergence is f.</span>
+0026 <span class="comment">% At k = 2 that is the average of the r fine values of each coarse cell.</span>
+0027 <span class="comment">% For k &gt;= 4 it is not, and it cannot be replaced by it: the average is of</span>
+0028 <span class="comment">% order 2 and loses the integral, and the transpose of</span>
+0029 <span class="comment">% interpolCoarseToFine1D scaled by the weights keeps the integral but does</span>
+0030 <span class="comment">% not reproduce a constant. For k &gt;= 4, R is a full matrix whose entries</span>
+0031 <span class="comment">% decay away from the diagonal.</span>
+0032 
+0033     <span class="comment">% Assertions (those of div, plus the ratio):</span>
+0034     assert(k &gt;= 2, <span class="string">'k &gt;= 2'</span>);
+0035     assert(k &lt;= 8, <span class="string">'k &lt;= 8'</span>);
+0036     assert(mod(k, 2) == 0, <span class="string">'k % 2 = 0'</span>);
+0037     assert(m &gt;= 2*k+1, [<span class="string">'m &gt;= '</span> num2str(2*k+1) <span class="string">' for k = '</span> num2str(k)]);
+0038     assert(r &gt;= 1 &amp;&amp; r == round(r), <span class="string">'r must be a positive integer'</span>);
+0039 
+0040     C = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, 1);
+0041     F = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, r*m, 1/r);
+0042 
+0043     <span class="comment">% Running integral at the coarse nodes, zero at the first one. For any</span>
+0044     <span class="comment">% f, X*f is F(2:end-1, 2:end)\f at every r-th node: only those rows of</span>
+0045     <span class="comment">% the inverse are needed, and they come from the transposed system</span>
+0046     A = F(2 : end-1, 2 : end);
+0047     E = full(sparse(r : r : r*m, 1 : m, 1, r*m, m));
+0048     X = [zeros(1, r*m); (A'\E)'];
+0049 
+0050     R = sparse(C(2 : end-1, :)*X);
+0051 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 28-Dec-2026 12:47:11 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

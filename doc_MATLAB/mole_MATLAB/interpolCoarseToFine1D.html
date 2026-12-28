@@ -1,0 +1,116 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of interpolCoarseToFine1D</title>
+  <meta name="keywords" content="interpolCoarseToFine1D">
+  <meta name="description" content="Returns a r*m by m one-dimensional interpolator from the cell centers of">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>interpolCoarseToFine1D
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns a r*m by m one-dimensional interpolator from the cell centers of</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function P = interpolCoarseToFine1D(k, m, r) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns a r*m by m one-dimensional interpolator from the cell centers of
+ a grid of m cells to those of the grid that splits every cell into r
+
+ Parameters:
+                k : Order of accuracy
+                m : Number of cells of the coarse grid
+                r : Number of fine cells per coarse cell
+
+ In units of the coarse step, the coarse cell centers are 1 : m and the
+ fine ones ((1 : r*m)-0.5)/r+0.5. Neither set includes the two boundary
+ points. For r = 1, P is the identity.
+
+ Every fine value comes from the k+2 nearest coarse ones, so P is exact
+ for polynomials of degree k+1: two orders above the operators, on
+ purpose. With k points the result is of order k as well, but its error is
+ several times that of the operators, and a refined grid that takes its
+ boundary values from a coarse one inherits it: a smooth solution then
+ comes out less accurate with the refinement than without it.
+
+ Together with interpolFineToCoarse1D, P couples a refined grid to a
+ coarse one (see examples_C++/amr_elliptic2D_conservative.cpp).</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function P = interpolCoarseToFine1D(k, m, r)</a>
+0002 <span class="comment">% Returns a r*m by m one-dimensional interpolator from the cell centers of</span>
+0003 <span class="comment">% a grid of m cells to those of the grid that splits every cell into r</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%                k : Order of accuracy</span>
+0007 <span class="comment">%                m : Number of cells of the coarse grid</span>
+0008 <span class="comment">%                r : Number of fine cells per coarse cell</span>
+0009 <span class="comment">%</span>
+0010 <span class="comment">% In units of the coarse step, the coarse cell centers are 1 : m and the</span>
+0011 <span class="comment">% fine ones ((1 : r*m)-0.5)/r+0.5. Neither set includes the two boundary</span>
+0012 <span class="comment">% points. For r = 1, P is the identity.</span>
+0013 <span class="comment">%</span>
+0014 <span class="comment">% Every fine value comes from the k+2 nearest coarse ones, so P is exact</span>
+0015 <span class="comment">% for polynomials of degree k+1: two orders above the operators, on</span>
+0016 <span class="comment">% purpose. With k points the result is of order k as well, but its error is</span>
+0017 <span class="comment">% several times that of the operators, and a refined grid that takes its</span>
+0018 <span class="comment">% boundary values from a coarse one inherits it: a smooth solution then</span>
+0019 <span class="comment">% comes out less accurate with the refinement than without it.</span>
+0020 <span class="comment">%</span>
+0021 <span class="comment">% Together with interpolFineToCoarse1D, P couples a refined grid to a</span>
+0022 <span class="comment">% coarse one (see examples_C++/amr_elliptic2D_conservative.cpp).</span>
+0023 
+0024     <span class="comment">% Assertions (those of div, plus the ratio):</span>
+0025     assert(k &gt;= 2, <span class="string">'k &gt;= 2'</span>);
+0026     assert(k &lt;= 8, <span class="string">'k &lt;= 8'</span>);
+0027     assert(mod(k, 2) == 0, <span class="string">'k % 2 = 0'</span>);
+0028     assert(m &gt;= 2*k+1, [<span class="string">'m &gt;= '</span> num2str(2*k+1) <span class="string">' for k = '</span> num2str(k)]);
+0029     assert(r &gt;= 1 &amp;&amp; r == round(r), <span class="string">'r must be a positive integer'</span>);
+0030 
+0031     q = k+2; <span class="comment">% Points per fine value</span>
+0032 
+0033     rows = repmat((1 : r*m)', 1, q);
+0034     cols = zeros(r*m, q);
+0035     vals = zeros(r*m, q);
+0036 
+0037     <span class="keyword">for</span> i = 1 : r*m
+0038         x = (i-0.5)/r+0.5;
+0039         <span class="comment">% The q coarse centers around x, shifted inward at the two ends</span>
+0040         s = min(max(ceil(x-q/2), 1), m-q+1)+(0 : q-1);
+0041         <span class="comment">% Lagrange weights</span>
+0042         <span class="keyword">for</span> j = 1 : q
+0043             o = s([1 : j-1, j+1 : q]);
+0044             vals(i, j) = prod((x-o)./(s(j)-o));
+0045         <span class="keyword">end</span>
+0046         cols(i, :) = s;
+0047     <span class="keyword">end</span>
+0048 
+0049     P = sparse(rows, cols, vals, r*m, m);
+0050 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Mon 28-Dec-2026 12:59:28 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

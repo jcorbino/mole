@@ -42,6 +42,17 @@ public:
   // the last equation follows from the others: it is left out, and the rest
   // are solved by Gaussian elimination with partial pivoting
   static vec weights(const sp_mat &A);
+
+  // Interpolators between the cell centers of a grid of m cells and those of
+  // the grid that splits every cell into r, the boundary points left out:
+  // MATLAB's interpolCoarseToFine1D (r*m by m) and interpolFineToCoarse1D
+  // (m by r*m), for a refined grid coupled to a coarse one. The first one
+  // takes every fine value from the k+2 nearest coarse ones. The second one
+  // keeps the integral: with the weights of the cells of the two grids,
+  // Qc'*R = Qf'. It is the coarse divergence of the running integral of the
+  // fine values, and a full matrix for k >= 4
+  static sp_mat interpolCoarseToFine(u16 k, u32 m, u32 r);
+  static sp_mat interpolFineToCoarse(u16 k, u32 m, u32 r);
 };
 
 #endif // UTILS_H

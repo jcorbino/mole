@@ -57,7 +57,7 @@ where **k** is the desired order of accuracy, **m** is the number of cell center
 
 It is important to mention that MOLE's main role is the construction of matrices that represent spatial derivative operators and boundary conditions; other components such as solvers and time steppers are only provided via self-contained examples.
 
-The following code snippet shows how easy is to solve a 1D Poisson problem (with Robin's boundary conditions) through MOLE:
+The following code snippet shows how easy it is to solve a 1D Poisson problem (with Robin's boundary conditions) through MOLE:
 ```matlab
 % File: elliptic1D.m
 addpath('../mole_MATLAB')  % Add path to library
@@ -97,9 +97,9 @@ ylabel('u(x)')
 
 # Concluding remarks
 
-In this short article we introduced MOLE, an open-source library that implements the mimetic operators from @Corbino. For conciseness purposes, we showed a one-dimensional Poisson problem as an example. However, MOLE includes over 30 examples that span a wide range of applications, from the one-way wave equation to highly nonlinear and computationally demanding problems, including the Navier-Stokes equation for fluid dynamics and Richard's equation for unsaturated flow in porous media. The user can find such examples in the [Examples](https://github.com/jcorbino/mole/blob/master/examples_MATLAB) folder.
+In this short article we introduced MOLE, an open-source library that implements the mimetic operators from @Corbino. For conciseness purposes, we showed a one-dimensional Poisson problem as an example. However, MOLE includes over 30 examples that span a wide range of applications, from the one-way wave equation to highly nonlinear and computationally demanding problems, including the Navier-Stokes equation for fluid dynamics and Richards' equation for unsaturated flow in porous media. The user can find such examples in the [Examples](https://github.com/jcorbino/mole/blob/master/examples_MATLAB) folder.
 
-# Acknowledgements
+# Acknowledgments
 
 We acknowledge contributions from Dr. Angel Boada, and Jared Brzenski, whose dedicated efforts and insightful discussions significantly enhanced the development of the software tool.
 

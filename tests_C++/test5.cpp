@@ -22,7 +22,7 @@ void run_test(int k, vec grid_sizes) {
 
     Laplacian L(k, m, dx);
 
-    // Impose Robin BC on laplacian operator
+    // Impose Robin BC on Laplacian operator
     RobinBC BC(k, m, dx, 1, 1);
     L = L + BC;
 

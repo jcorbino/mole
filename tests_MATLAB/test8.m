@@ -7,12 +7,17 @@
 %      problem carries no independent boundary unknowns
 %   4. At its boundary nodes, a periodic divergence in 2D and 3D takes the
 %      components along the other axes from across the seam at order k
+%   5. The periodic Laplacian is the periodic divergence of the periodic
+%      gradient, also when only some of the axes are periodic
 
 addpath('../mole_MATLAB')
 
 tol = 1e-10;
 
 % The checks are written as ~(... <= tol), so that a NaN fails them
+
+% Largest magnitude in A, and NaN if any of its entries is: max skips a NaN
+mx = @(A) full(max(abs(A(:)))+0*sum(A(:)));
 
 % ---- 1D ----
 for k = [2 4 6 8]
@@ -40,6 +45,12 @@ for k = [2 4 6 8]
         fprintf("Test FAILED! (boundary columns of G, k = %d)\n", k);
         return
     end
+
+    % The Laplacian is the divergence of the gradient, both of them periodic
+    if ~(mx(L-D*G) <= tol*mx(L))
+        fprintf("Test FAILED! (L is not D*G, 1-D, k = %d)\n", k);
+        return
+    end
 end
 
 % ---- 2D ----
@@ -65,6 +76,16 @@ for k = [2 4 6 8]
         fprintf("Test FAILED! (nullity, 2-D, k = %d)\n", k);
         return
     end
+
+    % L is D*G, with every axis periodic and with only one of them
+    for bc = {'periodic', {'periodic', 'none'}, {'none', 'periodic'}}
+        L = lap2D(k, m, dx, n, dy, bc{1});
+        DG = div2D(k, m, dx, n, dy, bc{1})*grad2D(k, m, dx, n, dy, bc{1});
+        if ~(mx(L-DG) <= tol*mx(L))
+            fprintf("Test FAILED! (L is not D*G, 2-D, k = %d)\n", k);
+            return
+        end
+    end
 end
 
 % ---- 3D ----
@@ -76,6 +97,7 @@ for k = [2 4]
 
     D = div3D(k, m, dx, n, dy, o, dz, 'periodic');
     G = grad3D(k, m, dx, n, dy, o, dz, 'periodic');
+    L = lap3D(k, m, dx, n, dy, o, dz, 'periodic');
 
     nfaces = (m+1)*n*o+m*(n+1)*o+m*n*(o+1);
     ncells = (m+2)*(n+2)*(o+2);
@@ -85,9 +107,22 @@ for k = [2 4]
         return
     end
 
-    if ~(norm(D*ones(nfaces, 1)) <= tol) || ~(norm(G*ones(ncells, 1)) <= tol)
+    if ~(norm(D*ones(nfaces, 1)) <= tol) || ~(norm(G*ones(ncells, 1)) <= tol) || ...
+       ~(norm(L*ones(ncells, 1)) <= tol)
         fprintf("Test FAILED! (nullity, 3-D, k = %d)\n", k);
         return
+    end
+
+    % L is D*G, with every axis periodic and with only some of them
+    for bc = {'periodic', {'periodic', 'none', 'periodic'}, ...
+              {'none', 'periodic', 'none'}}
+        L = lap3D(k, m, dx, n, dy, o, dz, bc{1});
+        DG = div3D(k, m, dx, n, dy, o, dz, bc{1})* ...
+             grad3D(k, m, dx, n, dy, o, dz, bc{1});
+        if ~(mx(L-DG) <= tol*mx(L))
+            fprintf("Test FAILED! (L is not D*G, 3-D, k = %d)\n", k);
+            return
+        end
     end
 end
 

@@ -37,7 +37,10 @@ function N = neumann2DCurv(k, X, Y, b)
 % of the mimetic gradient, which is the only one that reads the corner,
 % and along it from the values next to the corner. Were the corner read
 % along the boundary as well, its two coefficients would cancel on a
-% skewed grid, and no other row reads a corner.
+% skewed grid, and no other row reads a corner. That derivative along the
+% boundary is an extrapolation, and on uneven nodes the tangent it gives
+% can come out reversed: the normal takes its sense from the edge of the
+% grid that ends at the corner.
 %
 % N is exact for linear fields on any grid, and on a Cartesian grid it
 % reduces to robinBC2D(k, m-1, dx, n-1, dy, 0, b).
@@ -90,9 +93,22 @@ function N = neumann2DCurv(k, X, Y, b)
     se = se(:);
     corners = se ~= 0;
 
+    % Tangent of the eta-boundary at the corners
+    xe = curvMetric(Fe, f.xc{1});
+    ye = curvMetric(Fe, f.xc{2});
+
+    % Tc extrapolates, and where the nodes are uneven the tangent it gives
+    % can come out reversed, which would turn the normal inward: its sense
+    % is that of the edge of the grid that ends at the corner
+    ex = zeros(m+1, n+1);
+    ey = zeros(m+1, n+1);
+    ex([1 end], [1 end]) = (X([1 end], [2 end])-X([1 end], [1 end-1]))';
+    ey([1 end], [1 end]) = (Y([1 end], [2 end])-Y([1 end], [1 end-1]))';
+    se = se.*(1-2*(xe.*ex(:)+ye.*ey(:) < 0));
+
     % Outward normal of the eta-boundary: J*grad(eta) = (-y_xi, x_xi)
-    nx = -f.s*se.*curvMetric(Fe, f.xc{2});
-    ny = f.s*se.*curvMetric(Fe, f.xc{1});
+    nx = -f.s*se.*ye;
+    ny = f.s*se.*xe;
     len = hypot(nx, ny);
     assert(all(len(corners) > 0), ...
            'The grid is degenerate: its Jacobian vanishes at some points.');

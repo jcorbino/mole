@@ -64,7 +64,10 @@
  of the mimetic gradient, which is the only one that reads the corner,
  and along it from the values next to the corner. Were the corner read
  along the boundary as well, its two coefficients would cancel on a
- skewed grid, and no other row reads a corner.
+ skewed grid, and no other row reads a corner. That derivative along the
+ boundary is an extrapolation, and on uneven nodes the tangent it gives
+ can come out reversed: the normal takes its sense from the edge of the
+ grid that ends at the corner.
 
  N is exact for linear fields on any grid, and on a Cartesian grid it
  reduces to robinBC2D(k, m-1, dx, n-1, dy, 0, b).</pre></div>
@@ -121,70 +124,86 @@ This function is called by:
 0037 <span class="comment">% of the mimetic gradient, which is the only one that reads the corner,</span>
 0038 <span class="comment">% and along it from the values next to the corner. Were the corner read</span>
 0039 <span class="comment">% along the boundary as well, its two coefficients would cancel on a</span>
-0040 <span class="comment">% skewed grid, and no other row reads a corner.</span>
-0041 <span class="comment">%</span>
-0042 <span class="comment">% N is exact for linear fields on any grid, and on a Cartesian grid it</span>
-0043 <span class="comment">% reduces to robinBC2D(k, m-1, dx, n-1, dy, 0, b).</span>
-0044 
-0045     assert(isscalar(k), [<span class="string">'neumann2DCurv no longer takes the gradient: '</span> <span class="keyword">...</span>
-0046                                <span class="string">'call it as neumann2DCurv(k, X, Y, b)'</span>]);
+0040 <span class="comment">% skewed grid, and no other row reads a corner. That derivative along the</span>
+0041 <span class="comment">% boundary is an extrapolation, and on uneven nodes the tangent it gives</span>
+0042 <span class="comment">% can come out reversed: the normal takes its sense from the edge of the</span>
+0043 <span class="comment">% grid that ends at the corner.</span>
+0044 <span class="comment">%</span>
+0045 <span class="comment">% N is exact for linear fields on any grid, and on a Cartesian grid it</span>
+0046 <span class="comment">% reduces to robinBC2D(k, m-1, dx, n-1, dy, 0, b).</span>
 0047 
-0048     <span class="keyword">if</span> nargin &lt; 4
-0049         b = 1;
-0050     <span class="keyword">end</span>
-0051 
-0052     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y);
-0053     m = f.m;
-0054     n = f.n;
-0055     M = (m+1)*(n+1);
-0056 
-0057     <span class="comment">% Indices of the centers, of the u-faces and of the v-faces</span>
-0058     c = reshape(1 : M, m+1, n+1);
-0059     u = reshape(1 : m*(n-1), m, n-1);
-0060     v = reshape(1 : (m-1)*n, m-1, n);
-0061 
-0062     <span class="comment">% Outward flux across the boundary faces, over their length: the area</span>
-0063     <span class="comment">% vectors point along xi and along eta on a right-handed grid, against</span>
-0064     <span class="comment">% them on a left-handed one</span>
-0065     lu = hypot(f.au{1}, f.au{2});
-0066     lv = hypot(f.av{1}, f.av{2});
-0067     west = u(1, :)';
-0068     east = u(<span class="keyword">end</span>, :)';
-0069     south = v(:, 1);
-0070     north = v(:, end);
-0071     Eu = sparse([c(1, 2:end-1)'; c(<span class="keyword">end</span>, 2:end-1)'], [west; east], <span class="keyword">...</span>
-0072                 f.s*[-1./lu(west); 1./lu(east)], M, numel(u));
-0073     Ev = sparse([c(2:end-1, 1); c(2:end-1, end)], [south; north], <span class="keyword">...</span>
-0074                 f.s*[-1./lv(south); 1./lv(north)], M, numel(v));
-0075     N = Eu*f.Fu+Ev*f.Fv;
-0076 
-0077     <span class="comment">% Corners: d/dxi along the eta-boundary, from the values next to the</span>
-0078     <span class="comment">% corner, and d/deta across it</span>
-0079     Ae = sparse(m+1, m+1);
-0080     Ae([1 end], :) = f.a.Tc;
-0081     An = sparse(n+1, n+1);
-0082     An([1 end], :) = f.b.G([1 end], :);
-0083     Fe = kron(speye(n+1), Ae);
-0084     Fn = kron(An, speye(m+1));
-0085 
-0086     <span class="comment">% -1 at the corners of eta = 0, 1 at those of eta = 1</span>
-0087     se = zeros(m+1, n+1);
-0088     se([1 end], 1) = -1;
-0089     se([1 end], end) = 1;
-0090     se = se(:);
-0091     corners = se ~= 0;
-0092 
-0093     <span class="comment">% Outward normal of the eta-boundary: J*grad(eta) = (-y_xi, x_xi)</span>
-0094     nx = -f.s*se.*<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, f.xc{2});
-0095     ny = f.s*se.*<a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, f.xc{1});
-0096     len = hypot(nx, ny);
-0097     assert(all(len(corners) &gt; 0), <span class="keyword">...</span>
-0098            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
-0099     nx(corners) = nx(corners)./len(corners);
-0100     ny(corners) = ny(corners)./len(corners);
-0101 
-0102     N = b*(N+<a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Fe, Fn}, f.xc, {nx, ny}, corners));
-0103 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0048     assert(isscalar(k), [<span class="string">'neumann2DCurv no longer takes the gradient: '</span> <span class="keyword">...</span>
+0049                                <span class="string">'call it as neumann2DCurv(k, X, Y, b)'</span>]);
+0050 
+0051     <span class="keyword">if</span> nargin &lt; 4
+0052         b = 1;
+0053     <span class="keyword">end</span>
+0054 
+0055     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y);
+0056     m = f.m;
+0057     n = f.n;
+0058     M = (m+1)*(n+1);
+0059 
+0060     <span class="comment">% Indices of the centers, of the u-faces and of the v-faces</span>
+0061     c = reshape(1 : M, m+1, n+1);
+0062     u = reshape(1 : m*(n-1), m, n-1);
+0063     v = reshape(1 : (m-1)*n, m-1, n);
+0064 
+0065     <span class="comment">% Outward flux across the boundary faces, over their length: the area</span>
+0066     <span class="comment">% vectors point along xi and along eta on a right-handed grid, against</span>
+0067     <span class="comment">% them on a left-handed one</span>
+0068     lu = hypot(f.au{1}, f.au{2});
+0069     lv = hypot(f.av{1}, f.av{2});
+0070     west = u(1, :)';
+0071     east = u(<span class="keyword">end</span>, :)';
+0072     south = v(:, 1);
+0073     north = v(:, end);
+0074     Eu = sparse([c(1, 2:end-1)'; c(<span class="keyword">end</span>, 2:end-1)'], [west; east], <span class="keyword">...</span>
+0075                 f.s*[-1./lu(west); 1./lu(east)], M, numel(u));
+0076     Ev = sparse([c(2:end-1, 1); c(2:end-1, end)], [south; north], <span class="keyword">...</span>
+0077                 f.s*[-1./lv(south); 1./lv(north)], M, numel(v));
+0078     N = Eu*f.Fu+Ev*f.Fv;
+0079 
+0080     <span class="comment">% Corners: d/dxi along the eta-boundary, from the values next to the</span>
+0081     <span class="comment">% corner, and d/deta across it</span>
+0082     Ae = sparse(m+1, m+1);
+0083     Ae([1 end], :) = f.a.Tc;
+0084     An = sparse(n+1, n+1);
+0085     An([1 end], :) = f.b.G([1 end], :);
+0086     Fe = kron(speye(n+1), Ae);
+0087     Fn = kron(An, speye(m+1));
+0088 
+0089     <span class="comment">% -1 at the corners of eta = 0, 1 at those of eta = 1</span>
+0090     se = zeros(m+1, n+1);
+0091     se([1 end], 1) = -1;
+0092     se([1 end], end) = 1;
+0093     se = se(:);
+0094     corners = se ~= 0;
+0095 
+0096     <span class="comment">% Tangent of the eta-boundary at the corners</span>
+0097     xe = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, f.xc{1});
+0098     ye = <a href="curvMetric.html" class="code" title="function v = curvMetric(F, x)">curvMetric</a>(Fe, f.xc{2});
+0099 
+0100     <span class="comment">% Tc extrapolates, and where the nodes are uneven the tangent it gives</span>
+0101     <span class="comment">% can come out reversed, which would turn the normal inward: its sense</span>
+0102     <span class="comment">% is that of the edge of the grid that ends at the corner</span>
+0103     ex = zeros(m+1, n+1);
+0104     ey = zeros(m+1, n+1);
+0105     ex([1 end], [1 end]) = (X([1 end], [2 end])-X([1 end], [1 end-1]))';
+0106     ey([1 end], [1 end]) = (Y([1 end], [2 end])-Y([1 end], [1 end-1]))';
+0107     se = se.*(1-2*(xe.*ex(:)+ye.*ey(:) &lt; 0));
+0108 
+0109     <span class="comment">% Outward normal of the eta-boundary: J*grad(eta) = (-y_xi, x_xi)</span>
+0110     nx = -f.s*se.*ye;
+0111     ny = f.s*se.*xe;
+0112     len = hypot(nx, ny);
+0113     assert(all(len(corners) &gt; 0), <span class="keyword">...</span>
+0114            <span class="string">'The grid is degenerate: its Jacobian vanishes at some points.'</span>);
+0115     nx(corners) = nx(corners)./len(corners);
+0116     ny(corners) = ny(corners)./len(corners);
+0117 
+0118     N = b*(N+<a href="curvChainRule.html" class="code" title="function A = curvChainRule(F, x, c, rows)">curvChainRule</a>({Fe, Fn}, f.xc, {nx, ny}, corners));
+0119 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 21:26:47 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

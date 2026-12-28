@@ -1,4 +1,5 @@
-% Order-of-accuracy test for the divergence and the gradient
+% Order-of-accuracy test for the divergence, the gradient and the periodic
+% Laplacian
 %
 % Each operator is applied to a smooth field sampled on the staggered grid it
 % expects, and compared against the analytic derivative. Refining the grid by
@@ -58,6 +59,93 @@ for k = [2 4 6 8]
     end
     if ~all(log2(err(:, 1)./err(:, 2)) >= 0.9*k)
         fprintf("Test FAILED! (periodic operators, k = %d)\n", k);
+        return
+    end
+end
+
+% ---- Periodic Laplacian, on [0, 2*pi] along each axis, every row ----
+% Every row of it is a Laplacian, the ones of the boundary nodes included.
+% Neither the fields nor their Laplacians vanish at the seams, and the
+% boundary entries of the fields, which a periodic operator never reads,
+% hold a 7 instead of the field
+for k = [2 4 6 8]
+    m = 24+8*(k > 4);
+    err = zeros(2, 2);
+    for r = 1 : 2
+        n = m+2;
+        dx = 2*pi/m; dy = 2*pi/n;
+        xc = [0 dx/2 : dx : 2*pi-dx/2 2*pi]';
+        yc = [0 dy/2 : dy : 2*pi-dy/2 2*pi]';
+
+        % 1D: cos(x)
+        f = cos(xc); f([1 end]) = 7;
+        err(1, r) = norm(lap(k, m, dx, 'periodic')*f+cos(xc), inf);
+
+        % 2D: cos(x+0.3)*sin(y-0.4)
+        [X, Y] = ndgrid(xc, yc);
+        F = cos(X+0.3).*sin(Y-0.4);
+        f = F; f([1 end], :) = 7; f(:, [1 end]) = 7;
+        err(2, r) = norm(lap2D(k, m, dx, n, dy, 'periodic')*f(:)+2*F(:), inf);
+        m = 2*m;
+    end
+    if ~all(log2(err(:, 1)./err(:, 2)) >= 0.9*k)
+        fprintf("Test FAILED! (periodic Laplacian, k = %d)\n", k);
+        return
+    end
+end
+
+% 3D: cos(x+0.3)*sin(y-0.4)*cos(z+0.7)
+for k = [2 4]
+    m = 20-2*k;
+    err = zeros(1, 2);
+    for r = 1 : 2
+        n = m+1; o = m+2;
+        dx = 2*pi/m; dy = 2*pi/n; dz = 2*pi/o;
+        xc = [0 dx/2 : dx : 2*pi-dx/2 2*pi]';
+        yc = [0 dy/2 : dy : 2*pi-dy/2 2*pi]';
+        zc = [0 dz/2 : dz : 2*pi-dz/2 2*pi]';
+        [X, Y, Z] = ndgrid(xc, yc, zc);
+        F = cos(X+0.3).*sin(Y-0.4).*cos(Z+0.7);
+        f = F; f([1 end], :, :) = 7; f(:, [1 end], :) = 7; f(:, :, [1 end]) = 7;
+        L = lap3D(k, m, dx, n, dy, o, dz, 'periodic');
+        err(r) = norm(L*f(:)+3*F(:), inf);
+        m = 2*m;
+    end
+    if ~(log2(err(1)/err(2)) >= 0.9*k)
+        fprintf("Test FAILED! (periodic Laplacian, 3-D, k = %d)\n", k);
+        return
+    end
+end
+
+% ---- One periodic axis and one that is not ----
+% exp(2y)*cos(x+0.3), periodic along x on [0, 2*pi] and not along y on
+% [0, 1], and the same with the two axes exchanged. The rows of the
+% boundaries that are not periodic are empty, and those next to them lose an
+% order, as in the default Laplacian
+for k = [2 4 6 8]
+    m = 24+8*(k > 4);
+    err = zeros(2, 2);
+    for r = 1 : 2
+        dx = 2*pi/m; dy = 1/m;
+        xc = [0 dx/2 : dx : 2*pi-dx/2 2*pi]';
+        yc = [0 dy/2 : dy : 1-dy/2 1]';
+        [X, Y] = ndgrid(xc, yc);
+        F = exp(2*Y).*cos(X+0.3);
+
+        f = F; f([1 end], :) = 7;
+        e = lap2D(k, m, dx, m, dy, {'periodic', 'none'})*f(:)-3*F(:);
+        e = reshape(e, m+2, m+2);
+        err(1, r) = norm(reshape(e(:, 2:end-1), [], 1), inf);
+
+        Ft = F';
+        f = Ft; f(:, [1 end]) = 7;
+        e = lap2D(k, m, dy, m, dx, {'none', 'periodic'})*f(:)-3*Ft(:);
+        e = reshape(e, m+2, m+2);
+        err(2, r) = norm(reshape(e(2:end-1, :), [], 1), inf);
+        m = 2*m;
+    end
+    if ~all(log2(err(:, 1)./err(:, 2)) >= 0.9*(k-1))
+        fprintf("Test FAILED! (Laplacian with one periodic axis, k = %d)\n", k);
         return
     end
 end

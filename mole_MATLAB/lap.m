@@ -1,5 +1,5 @@
 function L = lap(k, m, dx, bc)
-% Returns a m+2 by m+2 one-dimensional mimetic laplacian operator
+% Returns a m+2 by m+2 one-dimensional mimetic Laplacian operator
 %
 % Parameters:
 %                k : Order of accuracy

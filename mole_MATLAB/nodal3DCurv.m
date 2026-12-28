@@ -32,7 +32,7 @@ function [Nx, Ny, Nz] = nodal3DCurv(k, X, Y, Z, nu)
         'Not enough cells along z for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).', ...
         k, nu, o-1);
 
-    % Get the determinant of the jacobian and the metrics
+    % Get the determinant of the Jacobian and the metrics
     [J, Xe, Xn, Xc, Ye, Yn, Yc, Ze, Zn, Zc] = jacobian3D(k, X, Y, Z);
     
     len = n*m*o;

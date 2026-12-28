@@ -1,5 +1,5 @@
 /**
- * Order-of-accuracy test for Divergence and Gradient
+ * Order-of-accuracy test for Divergence, Gradient and the periodic Laplacian
  *
  * Each operator is applied to a smooth field sampled on the staggered grid it
  * expects, and compared against the analytic derivative. Refining the grid by
@@ -88,6 +88,66 @@ static Real grad_periodic_err(int k, int m) {
   for (int i = 0; i <= m; ++i)
     ex(i) = cos(i * dx);
   return maxabs((sp_mat)G * f - ex);
+}
+
+// The centers of m cells on [0,2pi], with the two boundary points
+static vec centers(int m) {
+  Real dx = 2 * datum::pi / m;
+  vec x(m + 2);
+  x(0) = 0;
+  x(m + 1) = 2 * datum::pi;
+  for (int i = 1; i <= m; ++i)
+    x(i) = (i - 0.5) * dx;
+  return x;
+}
+
+// The periodic Laplacian on [0,2pi] along each axis, every row: each of them
+// is a Laplacian, the ones of the boundary nodes included. Neither the fields
+// nor their Laplacians vanish at the seams, and the boundary entries of the
+// fields, which a periodic operator never reads, hold a 7 instead of the
+// field. 1D: cos(x)
+static Real lap_periodic_err(int k, int m) {
+  Laplacian L(k, m, 2 * datum::pi / m, true);
+  vec x = centers(m), f = cos(x);
+  f(0) = 7;
+  f(m + 1) = 7;
+  return maxabs((sp_mat)L * f + cos(x));
+}
+
+// 2D: cos(x+0.3)*sin(y-0.4)
+static Real lap2_periodic_err(int k, int m) {
+  int n = m + 2;
+  Laplacian L(k, m, n, 2 * datum::pi / m, 2 * datum::pi / n, true);
+  vec x = centers(m), y = centers(n);
+  vec f((m + 2) * (n + 2)), ex((m + 2) * (n + 2));
+  for (int j = 0; j < n + 2; ++j)
+    for (int i = 0; i < m + 2; ++i) {
+      int p = i + (m + 2) * j;
+      Real u = cos(x(i) + 0.3) * sin(y(j) - 0.4);
+      bool inside = i > 0 && i <= m && j > 0 && j <= n;
+      f(p) = inside ? u : 7;
+      ex(p) = -2 * u;
+    }
+  return maxabs((sp_mat)L * f - ex);
+}
+
+// 3D: cos(x+0.3)*sin(y-0.4)*cos(z+0.7)
+static Real lap3_periodic_err(int k, int m) {
+  int n = m + 1, o = m + 2;
+  Laplacian L(k, m, n, o, 2 * datum::pi / m, 2 * datum::pi / n,
+              2 * datum::pi / o, true);
+  vec x = centers(m), y = centers(n), z = centers(o);
+  vec f((m + 2) * (n + 2) * (o + 2)), ex((m + 2) * (n + 2) * (o + 2));
+  for (int l = 0; l < o + 2; ++l)
+    for (int j = 0; j < n + 2; ++j)
+      for (int i = 0; i < m + 2; ++i) {
+        int p = i + (m + 2) * (j + (n + 2) * l);
+        Real u = cos(x(i) + 0.3) * sin(y(j) - 0.4) * cos(z(l) + 0.7);
+        bool inside = i > 0 && i <= m && j > 0 && j <= n && l > 0 && l <= o;
+        f(p) = inside ? u : 7;
+        ex(p) = -3 * u;
+      }
+  return maxabs((sp_mat)L * f - ex);
 }
 
 // Polynomial exactness. Sampling x^p on the grid an operator expects, its
@@ -230,6 +290,13 @@ int main() {
     int m = (k <= 4 ? 24 : 32);
     check(div_periodic_err(k, m), div_periodic_err(k, 2 * m), k);
     check(grad_periodic_err(k, m), grad_periodic_err(k, 2 * m), k);
+    check(lap_periodic_err(k, m), lap_periodic_err(k, 2 * m), k);
+    check(lap2_periodic_err(k, m), lap2_periodic_err(k, 2 * m), k);
+  }
+
+  for (int k : {2, 4}) {
+    int m = 20 - 2 * k;
+    check(lap3_periodic_err(k, m), lap3_periodic_err(k, 2 * m), k);
   }
 
   // Polynomial exactness of the boundary closures, at every supported order.

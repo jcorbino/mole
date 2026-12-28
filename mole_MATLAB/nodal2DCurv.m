@@ -28,7 +28,7 @@ function [Nx, Ny] = nodal2DCurv(k, X, Y, nu)
         'Not enough cells along y for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).', ...
         k, nu, n-1);
 
-    % Get the determinant of the jacobian and the metrics
+    % Get the determinant of the Jacobian and the metrics
     [J, Xe, Xn, Ye, Yn] = jacobian2D(k, X, Y);
     
     len = n*m;

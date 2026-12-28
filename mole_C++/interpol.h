@@ -2,7 +2,7 @@
  * @file interpol.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Header file for the Interpolation operator
- * @version 3.0
+ * @version 3.1
  * @date 2024-05-25
  *
  * @copyright Copyright (c) 2024
@@ -14,6 +14,7 @@
 
 #include "utils.h"
 #include <cassert>
+#include <type_traits>
 
 /**
  * @brief Interpolation operator
@@ -114,6 +115,34 @@ public:
    * @param c3 Interpolation coefficient along z-axis
    */
   Interpol(bool type, u32 m, u32 n, u32 o, Real c1, Real c2, Real c3);
+
+  /**
+   * @brief Not available: a string as the last argument
+   *
+   * It would be taken for the periodic flag without a word, and a string is
+   * true: Interpol(m, 0.5, "none") would be the periodic interpolator.
+   */
+  template <typename T,
+            typename = typename std::enable_if<std::is_pointer<T>::value>::type>
+  Interpol(u32 m, Real c, T periodic) = delete;
+
+  /**
+   * @brief Not available: a string as the last argument
+   *
+   * See the 1-D one.
+   */
+  template <typename T,
+            typename = typename std::enable_if<std::is_pointer<T>::value>::type>
+  Interpol(u32 m, u32 n, Real c1, Real c2, T periodic) = delete;
+
+  /**
+   * @brief Not available: a string as the last argument
+   *
+   * See the 1-D one.
+   */
+  template <typename T,
+            typename = typename std::enable_if<std::is_pointer<T>::value>::type>
+  Interpol(u32 m, u32 n, u32 o, Real c1, Real c2, Real c3, T periodic) = delete;
 };
 
 #endif // INTERPOL_H

@@ -2,7 +2,7 @@
  * @file robinbc.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Header file for the Boundary operator
- * @version 3.0
+ * @version 3.1
  * @date 2024-05-25
  *
  * @copyright Copyright (c) 2024
@@ -84,6 +84,9 @@ public:
    * the gradient across that face, the very one the curvilinear Laplacian
    * takes there, over the length of the face. At the corners it is the chain
    * rule on the one-sided derivatives across the eta-boundary and along it.
+   * The one along it is an extrapolation, and on uneven nodes the tangent it
+   * gives can come out reversed: the normal takes its sense from the edge of
+   * the grid that ends at the corner.
    */
   RobinBC(u16 k, const mat &X, const mat &Y, Real a, Real b);
 
@@ -98,7 +101,8 @@ public:
    * @param b Neumann coefficient
    *
    * See the 2-D curvilinear constructor. The edges and the corners belong
-   * to the zeta-boundaries first and to the eta-boundaries next.
+   * to the zeta-boundaries first and to the eta-boundaries next, and their
+   * normal takes its sense from the face of the grid next to the point.
    */
   RobinBC(u16 k, const cube &X, const cube &Y, const cube &Z, Real a, Real b);
 };

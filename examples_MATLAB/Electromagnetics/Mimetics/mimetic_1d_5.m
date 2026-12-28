@@ -22,11 +22,11 @@ dt = 0.01 / (2 * 3e8); % Source-phase time increment
 
 % Dielectric lossy slab
 kstart = 100; % Start of the dielectric medium
-epsilon = 4; % Relative permitivity
+epsilon = 4; % Relative permittivity
 cb = 0.5 * ones(m+2, 1); % Initialize to free space
 ca = ones(m+2, 1);
 sigma = 0.04; % Conductivity
-epsz = 8.85419e-12; % Permitivity of free space
+epsz = 8.85419e-12; % Permittivity of free space
 loss_term = dt * sigma / (2 * epsz * epsilon);
 ca(kstart:end) = (1 - loss_term) / (1 + loss_term);
 cb(kstart:end) = (0.5 / epsilon) / (1 + loss_term);

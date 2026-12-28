@@ -1,5 +1,5 @@
 function L = lap3D(k, m, dx, n, dy, o, dz, bc)
-% Returns a three-dimensional mimetic laplacian operator
+% Returns a three-dimensional mimetic Laplacian operator
 %
 % Parameters:
 %                k : Order of accuracy

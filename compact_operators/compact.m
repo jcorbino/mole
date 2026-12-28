@@ -4,7 +4,7 @@
 % Where STAR = RKD*LKG
 % The logic is the same for operators in any dimension. Take into 
 % account that D has null rows which results in rank deficiency, 
-% ergo, all null rows must me removed to make its deficiency == 0.
+% ergo, all null rows must be removed to make its deficiency == 0.
 
 close all
 format rat

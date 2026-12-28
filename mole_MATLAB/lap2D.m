@@ -1,5 +1,5 @@
 function L = lap2D(k, m, dx, n, dy, bc)
-% Returns a two-dimensional mimetic laplacian operator
+% Returns a two-dimensional mimetic Laplacian operator
 %
 % Parameters:
 %                k : Order of accuracy

@@ -1,4 +1,4 @@
-% 2D Staggering example using a 2D Mimetic laplacian
+% 2D Staggering example using a 2D Mimetic Laplacian
 
 clc
 close all
@@ -9,7 +9,7 @@ k = 2; % Order of accuracy
 m = 5; % Vertical resolution
 n = 6; % Horizontal resolution
 
-L = lap2D(k, m, 1, n, 1); % 2D Mimetic laplacian operator
+L = lap2D(k, m, 1, n, 1); % 2D Mimetic Laplacian operator
 L = L + robinBC2D(k, m, 1, n, 1, 1, 0); % Dirichlet BC
 
 RHS = zeros(m+2, n+2);

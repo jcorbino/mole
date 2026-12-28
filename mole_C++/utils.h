@@ -2,7 +2,7 @@
  * @file utils.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Sparse-matrix utility helpers
- * @version 3.0
+ * @version 3.1
  * @date 2024-05-26
  *
  * @copyright Copyright (c) 2024

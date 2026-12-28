@@ -33,7 +33,8 @@ function N = neumann3DCurv(k, X, Y, Z, b)
 % curvChainRule): across the boundary with the one-sided stencil of the
 % mimetic gradient, and along it from the values on that boundary, leaving
 % out the edge or the corner itself in the directions that end there (see
-% neumann2DCurv for why).
+% neumann2DCurv for why). The normal takes its sense from the face of the
+% grid next to the point, as it does from an edge in neumann2DCurv.
 %
 % N is exact for linear fields on any grid, and on a Cartesian grid it
 % reduces to robinBC3D(k, m-1, dx, n-1, dy, o-1, dz, 0, b).
@@ -88,16 +89,33 @@ function N = neumann3DCurv(k, X, Y, Z, b)
     sn = ((J(:) == n+1)-(J(:) == 1)).*(sc == 0);
     ends = I(:) == 1 | I(:) == m+1;
 
+    % The normals take their sense from the face of the grid next to the
+    % point (see mole_normal): along an axis, the edge of that face is the
+    % difference of its two nodes (E), taken at their mean (A) along the
+    % other axis of the boundary and at the node on the boundary (B)
+    % across it
+    x = {mole_column(X), mole_column(Y), mole_column(Z)};
+    Ea = mole_edge(m);
+    Eb = mole_edge(n);
+    Ec = mole_edge(o);
+    Aa = abs(Ea)/2;
+    Ab = abs(Eb)/2;
+    Ac = abs(Ec)/2;
+    Bb = sparse([1 n+1], [1 n], 1, n+1, n);
+    Bc = sparse([1 o+1], [1 o], 1, o+1, o);
+
     % On the zeta-boundaries, the points with xi or eta at one of its ends
     F = {kron(Ic, kron(Ib, Te)), kron(Ic, kron(Tn, Ia)), ...
          kron(Gc, kron(Ib, Ia))};
+    a = mole_cross(kron(Bc, kron(Ab, Ea)), kron(Bc, kron(Eb, Aa)), x);
     N = N+mole_normal(F, f.xc, 3, f.s*sc, ...
-                      sc ~= 0 & (ends | J(:) == 1 | J(:) == n+1));
+                      sc ~= 0 & (ends | J(:) == 1 | J(:) == n+1), a);
 
     % On the eta-boundaries, those with xi at one of its ends
     F = {kron(Ic, kron(Ib, Te)), kron(Ic, kron(Gn, Ia)), ...
          kron(Tc, kron(Ib, Ia))};
-    N = N+mole_normal(F, f.xc, 2, f.s*sn, sn ~= 0 & ends);
+    a = mole_cross(kron(Ec, kron(Bb, Aa)), kron(Ac, kron(Bb, Ea)), x);
+    N = N+mole_normal(F, f.xc, 2, f.s*sn, sn ~= 0 & ends, a);
 
     N = b*N;
 end
@@ -115,10 +133,12 @@ function E = mole_flux(first, last, low, high, a, s, M)
                s*[-1./area(low); 1./area(high)], M, numel(area));
 end
 
-function N = mole_normal(F, x, axis, sgn, rows)
+function N = mole_normal(F, x, axis, sgn, rows, a)
 % Returns the derivative along the normal of the boundaries of a logical
 % axis at the given rows, by the chain rule on the derivatives F along the
-% three logical axes. sgn makes the normal the outward one
+% three logical axes. sgn makes the normal the outward one, and a is the
+% area vector of the face of the grid next to each point: the cross
+% product of its edges along the two axes after that one
     r = cell(3, 3);
     for j = 1 : 3
         for i = 1 : 3
@@ -134,7 +154,16 @@ function N = mole_normal(F, x, axis, sgn, rows)
     for i = 1 : 3
         i1 = mod(i, 3)+1;
         i2 = mod(i+1, 3)+1;
-        nrm{i} = sgn.*(r{i1, j1}.*r{i2, j2}-r{i2, j1}.*r{i1, j2});
+        nrm{i} = r{i1, j1}.*r{i2, j2}-r{i2, j1}.*r{i1, j2};
+    end
+
+    % Those derivatives are tangents of the boundary, and at the ends of a
+    % line they are extrapolations (Tc): where the nodes are uneven they
+    % can come out reversed, which would turn the normal inward. It takes
+    % its sense from the face of the grid next to the point
+    sgn = sgn.*(1-2*(nrm{1}.*a{1}+nrm{2}.*a{2}+nrm{3}.*a{3} < 0));
+    for i = 1 : 3
+        nrm{i} = sgn.*nrm{i};
     end
     len = sqrt(nrm{1}.^2+nrm{2}.^2+nrm{3}.^2);
     assert(all(len(rows) > 0), ...
@@ -144,4 +173,30 @@ function N = mole_normal(F, x, axis, sgn, rows)
     end
 
     N = curvChainRule(F, x, nrm, rows);
+end
+
+function x = mole_column(X)
+% Flattens a field laid out like meshgrid, with xi running fastest
+    x = reshape(permute(X, [2 1 3]), [], 1);
+end
+
+function E = mole_edge(m)
+% Returns the (m+1) by m matrix that takes the m nodes of an axis to the
+% edge next to each of its m+1 centers: the difference between the two
+% nodes at its ends. A center between two nodes lies on its edge, and the
+% first and the last one are the nodes at the two ends of the axis
+    lo = min(max((1 : m+1)-1, 1), m-1);
+    E = sparse([1 : m+1, 1 : m+1], [lo, lo+1], ...
+               [-ones(1, m+1), ones(1, m+1)], m+1, m);
+end
+
+function a = mole_cross(E1, E2, x)
+% Returns the cross product of the vectors that E1 and E2 give from the
+% three Cartesian coordinates x of the nodes
+    a = cell(1, 3);
+    for i = 1 : 3
+        i1 = mod(i, 3)+1;
+        i2 = mod(i+1, 3)+1;
+        a{i} = (E1*x{i1}).*(E2*x{i2})-(E1*x{i2}).*(E2*x{i1});
+    end
 end

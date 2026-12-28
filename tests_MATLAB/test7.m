@@ -200,6 +200,68 @@ for k = [2 4]
     end
 end
 
+% 6. The corners of the Neumann operator on uneven boundary nodes. Along
+% the boundary the derivative at a corner is an extrapolation, and where
+% the nodes are uneven the tangent it gives can come out reversed: the
+% normal has to stay the outward one. A parallelogram, the normals of whose
+% sides are known, with nodes that double their spacing after two cells,
+% and with those of a uniform grid rounded to two decimals; right-handed,
+% and left-handed with xi reversed
+for k = [2 4 6 8]
+    for uneven = 1 : 2
+        if uneven == 1
+            s = [0 1 2 4 : 2 : 4*k+8];
+            s = s/s(end);
+        else
+            s = round(100*(0 : 30)/30)/100;
+        end
+        N = numel(s);
+        [S, T] = meshgrid(s, s);
+        X = 2*S+0.6*T; Y = 0.3*S+1.5*T;
+        e = zeros(N+1);
+        e(:, 1) = -[2 -3]*[1.5; -0.6]/norm([1.5 -0.6]); e(:, end) = -e(:, 1);
+        e(1, :) = -[2 -3]*[-0.3; 2]/norm([-0.3 2]); e(end, :) = -e(1, :);
+        for hand = 1 : 2
+            [Xc, Yc] = grid2DCurv(k, X, Y);
+            d = reshape(neumann2DCurv(k, X, Y)*col2(1.5+2*Xc-3*Yc), N+1, N+1)';
+            if ~(mx(d-e) <= tol)
+                fprintf("Test FAILED! (Neumann operator, uneven boundary nodes, 2-D, k = %d)\n", k);
+                return
+            end
+            X = fliplr(X); Y = fliplr(Y); e = fliplr(e);
+        end
+    end
+end
+
+% That sense is the one of the edge that ends at the corner, and not of
+% another edge of the same side: on a half annulus with xi along the angle,
+% the two ends of a side run in opposite directions. N*x and N*y are the
+% components of the normal that N takes the derivative along
+for k = [2 4 6 8]
+    m = 2*k+2; n = 2*k+3;
+    [T, R] = meshgrid(linspace(0, pi, m), linspace(1, 2, n));
+    X = R.*cos(T); Y = R.*sin(T);
+    for hand = 1 : 2
+        [Xc, Yc] = grid2DCurv(k, X, Y);
+        N = neumann2DCurv(k, X, Y);
+        nx = reshape(N*col2(Xc), m+1, n+1)';
+        ny = reshape(N*col2(Yc), m+1, n+1)';
+        % Outward unit normals: radial on the two arcs, to which the
+        % corners belong, and -y on the two straight sides
+        r = sqrt(Xc.^2+Yc.^2);
+        ex = zeros(n+1, m+1); ey = -ones(n+1, m+1);
+        ex(1, :) = -Xc(1, :)./r(1, :); ey(1, :) = -Yc(1, :)./r(1, :);
+        ex(end, :) = Xc(end, :)./r(end, :); ey(end, :) = Yc(end, :)./r(end, :);
+        c = nx.*ex+ny.*ey;
+        c(2:end-1, 2:end-1) = 1;
+        if ~all(c(:) > 0.9)
+            fprintf("Test FAILED! (Neumann operator, half annulus, 2-D, k = %d)\n", k);
+            return
+        end
+        X = fliplr(X); Y = fliplr(Y);
+    end
+end
+
 % 3-D, second order
 k = 2;
 m = 7; n = 8; o = 6; dx = 0.37; dy = 0.21; dz = 0.5;
@@ -301,6 +363,76 @@ around = norm(cross(A(:, 2), A(:, 3)))/((n-1)*(o-1))*sxi(d(1, :, :)+d(end, :, :)
 if ~(abs(inside-around) <= tol*abs(around))
     fprintf("Test FAILED! (Gauss theorem, 3-D)\n");
     return
+end
+
+% The edges and the corners of the Neumann operator on uneven boundary
+% nodes (see the 2-D one), at fourth order: a parallelepiped whose nodes
+% double their spacing after two cells along each axis, right-handed, and
+% left-handed with xi reversed
+k = 4;
+s = [0 1 2 4 : 2 : 16]/16;
+N = numel(s);
+[S, T, V] = meshgrid(s, s, s);
+X = A(1, 1)*S+A(1, 2)*T+A(1, 3)*V;
+Y = A(2, 1)*S+A(2, 2)*T+A(2, 3)*V;
+Z = A(3, 1)*S+A(3, 2)*T+A(3, 3)*V;
+e = zeros(N+1, N+1, N+1);
+e(1, :, :) = -[2 -3 0.5]*nxi; e(end, :, :) = [2 -3 0.5]*nxi;
+e(:, 1, :) = -[2 -3 0.5]*net; e(:, end, :) = [2 -3 0.5]*net;
+e(:, :, 1) = -[2 -3 0.5]*nze; e(:, :, end) = [2 -3 0.5]*nze;
+for hand = 1 : 2
+    [Xc, Yc, Zc] = grid3DCurv(k, X, Y, Z);
+    d = reshape(neumann3DCurv(k, X, Y, Z)*col3(1.5+2*Xc-3*Yc+0.5*Zc), N+1, N+1, N+1);
+    if ~(mx(d-e) <= tol)
+        fprintf("Test FAILED! (Neumann operator, uneven boundary nodes, 3-D)\n");
+        return
+    end
+    X = flip(X, 2); Y = flip(Y, 2); Z = flip(Z, 2); e = flip(e, 1);
+end
+
+% In 3-D that sense is the one of the face of the grid next to the point,
+% and not of another face of the same side: a duct that makes a half turn
+% around the z-axis, with xi along the angle and a cross-section whose four
+% sides all face toward the axis or away from it, so that the two ends of a
+% side face opposite ways
+for k = [2 4]
+    m = 2*k+2; n = 2*k+3; o = 2*k+2;
+    [T, E, V] = meshgrid(linspace(0, pi, m), linspace(0, 1, n), ...
+                         linspace(0, 1, o));
+    R = 2+0.3*(E+V);
+    X = R.*cos(T); Y = R.*sin(T); Z = 0.6*(E-V);
+    for hand = 1 : 2
+        [Xc, Yc, Zc] = grid3DCurv(k, X, Y, Z);
+        N = neumann3DCurv(k, X, Y, Z);
+        nx = reshape(N*col3(Xc), m+1, n+1, o+1);
+        ny = reshape(N*col3(Yc), m+1, n+1, o+1);
+        nz = reshape(N*col3(Zc), m+1, n+1, o+1);
+        % Outward unit normals, laid out as nx is: -y on the two ends of the
+        % duct, (2, 1)/sqrt(5) along the radius and z on the side eta = 1,
+        % and (2, -1)/sqrt(5) on zeta = 1. The edges and the corners belong
+        % to the zeta-sides first and to the eta-sides next
+        cx = permute(Xc, [2 1 3]); cy = permute(Yc, [2 1 3]);
+        r = sqrt(cx.^2+cy.^2);
+        cx = cx./r/sqrt(5); cy = cy./r/sqrt(5);
+        ex = zeros(m+1, n+1, o+1); ey = ex-1; ez = ex;
+        for j = [1 n+1]
+            sg = sign(j-2);
+            ex(:, j, :) = 2*sg*cx(:, j, :); ey(:, j, :) = 2*sg*cy(:, j, :);
+            ez(:, j, :) = sg/sqrt(5);
+        end
+        for l = [1 o+1]
+            sg = sign(l-2);
+            ex(:, :, l) = 2*sg*cx(:, :, l); ey(:, :, l) = 2*sg*cy(:, :, l);
+            ez(:, :, l) = -sg/sqrt(5);
+        end
+        c = nx.*ex+ny.*ey+nz.*ez;
+        c(2:end-1, 2:end-1, 2:end-1) = 1;
+        if ~all(c(:) > 0.9)
+            fprintf("Test FAILED! (Neumann operator, half turn, 3-D, k = %d)\n", k);
+            return
+        end
+        X = flip(X, 2); Y = flip(Y, 2); Z = flip(Z, 2);
+    end
 end
 
 fprintf("Test PASSED!\n");

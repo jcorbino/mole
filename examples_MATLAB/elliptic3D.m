@@ -1,4 +1,4 @@
-% 3D Staggering example using a 3D Mimetic laplacian
+% 3D Staggering example using a 3D Mimetic Laplacian
 
 clc
 close all
@@ -10,7 +10,7 @@ m = 5; % -> 7
 n = 6; % -> 8
 o = 7; % -> 9
 
-L = lap3D(k, m, 1, n, 1, o, 1); % 3D Mimetic laplacian operator
+L = lap3D(k, m, 1, n, 1, o, 1); % 3D Mimetic Laplacian operator
 L = L + robinBC3D(k, m, 1, n, 1, o, 1, 1, 0); % Dirichlet BC
 
 RHS = zeros(m+2, n+2, o+2);

@@ -1,4 +1,4 @@
-% Tests the 2D curvilinear nodal laplacian on a sinusoidal grid
+% Tests the 2D curvilinear nodal Laplacian on a sinusoidal grid
 clc
 close all
 

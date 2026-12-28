@@ -27,7 +27,7 @@ function D = div3D(k, m, dx, n, dy, o, dz, bc)
 %                    zero. That makes every row of D -- boundary faces, edges
 %                    and corners included -- an actual divergence, which is what
 %                    a periodic problem needs, since there is no BC operator
-%                    coming afterwards to overwrite those rows.
+%                    coming afterward to overwrite those rows.
 
     if nargin < 8
         bc = 'none';

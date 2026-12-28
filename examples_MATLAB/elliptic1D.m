@@ -12,9 +12,9 @@ k = 4;  % Operator's order of accuracy
 m = 2*k+1;  % Minimum number of cells to attain the desired accuracy
 dx = (east-west)/m;  % Step length
 
-L = lap(k, m, dx);  % 1D Mimetic laplacian operator
+L = lap(k, m, dx);  % 1D Mimetic Laplacian operator
 
-% Impose Robin BC on laplacian operator
+% Impose Robin BC on Laplacian operator
 a = 1;
 b = 1;
 L = L + robinBC(k, m, dx, a, b);

@@ -1,4 +1,4 @@
-% Solves the highly nonlinear Richard's equation in 1D using the mixed form 
+% Solves the highly nonlinear Richards' equation in 1D using the mixed form
 % approach and Newton's method to find the roots F(x) = 0
 
 function richards

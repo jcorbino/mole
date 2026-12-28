@@ -9,7 +9,7 @@ hy = zeros(1, KE); % Magnetic
 
 % Dielectric slab
 kstart  = 100;          % Start of the dielectric medium
-epsilon = 4;            % Relative permitivity
+epsilon = 4;            % Relative permittivity
 cb = 0.5 * ones(1, KE); % Initialize to free space
 cb(kstart:KE) = 0.5 / epsilon;
 

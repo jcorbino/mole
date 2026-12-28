@@ -24,7 +24,7 @@ function D = div2D(k, m, dx, n, dy, bc)
 %                    zero. That makes every row of D -- boundary nodes and
 %                    corners included -- an actual divergence, which is what a
 %                    periodic problem needs, since there is no BC operator
-%                    coming afterwards to overwrite those rows.
+%                    coming afterward to overwrite those rows.
 
     if nargin < 6
         bc = 'none';

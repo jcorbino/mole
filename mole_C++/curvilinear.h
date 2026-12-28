@@ -136,6 +136,11 @@ public:
    * order k only. The quadrature is of order k, and the boundary points have
    * no weight. On a Cartesian grid these are the weights of
    * Divergence::getQ. They are MATLAB's weightsQ2DCurv.
+   *
+   * The weights add up to the area of the grid, whichever its handedness. On
+   * a rough grid the area of a cell may come out negative when k is high.
+   * The weight of that cell is then negative too: made positive, the Gauss
+   * theorem would not hold.
    */
   static vec weightsQ(u16 k, const mat &X, const mat &Y);
 

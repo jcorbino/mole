@@ -47,6 +47,11 @@
  discrete Gauss theorem. With div2DCurv it holds to order k only. The
  quadrature is of order k, and the boundary points have no weight.
 
+ The weights add up to the area of the grid, whichever its handedness. On
+ a rough grid the area of a cell may come out negative when k is high.
+ The weight of that cell is then negative too: made positive, the Gauss
+ theorem would not hold.
+
  On a Cartesian grid Q is weightsQ2D, and weightsQ2DNonUniform on a
  tensor-product one.</pre></div>
 
@@ -85,16 +90,28 @@ This function is called by:
 0020 <span class="comment">% discrete Gauss theorem. With div2DCurv it holds to order k only. The</span>
 0021 <span class="comment">% quadrature is of order k, and the boundary points have no weight.</span>
 0022 <span class="comment">%</span>
-0023 <span class="comment">% On a Cartesian grid Q is weightsQ2D, and weightsQ2DNonUniform on a</span>
-0024 <span class="comment">% tensor-product one.</span>
-0025 
-0026     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y, false);
-0027 
-0028     Qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.m-1, 1);
-0029     Qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.n-1, 1);
+0023 <span class="comment">% The weights add up to the area of the grid, whichever its handedness. On</span>
+0024 <span class="comment">% a rough grid the area of a cell may come out negative when k is high.</span>
+0025 <span class="comment">% The weight of that cell is then negative too: made positive, the Gauss</span>
+0026 <span class="comment">% theorem would not hold.</span>
+0027 <span class="comment">%</span>
+0028 <span class="comment">% On a Cartesian grid Q is weightsQ2D, and weightsQ2DNonUniform on a</span>
+0029 <span class="comment">% tensor-product one.</span>
 0030 
-0031     Q = kron(Qn, Qm).*abs(f.J);
-0032 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0031     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y, false);
+0032 
+0033     Qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.m-1, 1);
+0034     Qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.n-1, 1);
+0035 
+0036     <span class="comment">% The areas are negative on a left-handed grid. The sign is that of the</span>
+0037     <span class="comment">% whole grid, whose area the weights add up to, and not of each cell, so</span>
+0038     <span class="comment">% that the weight of a cell and the area that lap2DCurv divides by go</span>
+0039     <span class="comment">% together</span>
+0040     Q = kron(Qn, Qm).*f.J;
+0041     <span class="keyword">if</span> sum(Q) &lt; 0
+0042         Q(f.cells) = -Q(f.cells);
+0043     <span class="keyword">end</span>
+0044 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 18:08:23 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

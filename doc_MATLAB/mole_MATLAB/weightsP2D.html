@@ -50,7 +50,11 @@
  the other one, so its weight is the product of that of weightsP along
  the first and that of weightsQ along the second. The grid needs at least
  2k+1 cells along each axis, as div2D does. The quadrature is exact for
- the polynomials of degree k-1 in each variable.</pre></div>
+ the polynomials of degree k-1 in each variable.
+
+ The weights of weightsP are all positive, but at k = 8 one of weightsQ
+ near each end is negative, and with it those of some of the faces: P
+ integrates, but it is not a norm for k = 8.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -91,31 +95,35 @@ This function is called by:
 0024 <span class="comment">% the first and that of weightsQ along the second. The grid needs at least</span>
 0025 <span class="comment">% 2k+1 cells along each axis, as div2D does. The quadrature is exact for</span>
 0026 <span class="comment">% the polynomials of degree k-1 in each variable.</span>
-0027 
-0028     <span class="keyword">if</span> nargin &lt; 6
-0029         bc = <span class="string">'none'</span>;
-0030     <span class="keyword">end</span>
+0027 <span class="comment">%</span>
+0028 <span class="comment">% The weights of weightsP are all positive, but at k = 8 one of weightsQ</span>
+0029 <span class="comment">% near each end is negative, and with it those of some of the faces: P</span>
+0030 <span class="comment">% integrates, but it is not a norm for k = 8.</span>
 0031 
-0032     <span class="comment">% One flag per axis</span>
-0033     <span class="keyword">if</span> ~iscell(bc)
-0034         <span class="keyword">if</span> ischar(bc) || numel(bc) &lt; 2
-0035             bc = {bc, bc};
-0036         <span class="keyword">else</span>
-0037             bc = num2cell(bc);
-0038         <span class="keyword">end</span>
-0039     <span class="keyword">end</span>
-0040     assert(numel(bc) == 2, <span class="string">'bc needs one flag per axis'</span>);
-0041 
-0042     <span class="comment">% Weights of the faces and of the cell centers along each axis</span>
-0043     pm = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, m, dx, bc{1});
-0044     pn = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, n, dy, bc{2});
-0045     qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, dx, bc{1});
-0046     qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, n, dy, bc{2});
-0047     qm = qm(2:end-1);
-0048     qn = qn(2:end-1);
-0049 
-0050     P = [kron(qn, pm); kron(pn, qm)];
-0051 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0032     <span class="keyword">if</span> nargin &lt; 6
+0033         bc = <span class="string">'none'</span>;
+0034     <span class="keyword">end</span>
+0035 
+0036     <span class="comment">% One flag per axis</span>
+0037     <span class="keyword">if</span> ~iscell(bc)
+0038         <span class="keyword">if</span> ischar(bc) || numel(bc) &lt; 2
+0039             bc = {bc, bc};
+0040         <span class="keyword">else</span>
+0041             bc = num2cell(bc);
+0042         <span class="keyword">end</span>
+0043     <span class="keyword">end</span>
+0044     assert(numel(bc) == 2, <span class="string">'bc needs one flag per axis'</span>);
+0045 
+0046     <span class="comment">% Weights of the faces and of the cell centers along each axis</span>
+0047     pm = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, m, dx, bc{1});
+0048     pn = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, n, dy, bc{2});
+0049     qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, dx, bc{1});
+0050     qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, n, dy, bc{2});
+0051     qm = qm(2:end-1);
+0052     qn = qn(2:end-1);
+0053 
+0054     P = [kron(qn, pm); kron(pn, qm)];
+0055 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 18:08:23 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

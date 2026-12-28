@@ -48,6 +48,11 @@
  the discrete Gauss theorem. With div3DCurv it holds to order k only. The
  quadrature is of order k, and the boundary points have no weight.
 
+ The weights add up to the volume of the grid, whichever its handedness.
+ On a rough grid the volume of a cell may come out negative when k is
+ high. The weight of that cell is then negative too: made positive, the
+ Gauss theorem would not hold.
+
  On a Cartesian grid Q is weightsQ3D, and weightsQ3DNonUniform on a
  tensor-product one.</pre></div>
 
@@ -87,17 +92,29 @@ This function is called by:
 0021 <span class="comment">% the discrete Gauss theorem. With div3DCurv it holds to order k only. The</span>
 0022 <span class="comment">% quadrature is of order k, and the boundary points have no weight.</span>
 0023 <span class="comment">%</span>
-0024 <span class="comment">% On a Cartesian grid Q is weightsQ3D, and weightsQ3DNonUniform on a</span>
-0025 <span class="comment">% tensor-product one.</span>
-0026 
-0027     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>(k, X, Y, Z, false);
-0028 
-0029     Qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.m-1, 1);
-0030     Qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.n-1, 1);
-0031     Qo = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.o-1, 1);
-0032 
-0033     Q = kron(Qo, kron(Qn, Qm)).*abs(f.J);
-0034 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0024 <span class="comment">% The weights add up to the volume of the grid, whichever its handedness.</span>
+0025 <span class="comment">% On a rough grid the volume of a cell may come out negative when k is</span>
+0026 <span class="comment">% high. The weight of that cell is then negative too: made positive, the</span>
+0027 <span class="comment">% Gauss theorem would not hold.</span>
+0028 <span class="comment">%</span>
+0029 <span class="comment">% On a Cartesian grid Q is weightsQ3D, and weightsQ3DNonUniform on a</span>
+0030 <span class="comment">% tensor-product one.</span>
+0031 
+0032     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>(k, X, Y, Z, false);
+0033 
+0034     Qm = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.m-1, 1);
+0035     Qn = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.n-1, 1);
+0036     Qo = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, f.o-1, 1);
+0037 
+0038     <span class="comment">% The volumes are negative on a left-handed grid. The sign is that of</span>
+0039     <span class="comment">% the whole grid, whose volume the weights add up to, and not of each</span>
+0040     <span class="comment">% cell, so that the weight of a cell and the volume that lap3DCurv</span>
+0041     <span class="comment">% divides by go together</span>
+0042     Q = kron(Qo, kron(Qn, Qm)).*f.J;
+0043     <span class="keyword">if</span> sum(Q) &lt; 0
+0044         Q(f.cells) = -Q(f.cells);
+0045     <span class="keyword">end</span>
+0046 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 18:08:23 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

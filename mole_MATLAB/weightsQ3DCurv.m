@@ -21,6 +21,11 @@ function Q = weightsQ3DCurv(k, X, Y, Z)
 % the discrete Gauss theorem. With div3DCurv it holds to order k only. The
 % quadrature is of order k, and the boundary points have no weight.
 %
+% The weights add up to the volume of the grid, whichever its handedness.
+% On a rough grid the volume of a cell may come out negative when k is
+% high. The weight of that cell is then negative too: made positive, the
+% Gauss theorem would not hold.
+%
 % On a Cartesian grid Q is weightsQ3D, and weightsQ3DNonUniform on a
 % tensor-product one.
 
@@ -30,5 +35,12 @@ function Q = weightsQ3DCurv(k, X, Y, Z)
     Qn = weightsQ(k, f.n-1, 1);
     Qo = weightsQ(k, f.o-1, 1);
 
-    Q = kron(Qo, kron(Qn, Qm)).*abs(f.J);
+    % The volumes are negative on a left-handed grid. The sign is that of
+    % the whole grid, whose volume the weights add up to, and not of each
+    % cell, so that the weight of a cell and the volume that lap3DCurv
+    % divides by go together
+    Q = kron(Qo, kron(Qn, Qm)).*f.J;
+    if sum(Q) < 0
+        Q(f.cells) = -Q(f.cells);
+    end
 end

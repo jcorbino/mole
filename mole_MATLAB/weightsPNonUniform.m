@@ -16,6 +16,12 @@ function P = weightsPNonUniform(k, ticks)
 %
 % to roundoff, for increasing ticks.
 %
+% The ticks may also decrease: the weights are the same, and they add up
+% to the length of the grid. On rough ticks gradNonUniform may measure a
+% negative spacing between two centers when k is high. The weight of that
+% edge is then negative too: made positive, the sum above would not
+% telescope.
+%
 % As with gradNonUniform, the order k is reached when the ticks are the
 % images of a uniform staggered grid under a smooth stretching. The cell
 % centers are then not the midpoints of the edges: with the midpoints, the
@@ -27,8 +33,11 @@ function P = weightsPNonUniform(k, ticks)
 
     m = numel(ticks)-2;
 
-    % Spacing of the centers, using the uniform operator and the ticks
-    J = grad(k, m, 1)*ticks(:);
+    % Spacing of the centers, using the uniform operator and the ticks.
+    % Decreasing ticks are taken with the opposite sign: the sign is that of
+    % the whole grid and not of each edge, so that the weight of an edge and
+    % the spacing that gradNonUniform divides by go together
+    J = grad(k, m, 1)*(sign(ticks(end)-ticks(1))*ticks(:));
 
-    P = weightsP(k, m, 1).*abs(J);
+    P = weightsP(k, m, 1).*J;
 end

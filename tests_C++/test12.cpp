@@ -15,6 +15,9 @@
  *      the grid turns by 90 degrees, converges with order k
  *   5. Poisson's equation on a parallelogram sheared by 45 degrees, with the
  *      normal derivative given on three of its sides, converges with order k
+ *   6. Where the nodes of the boundary are uneven, the normal of RobinBC at
+ *      the corners (and at the edges, in 3-D) is still the outward one, and
+ *      so it is where the boundary makes a half turn
  */
 
 #include "mole.h"
@@ -358,6 +361,86 @@ int main() {
       if (!(log2(err[0] / err[1]) >= k - 0.5))
         fail("Poisson's equation on a sheared grid, 2-D");
     }
+
+    // ---- 6. The corners of RobinBC on uneven boundary nodes. Along the
+    //         boundary the derivative at a corner is an extrapolation, and
+    //         where the nodes are uneven the tangent it gives can come out
+    //         reversed: the normal has to stay the outward one. The
+    //         parallelogram of 2., with nodes that double their spacing
+    //         after two cells, and with those of a uniform grid rounded to
+    //         two decimals; right-handed and, with xi reversed,
+    //         left-handed ----
+    for (int uneven = 0; uneven < 2; ++uneven) {
+      int N = uneven ? 30 : 2 * k + 5; // Cells along each axis
+      vec s(N + 1);
+      for (int i = 0; i <= N; ++i)
+        s(i) = uneven ? std::round(100.0 * i / N) / 100
+                      : (i < 2 ? i : 2 * i - 2) / (4.0 * k + 8);
+      for (int left = 0; left < 2; ++left) {
+        mat Xs(N + 1, N + 1), Ys(N + 1, N + 1);
+        for (int j = 0; j <= N; ++j)
+          for (int i = 0; i <= N; ++i) {
+            Real xi = s(left ? N - i : i), et = s(j);
+            Xs(i, j) = 2 * xi + 0.6 * et;
+            Ys(i, j) = 0.3 * xi + 1.5 * et;
+          }
+        mat Xc, Yc;
+        Curvilinear::grid(k, Xs, Ys, Xc, Yc);
+        sp_mat R = RobinBC(k, Xs, Ys, 0, 1);
+        vec f = vectorise(1.5 + 2 * Xc - 3 * Yc);
+        mat r = reshape(R * f, N + 2, N + 2);
+
+        // The derivative of f along the outward normals of the sides
+        // xi = 1 and eta = 1
+        Real dn1 = (2 * 1.5 + 3 * 0.6) / hypot(1.5, 0.6) * (left ? -1 : 1);
+        Real dn2 = (-2 * 0.3 - 3 * 2.0) / hypot(0.3, 2.0);
+        for (int j = 0; j <= N + 1; ++j)
+          for (int i = 0; i <= N + 1; ++i) {
+            Real exact = 0;
+            if (j == 0 || j == N + 1)
+              exact = (j == 0 ? -dn2 : dn2);
+            else if (i == 0 || i == N + 1)
+              exact = (i == 0 ? -dn1 : dn1);
+            if (!(std::abs(r(i, j) - exact) <= tol))
+              fail("RobinBC on uneven boundary nodes, 2-D");
+          }
+      }
+    }
+
+    // That sense is the one of the edge that ends at the corner, and not of
+    // another edge of the same side: on a half annulus with xi along the
+    // angle, the two ends of a side run in opposite directions. R*x and R*y
+    // are the components of the normal that R takes the derivative along
+    for (int left = 0; left < 2; ++left) {
+      int mm = 2 * k + 1, nn = 2 * k + 2; // Cells along the angle and across
+      mat Xs(mm + 1, nn + 1), Ys(mm + 1, nn + 1);
+      for (int j = 0; j <= nn; ++j)
+        for (int i = 0; i <= mm; ++i) {
+          Real th = pi * (left ? mm - i : i) / mm, rad = 1 + (Real)j / nn;
+          Xs(i, j) = rad * cos(th);
+          Ys(i, j) = rad * sin(th);
+        }
+      mat Xc, Yc;
+      Curvilinear::grid(k, Xs, Ys, Xc, Yc);
+      sp_mat R = RobinBC(k, Xs, Ys, 0, 1);
+      mat nx = reshape(R * vectorise(Xc), mm + 2, nn + 2);
+      mat ny = reshape(R * vectorise(Yc), mm + 2, nn + 2);
+      for (int j = 0; j <= nn + 1; ++j)
+        for (int i = 0; i <= mm + 1; ++i) {
+          if (i > 0 && i <= mm && j > 0 && j <= nn)
+            continue;
+          // Outward unit normal: radial on the two arcs, to which the
+          // corners belong, and -y on the two straight sides
+          Real ex = 0, ey = -1;
+          if (j == 0 || j == nn + 1) {
+            Real sg = (j == 0 ? -1 : 1) / hypot(Xc(i, j), Yc(i, j));
+            ex = sg * Xc(i, j);
+            ey = sg * Yc(i, j);
+          }
+          if (!(nx(i, j) * ex + ny(i, j) * ey > 0.9))
+            fail("RobinBC on a half annulus, 2-D");
+        }
+    }
   }
 
   // ---- 3-D ----
@@ -442,6 +525,27 @@ int main() {
     nxi = nxi / axi * (dot(nxi, A.col(0)) > 0 ? 1 : -1);
     net = net / aet * (dot(net, A.col(1)) > 0 ? 1 : -1);
     nze = nze / aze * (dot(nze, A.col(2)) > 0 ? 1 : -1);
+    // Whether r holds the exact normal derivative of that field at every
+    // boundary point of a grid of mm by nn by oo cells
+    auto exactOnBoundary = [&](const vec &r, int mm, int nn, int oo,
+                               bool left) {
+      Real dxi = dot(grad, nxi) * (left ? -1 : 1);
+      for (int l = 0; l <= oo + 1; ++l)
+        for (int j = 0; j <= nn + 1; ++j)
+          for (int i = 0; i <= mm + 1; ++i) {
+            Real exact = 0;
+            if (l == 0 || l == oo + 1)
+              exact = dot(grad, nze) * (l == 0 ? -1 : 1);
+            else if (j == 0 || j == nn + 1)
+              exact = dot(grad, net) * (j == 0 ? -1 : 1);
+            else if (i == 0 || i == mm + 1)
+              exact = dxi * (i == 0 ? -1 : 1);
+            if (!(std::abs(r(i + (mm + 2) * (j + (nn + 2) * l)) - exact) <=
+                  tol))
+              return false;
+          }
+      return true;
+    };
     for (int left = 0; left < 2; ++left) {
       for (int l = 0; l <= o; ++l)
         for (int j = 0; j <= n; ++j)
@@ -460,19 +564,82 @@ int main() {
       Curvilinear::grid(k, X, Y, Z, Xc, Yc, Zc);
       sp_mat R = RobinBC(k, X, Y, Z, 0, 1);
       vec r = R * vectorise(1.5 + 2 * Xc - 3 * Yc + 0.5 * Zc);
-      Real dxi = dot(grad, nxi) * (left ? -1 : 1);
-      for (int l = 0; l <= o + 1; ++l)
-        for (int j = 0; j <= n + 1; ++j)
-          for (int i = 0; i <= m + 1; ++i) {
-            Real exact = 0;
-            if (l == 0 || l == o + 1)
-              exact = dot(grad, nze) * (l == 0 ? -1 : 1);
-            else if (j == 0 || j == n + 1)
-              exact = dot(grad, net) * (j == 0 ? -1 : 1);
-            else if (i == 0 || i == m + 1)
-              exact = dxi * (i == 0 ? -1 : 1);
-            if (!(std::abs(r(i + (m + 2) * (j + (n + 2) * l)) - exact) <= tol))
-              fail("boundary operator on a rough grid, 3-D");
+      if (!exactOnBoundary(r, m, n, o, left))
+        fail("boundary operator on a rough grid, 3-D");
+    }
+
+    // The edges and the corners of RobinBC on uneven boundary nodes (see 6.
+    // in 2-D): the same parallelepiped, with nodes that double their spacing
+    // after two cells along each axis
+    {
+      int N = 2 * k + 1; // Cells along each axis
+      vec s(N + 1);
+      for (int i = 0; i <= N; ++i)
+        s(i) = (i < 2 ? i : 2 * i - 2) / (4.0 * k);
+      cube Xs(N + 1, N + 1, N + 1), Ys(N + 1, N + 1, N + 1),
+          Zs(N + 1, N + 1, N + 1);
+      for (int left = 0; left < 2; ++left) {
+        for (int l = 0; l <= N; ++l)
+          for (int j = 0; j <= N; ++j)
+            for (int i = 0; i <= N; ++i) {
+              Real xi = s(left ? N - i : i), et = s(j), ze = s(l);
+              Xs(i, j, l) = A(0, 0) * xi + A(0, 1) * et + A(0, 2) * ze;
+              Ys(i, j, l) = A(1, 0) * xi + A(1, 1) * et + A(1, 2) * ze;
+              Zs(i, j, l) = A(2, 0) * xi + A(2, 1) * et + A(2, 2) * ze;
+            }
+        cube Xc, Yc, Zc;
+        Curvilinear::grid(k, Xs, Ys, Zs, Xc, Yc, Zc);
+        sp_mat R = RobinBC(k, Xs, Ys, Zs, 0, 1);
+        vec r = R * vectorise(1.5 + 2 * Xc - 3 * Yc + 0.5 * Zc);
+        if (!exactOnBoundary(r, N, N, N, left))
+          fail("RobinBC on uneven boundary nodes, 3-D");
+      }
+    }
+
+    // In 3-D that sense is the one of the face of the grid next to the
+    // point, and not of another face of the same side: a duct that makes a
+    // half turn around the z-axis, with xi along the angle and a
+    // cross-section whose four sides all face toward the axis or away from
+    // it, so that the two ends of a side face opposite ways
+    for (int left = 0; left < 2; ++left) {
+      int mm = 2 * k + 1, nn = 2 * k + 2, oo = 2 * k + 1; // Cells
+      cube Xs(mm + 1, nn + 1, oo + 1), Ys(mm + 1, nn + 1, oo + 1),
+          Zs(mm + 1, nn + 1, oo + 1);
+      for (int l = 0; l <= oo; ++l)
+        for (int j = 0; j <= nn; ++j)
+          for (int i = 0; i <= mm; ++i) {
+            Real th = pi * (left ? mm - i : i) / mm;
+            Real et = (Real)j / nn, ze = (Real)l / oo;
+            Real rad = 2 + 0.3 * (et + ze);
+            Xs(i, j, l) = rad * cos(th);
+            Ys(i, j, l) = rad * sin(th);
+            Zs(i, j, l) = 0.6 * (et - ze);
+          }
+      cube Xc, Yc, Zc;
+      Curvilinear::grid(k, Xs, Ys, Zs, Xc, Yc, Zc);
+      sp_mat R = RobinBC(k, Xs, Ys, Zs, 0, 1);
+      vec nx = R * vectorise(Xc), ny = R * vectorise(Yc),
+          nz = R * vectorise(Zc);
+      for (int l = 0; l <= oo + 1; ++l)
+        for (int j = 0; j <= nn + 1; ++j)
+          for (int i = 0; i <= mm + 1; ++i) {
+            if (i > 0 && i <= mm && j > 0 && j <= nn && l > 0 && l <= oo)
+              continue;
+            // Outward unit normal: (2, -1)/sqrt(5) along the radius and z
+            // on the side zeta = 1, (2, 1)/sqrt(5) on eta = 1, and -y on
+            // the two ends of the duct
+            Real rad = hypot(Xc(i, j, l), Yc(i, j, l));
+            Real ex = 0, ey = -1, ez = 0;
+            if (l == 0 || l == oo + 1 || j == 0 || j == nn + 1) {
+              bool zeta = l == 0 || l == oo + 1;
+              Real sg = ((zeta ? l : j) == 0 ? -1 : 1) / std::sqrt(5.0);
+              ex = sg * 2 * Xc(i, j, l) / rad;
+              ey = sg * 2 * Yc(i, j, l) / rad;
+              ez = sg * (zeta ? -1 : 1);
+            }
+            int p = i + (mm + 2) * (j + (nn + 2) * l);
+            if (!(nx(p) * ex + ny(p) * ey + nz(p) * ez > 0.9))
+              fail("RobinBC on a half turn, 3-D");
           }
     }
 

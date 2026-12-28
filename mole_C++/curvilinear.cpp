@@ -1068,11 +1068,38 @@ vec lengthOf(const std::vector<vec> &a) {
   return sqrt(a[0] % a[0] + a[1] % a[1] + a[2] % a[2]);
 }
 
+// One coordinate of an edge of the face of the grid next to the center
+// c = (i, j, l) of a boundary across the logical axis `across`: the edge along
+// `axis`, which is the difference of its two nodes, taken at their mean along
+// the third axis. X is that coordinate of the nodes. A center between two
+// nodes lies on the edge between them, and the first and the last one are
+// the nodes at the two ends of the axis
+Real edgeNextTo(const cube &X, const u32 c[3], u32 axis, u32 across) {
+  const u32 nodes[3] = {(u32)X.n_rows, (u32)X.n_cols, (u32)X.n_slices};
+  u32 lo[3];
+  for (u32 a = 0; a < 3; ++a) {
+    lo[a] = std::max(c[a], (u32)1) - 1;
+    if (a != across)
+      lo[a] = std::min(lo[a], nodes[a] - 2);
+  }
+  u32 other = 3 - axis - across;
+  Real edge = 0;
+  for (u32 q = 0; q < 2; ++q) {
+    u32 from[3] = {lo[0], lo[1], lo[2]};
+    from[other] += q;
+    u32 to[3] = {from[0], from[1], from[2]};
+    to[axis] += 1;
+    edge += 0.5 * (X(to[0], to[1], to[2]) - X(from[0], from[1], from[2]));
+  }
+  return edge;
+}
+
 // Derivative along the normal of the boundaries of a logical axis at the
 // given rows, by the chain rule on the derivatives F along the three logical
-// axes. sgn makes the normal the outward one
+// axes. sgn makes the normal the outward one, and X, Y and Z are the nodes
 sp_mat normalDerivative(const std::vector<sp_mat> &F, const std::vector<vec> &x,
-                        u32 axis, const vec &sgn, const uvec &rows) {
+                        u32 axis, const vec &sgn, const uvec &rows,
+                        const cube &X, const cube &Y, const cube &Z) {
   std::vector<std::vector<vec>> r(3, std::vector<vec>(3));
   for (u32 j = 0; j < 3; ++j)
     for (u32 i = 0; i < 3; ++i)
@@ -1086,8 +1113,38 @@ sp_mat normalDerivative(const std::vector<sp_mat> &F, const std::vector<vec> &x,
   for (u32 i = 0; i < 3; ++i) {
     u32 i1 = (i + 1) % 3;
     u32 i2 = (i + 2) % 3;
-    nrm[i] = sgn % (r[i1][j1] % r[i2][j2] - r[i2][j1] % r[i1][j2]);
+    nrm[i] = r[i1][j1] % r[i2][j2] - r[i2][j1] % r[i1][j2];
   }
+
+  // Those derivatives are tangents of the boundary, and at the ends of a
+  // line they are extrapolations (Tc): where the nodes are uneven they can
+  // come out reversed, which would turn the normal inward. It takes its
+  // sense from the face of the grid next to the point, whose area vector is
+  // the same product of its edges
+  vec s = sgn;
+  u32 m1 = X.n_rows + 1, n1 = X.n_cols + 1;
+  const cube *nodes[3] = {&X, &Y, &Z};
+  for (u32 p = 0; p < rows.n_elem; ++p) {
+    if (rows(p)) {
+      const u32 c[3] = {p % m1, (p / m1) % n1, p / (m1 * n1)};
+      Real t[3][2];
+      for (u32 i = 0; i < 3; ++i) {
+        t[i][0] = edgeNextTo(*nodes[i], c, j1, axis);
+        t[i][1] = edgeNextTo(*nodes[i], c, j2, axis);
+      }
+      Real along = 0;
+      for (u32 i = 0; i < 3; ++i) {
+        u32 i1 = (i + 1) % 3;
+        u32 i2 = (i + 2) % 3;
+        along += nrm[i](p) * (t[i1][0] * t[i2][1] - t[i2][0] * t[i1][1]);
+      }
+      if (along < 0)
+        s(p) = -s(p);
+    }
+  }
+  for (u32 i = 0; i < 3; ++i)
+    nrm[i] = s % nrm[i];
+
   for (u32 p = 0; p < rows.n_elem; ++p) {
     if (rows(p)) {
       Real len = std::sqrt(nrm[0](p) * nrm[0](p) + nrm[1](p) * nrm[1](p) +
@@ -1235,9 +1292,27 @@ RobinBC::RobinBC(u16 k, const mat &X, const mat &Y, Real a, Real b) {
     corners(i + (m + 1) * n) = 1;
   }
 
+  // Tangent of the eta-boundary at the corners
+  vec xe = Curvilinear::metric(Fe, f.xc[0]);
+  vec ye = Curvilinear::metric(Fe, f.xc[1]);
+
+  // Tc extrapolates, and where the nodes are uneven the tangent it gives can
+  // come out reversed, which would turn the normal inward: its sense is that
+  // of the edge of the grid that ends at the corner
+  for (u32 j = 0; j < n; j += n - 1) {
+    for (u32 i = 0; i < m; i += m - 1) {
+      u32 lo = i == 0 ? 0 : m - 2; // The first node of that edge
+      u32 r = (i == 0 ? 0 : m) + (m + 1) * (j == 0 ? 0 : n);
+      Real along =
+          xe(r) * (X(lo + 1, j) - X(lo, j)) + ye(r) * (Y(lo + 1, j) - Y(lo, j));
+      if (along < 0)
+        se(r) = -se(r);
+    }
+  }
+
   // Outward normal of the eta-boundary: J*grad(eta) = (-y_xi, x_xi)
-  vec nx = -f.s * se % Curvilinear::metric(Fe, f.xc[1]);
-  vec ny = f.s * se % Curvilinear::metric(Fe, f.xc[0]);
+  vec nx = -f.s * se % ye;
+  vec ny = f.s * se % xe;
   for (u32 r = 0; r < M; ++r) {
     if (corners(r)) {
       Real len = std::hypot(nx(r), ny(r));
@@ -1358,11 +1433,11 @@ RobinBC::RobinBC(u16 k, const cube &X, const cube &Y, const cube &Z, Real a,
   // On the zeta-boundaries
   std::vector<sp_mat> F = {spkron(Ic, Ib, Te), spkron(Ic, Tn, Ia),
                            spkron(Gc, Ib, Ia)};
-  N = N + normalDerivative(F, f.xc, 2, vec(f.s * sc), onZeta);
+  N = N + normalDerivative(F, f.xc, 2, vec(f.s * sc), onZeta, X, Y, Z);
 
   // On the eta-boundaries
   F = {spkron(Ic, Ib, Te), spkron(Ic, Gn, Ia), spkron(Tc, Ib, Ia)};
-  N = N + normalDerivative(F, f.xc, 1, vec(f.s * sn), onEta);
+  N = N + normalDerivative(F, f.xc, 1, vec(f.s * sn), onEta, X, Y, Z);
 
   // a on the boundary points, plus b times the derivative along the normal
   *this = A + b * N;

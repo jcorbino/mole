@@ -54,7 +54,7 @@
                     zero. That makes every row of D -- boundary faces, edges
                     and corners included -- an actual divergence, which is what
                     a periodic problem needs, since there is no BC operator
-                    coming afterwards to overwrite those rows.</pre></div>
+                    coming afterward to overwrite those rows.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -63,7 +63,7 @@ This function calls:
 <li><a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>	Returns a m+2 by m+1 one-dimensional mimetic divergence operator</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="lap3D.html" class="code" title="function L = lap3D(k, m, dx, n, dy, o, dz, bc)">lap3D</a>	Returns a three-dimensional mimetic laplacian operator</li></ul>
+<li><a href="lap3D.html" class="code" title="function L = lap3D(k, m, dx, n, dy, o, dz, bc)">lap3D</a>	Returns a three-dimensional mimetic Laplacian operator</li></ul>
 <!-- crossreference -->
 
 <h2><a name="_subfunctions"></a>SUBFUNCTIONS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -100,7 +100,7 @@ This function is called by:
 0027 <span class="comment">%                    zero. That makes every row of D -- boundary faces, edges</span>
 0028 <span class="comment">%                    and corners included -- an actual divergence, which is what</span>
 0029 <span class="comment">%                    a periodic problem needs, since there is no BC operator</span>
-0030 <span class="comment">%                    coming afterwards to overwrite those rows.</span>
+0030 <span class="comment">%                    coming afterward to overwrite those rows.</span>
 0031 
 0032     <span class="keyword">if</span> nargin &lt; 8
 0033         bc = <span class="string">'none'</span>;
@@ -191,6 +191,6 @@ This function is called by:
 0118         tf = ~isempty(flag) &amp;&amp; all(logical(flag));
 0119     <span class="keyword">end</span>
 0120 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 16:39:46 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+<hr><address>Generated on Sun 27-Dec-2026 19:22:08 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

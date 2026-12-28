@@ -43,6 +43,11 @@
  to roundoff, for increasing ticks. The two boundary points have no
  weight.
 
+ The ticks may also decrease: the weights are the same, and they add up
+ to the length of the grid. On rough ticks divNonUniform may measure a
+ negative size for a cell when k is high. The weight of that cell is then
+ negative too: made positive, the sum above would not telescope.
+
  As with divNonUniform, the order k is reached when the edges are the
  images of a uniform grid under a smooth stretching, and f is given at
  the images of the cell centers of that grid,
@@ -83,22 +88,30 @@ This function is called by:
 0016 <span class="comment">% to roundoff, for increasing ticks. The two boundary points have no</span>
 0017 <span class="comment">% weight.</span>
 0018 <span class="comment">%</span>
-0019 <span class="comment">% As with divNonUniform, the order k is reached when the edges are the</span>
-0020 <span class="comment">% images of a uniform grid under a smooth stretching, and f is given at</span>
-0021 <span class="comment">% the images of the cell centers of that grid,</span>
-0022 <span class="comment">%</span>
-0023 <span class="comment">%      centers = interpolFacesToCentersG1D(k, m)*ticks(:);</span>
-0024 <span class="comment">%</span>
-0025 <span class="comment">% for m cells. Those are not the midpoints of the edges: with f taken at</span>
-0026 <span class="comment">% the midpoints, the quadrature is of order 2 for every k.</span>
-0027 
-0028     m = numel(ticks)-1;
-0029 
-0030     <span class="comment">% Size of the cells, using the uniform operator and the ticks</span>
-0031     J = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, 1)*ticks(:);
+0019 <span class="comment">% The ticks may also decrease: the weights are the same, and they add up</span>
+0020 <span class="comment">% to the length of the grid. On rough ticks divNonUniform may measure a</span>
+0021 <span class="comment">% negative size for a cell when k is high. The weight of that cell is then</span>
+0022 <span class="comment">% negative too: made positive, the sum above would not telescope.</span>
+0023 <span class="comment">%</span>
+0024 <span class="comment">% As with divNonUniform, the order k is reached when the edges are the</span>
+0025 <span class="comment">% images of a uniform grid under a smooth stretching, and f is given at</span>
+0026 <span class="comment">% the images of the cell centers of that grid,</span>
+0027 <span class="comment">%</span>
+0028 <span class="comment">%      centers = interpolFacesToCentersG1D(k, m)*ticks(:);</span>
+0029 <span class="comment">%</span>
+0030 <span class="comment">% for m cells. Those are not the midpoints of the edges: with f taken at</span>
+0031 <span class="comment">% the midpoints, the quadrature is of order 2 for every k.</span>
 0032 
-0033     Q = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, 1).*abs(J);
-0034 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0033     m = numel(ticks)-1;
+0034 
+0035     <span class="comment">% Size of the cells, using the uniform operator and the ticks. Decreasing</span>
+0036     <span class="comment">% ticks are taken with the opposite sign: the sign is that of the whole</span>
+0037     <span class="comment">% grid and not of each cell, so that the weight of a cell and the size</span>
+0038     <span class="comment">% that divNonUniform divides by go together</span>
+0039     J = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, m, 1)*(sign(ticks(end)-ticks(1))*ticks(:));
+0040 
+0041     Q = <a href="weightsQ.html" class="code" title="function Q = weightsQ(k, m, dx, bc)">weightsQ</a>(k, m, 1).*J;
+0042 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 18:08:23 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

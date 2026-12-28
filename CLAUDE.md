@@ -167,7 +167,8 @@ Exact for polynomials of degree k−1 in each variable; order k.
   entries: the boundary rows of `div` are empty.
 - **At k = 8 one cell weight near each end is negative** (−1.05·dx, the fourth
   cell): `Q` integrates, but it is not a norm there. `P` is positive for
-  every k.
+  every k in 1-D only: in 2-D/3-D its faces take that weight of `Q`, and at
+  k = 8 some are negative (72 of the 612 faces of 17×17 cells).
 - **In 2-D/3-D a face weighs `P` along its normal times `Q` along the other
   axes**, so `weightsP2D`/`weightsP3D` and `getP()` need the 2k+1 cells of the
   divergence, one more than the gradient does.
@@ -176,8 +177,20 @@ Exact for polynomials of degree k−1 in each variable; order k.
   otherwise: `mimeticB` is not just its two corner entries.
 - **Stretched grids** carry the condition of the `NonUniform` operators: order
   k with the fields sampled at `interpolFacesToCentersG1D(k, m)*edges`, order
-  2 at the midpoints. The weights take the absolute value of the spacing, so
-  the ticks may run either way.
+  2 at the midpoints. The ticks may run either way.
+- **The sign of the weights is that of the whole grid, never `abs()` cell by
+  cell.** On a rough grid the operators measure a negative size for some cells
+  when k is high (points moved by 30 % of a cell: never at k = 2; at k = 8 in
+  a third of the 1-D grids tried and in every 2-D and 3-D one), and the weight
+  has to stay negative with it: `Q = q.*J` is what cancels the `1./J` of the
+  operator. With `abs()` the sums stop telescoping (off by O(1)) and the
+  weights no longer add up to the size of the grid. In 1-D the sign is
+  `sign(ticks(end)-ticks(1))`. On curved grids it is that of the weights' own
+  sum, which is the area (volume) of the grid, and not `f.s` of `curvFlux*`,
+  the sign of the plain sum of the cells: in 3-D at k = 8, with every node
+  moved by 30 %, `f.s` came out wrong on 8 of 20 random grids
+  (`neumann3DCurv` points inward there; left alone, far outside any useful
+  regime). `test18.m`/`test14.cpp` have one such grid.
 - **Curved grids** use the areas (volumes) of the cells from `curvFlux2D`/
   `curvFlux3D`, the ones `lap*Curv` divides by, and not `jacobian2D`, which is
   at the nodes. So the sum of `lap2DCurv*f` is the boundary flux to roundoff;
@@ -282,5 +295,9 @@ C++ gotchas:
   the assembled matrices. For C++, dumping sparse triplets at full precision and
   comparing against the MATLAB operator in Octave is what proves a 0-indexed port
   is right.
+- A test has to fail on a NaN. Write the checks as `~(e <= tol)`, and keep a
+  worst error with a helper that keeps a NaN (`mx` in `test18.m`, `maxabs` in
+  `test14.cpp`), never with `max`/`std::max`: those skip one. When checking a
+  test by injecting bugs, inject a NaN into each function under test too.
 - Don't commit generated media. Images and PDFs already in `images/` and `docs/`
   are ~16 MB of the repo's ~18 MB.

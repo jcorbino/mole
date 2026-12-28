@@ -14,12 +14,12 @@
 % Q is zero at the two boundary points, which are not cells. Every other
 % weight is positive for k = 2, 4, 6. For k = 8 one cell near each end has a
 % negative weight (-1.05*dx): Q still integrates, but it is not a norm. P is
-% positive for every k.
+% positive for every k in 1-D.
 %
 % In 2-D and 3-D the weights are those of weightsQ2D, weightsP2D, weightsQ3D
-% and weightsP3D; on a stretched grid, those of weightsQNonUniform and
-% weightsPNonUniform; on a curved one, those of weightsQ2DCurv and
-% weightsQ3DCurv.
+% and weightsP3D (at k = 8 some of those of the faces are negative too); on
+% a stretched grid, those of weightsQNonUniform and weightsPNonUniform; on a
+% curved one, those of weightsQ2DCurv and weightsQ3DCurv.
 
 clc; close all;
 

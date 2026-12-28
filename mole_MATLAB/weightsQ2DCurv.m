@@ -20,6 +20,11 @@ function Q = weightsQ2DCurv(k, X, Y)
 % discrete Gauss theorem. With div2DCurv it holds to order k only. The
 % quadrature is of order k, and the boundary points have no weight.
 %
+% The weights add up to the area of the grid, whichever its handedness. On
+% a rough grid the area of a cell may come out negative when k is high.
+% The weight of that cell is then negative too: made positive, the Gauss
+% theorem would not hold.
+%
 % On a Cartesian grid Q is weightsQ2D, and weightsQ2DNonUniform on a
 % tensor-product one.
 
@@ -28,5 +33,12 @@ function Q = weightsQ2DCurv(k, X, Y)
     Qm = weightsQ(k, f.m-1, 1);
     Qn = weightsQ(k, f.n-1, 1);
 
-    Q = kron(Qn, Qm).*abs(f.J);
+    % The areas are negative on a left-handed grid. The sign is that of the
+    % whole grid, whose area the weights add up to, and not of each cell, so
+    % that the weight of a cell and the area that lap2DCurv divides by go
+    % together
+    Q = kron(Qn, Qm).*f.J;
+    if sum(Q) < 0
+        Q(f.cells) = -Q(f.cells);
+    end
 end

@@ -45,10 +45,12 @@ for k = [2 4 6 8]
 
         % Integral of t^p between the two ends of an axis
         integ = @(t, p) (t(end)^(p+1)-t(1)^(p+1))/(p+1);
+        % The worst error in 1-D, 2-D and 3-D, kept with mx: with max, a NaN
+        % among the weights would be skipped here and the test would pass
         e = zeros(1, 3);
         for i = 0 : k-1
-            e(1) = max(e(1), abs(Q1'*yc.^i/integ(yf, i)-1));
-            e(1) = max(e(1), abs(P1'*yf.^i/integ(yf, i)-1));
+            e(1) = mx([e(1), Q1'*yc.^i/integ(yf, i)-1, ...
+                       P1'*yf.^i/integ(yf, i)-1]);
             for j = 0 : k-1
                 % x^i*y^j at the centers, and a vector field with it in
                 % both components, at the faces. x runs fastest
@@ -56,8 +58,7 @@ for k = [2 4 6 8]
                 u = [kron(yi.^j, xf.^i); kron(yf.^j, xi.^i)];
                 v = [ones((m+1)*n, 1); 2*ones(m*(n+1), 1)];
                 exact = integ(xf, i)*integ(yf, j);
-                e(2) = max(e(2), abs(Q2'*f/exact-1));
-                e(2) = max(e(2), abs(P2'*(u.*v)/(3*exact)-1));
+                e(2) = mx([e(2), Q2'*f/exact-1, P2'*(u.*v)/(3*exact)-1]);
                 for l = 0 : k-1
                     f = kron(zc.^l, kron(yc.^j, xc.^i));
                     u = [kron(zi.^l, kron(yi.^j, xf.^i)); ...
@@ -66,8 +67,8 @@ for k = [2 4 6 8]
                     v = [ones((m+1)*n*o, 1); 2*ones(m*(n+1)*o, 1); ...
                          4*ones(m*n*(o+1), 1)];
                     exact = integ(xf, i)*integ(yf, j)*integ(zf, l);
-                    e(3) = max(e(3), abs(Q3'*f/exact-1));
-                    e(3) = max(e(3), abs(P3'*(u.*v)/(7*exact)-1));
+                    e(3) = mx([e(3), Q3'*f/exact-1, ...
+                               P3'*(u.*v)/(7*exact)-1]);
                 end
             end
         end
@@ -188,37 +189,84 @@ for k = [2 4 6 8]
         return
     end
 
+    % A rough grid: the edges are moved by up to 30 % of a cell. At k = 8
+    % the operators then measure a negative size for one of the cells, and
+    % for k >= 6 a negative spacing between some of the centers, whose
+    % weights are negative with them. The sums still telescope, and the
+    % weights add up to the length of the grid: they would not with every
+    % weight made positive
+    xf = 0.3+1.7*((0 : m)'+0.3*[0; rough(m-1); 0])/m;
+    xc = interpolFacesToCentersG1D(k, m)*xf;
+    Q = weightsQNonUniform(k, xf);
+    P = weightsPNonUniform(k, xc);
+    v = rough(m+1); f = rough(m+2);
+    e = [Q'*(divNonUniform(k, xf)*v)-(v(end)-v(1)), ...
+         P'*(gradNonUniform(k, xc)*f)-(f(end)-f(1)), ...
+         sum(Q)-1.7, sum(P)-1.7, ...
+         mx(flipud(weightsQNonUniform(k, flipud(xf)))-Q), ...
+         mx(flipud(weightsPNonUniform(k, flipud(xc)))-P)];
+    if ~(mx(e) <= tol)
+        fprintf("Test FAILED! (conservation, rough grid, k = %d)\n", k);
+        return
+    end
+
     % The discrete Gauss theorem: the Laplacian of any field, added over the
     % cells with the weights Q, is its normal derivative added over the
     % boundary, where each face weighs its length as the operators measure it
     % (with the mimetic divergence along the boundary, from the nodes).
-    % div2DCurv does not conserve like this: only to order k
-    [S, T] = meshgrid((0 : m)/m, (0 : n)/n);
-    X = (1+S).*cos(0.5*pi*T)+0.05*sin(3*T);
-    Y = (1+S).*sin(0.5*pi*T)+0.05*cos(2*S);
-    [Xc, Yc] = grid2DCurv(k, X, Y);
-    f = col2(exp(0.5*Xc).*sin(1.2*Yc+0.3));
-    inside = weightsQ2DCurv(k, X, Y)'*(lap2DCurv(k, X, Y)*f);
-    d = reshape(neumann2DCurv(k, X, Y, 1)*f, m+2, n+2);
-    Dm = div(k, m, 1); Dn = div(k, n, 1);
-    qa = weightsQ(k, m, 1); qb = weightsQ(k, n, 1);
-    around = (qb.*hypot(Dn*X(:, 1), Dn*Y(:, 1)))'*d(1, :)' ...
-            +(qb.*hypot(Dn*X(:, end), Dn*Y(:, end)))'*d(end, :)' ...
-            +(qa.*hypot(Dm*X(1, :)', Dm*Y(1, :)'))'*d(:, 1) ...
-            +(qa.*hypot(Dm*X(end, :)', Dm*Y(end, :)'))'*d(:, end);
-    % A left-handed grid has the same weights
-    Ql = reshape(weightsQ2DCurv(k, fliplr(X), fliplr(Y)), m+2, n+2);
-    Q = reshape(weightsQ2DCurv(k, X, Y), m+2, n+2);
-    if ~(abs(inside-around) <= tol*abs(around)) || ...
-       ~(mx(Ql-flipud(Q)) <= tol*mx(Q))
-        fprintf("Test FAILED! (Gauss theorem on a curved grid, k = %d)\n", k);
-        return
+    % div2DCurv does not conserve like this: only to order k.
+    %
+    % On a curved grid, and on a rough one: the unit square, with the nodes
+    % inside it moved by up to 30 % of a cell. For k >= 6 some cells of the
+    % rough grid have a negative area as the operators measure it, and a
+    % negative weight with it. The weights still add up to the area of the
+    % square
+    name = {'curved', 'rough'};
+    for g = 1 : 2
+        [S, T] = meshgrid((0 : m)/m, (0 : n)/n);
+        if g == 1
+            X = (1+S).*cos(0.5*pi*T)+0.05*sin(3*T);
+            Y = (1+S).*sin(0.5*pi*T)+0.05*cos(2*S);
+        else
+            r = reshape(rough(2*(m-1)*(n-1)), n-1, m-1, 2);
+            X = S; Y = T;
+            X(2 : n, 2 : m) = X(2 : n, 2 : m)+0.3/m*r(:, :, 1);
+            Y(2 : n, 2 : m) = Y(2 : n, 2 : m)+0.3/n*r(:, :, 2);
+        end
+        [Xc, Yc] = grid2DCurv(k, X, Y);
+        f = col2(exp(0.5*Xc).*sin(1.2*Yc+0.3));
+        Q = weightsQ2DCurv(k, X, Y);
+        Lf = lap2DCurv(k, X, Y)*f;
+        inside = Q'*Lf;
+        % To roundoff for the size of what is added up: the smallest cells
+        % of the rough grid have the largest Laplacians
+        scale = abs(Q)'*abs(Lf);
+        d = reshape(neumann2DCurv(k, X, Y, 1)*f, m+2, n+2);
+        Dm = div(k, m, 1); Dn = div(k, n, 1);
+        qa = weightsQ(k, m, 1); qb = weightsQ(k, n, 1);
+        around = (qb.*hypot(Dn*X(:, 1), Dn*Y(:, 1)))'*d(1, :)' ...
+                +(qb.*hypot(Dn*X(:, end), Dn*Y(:, end)))'*d(end, :)' ...
+                +(qa.*hypot(Dm*X(1, :)', Dm*Y(1, :)'))'*d(:, 1) ...
+                +(qa.*hypot(Dm*X(end, :)', Dm*Y(end, :)'))'*d(:, end);
+        % A left-handed grid has the same weights
+        Ql = reshape(weightsQ2DCurv(k, fliplr(X), fliplr(Y)), m+2, n+2);
+        Q = reshape(Q, m+2, n+2);
+        if ~(abs(inside-around) <= tol*scale) || ...
+           ~(mx(Ql-flipud(Q)) <= tol*mx(Q)) || ...
+           (g == 2 && ~(abs(sum(Q(:))-1) <= tol))
+            fprintf("Test FAILED! (Gauss theorem on a %s grid, k = %d)\n", ...
+                    name{g}, k);
+            return
+        end
     end
 end
 
 % In 3-D, on a stretched grid: conservation, and the curvilinear weights
 % are the non-uniform ones. On a sheared grid every cell has the same
-% volume: the one here is left-handed, and the weights are still positive
+% volume: the one here is left-handed, and the weights are still positive.
+% On a rough grid, the unit cube with the nodes inside it moved by up to
+% 30 % of a cell, the weights add up to the volume of the cube: at k = 4
+% some of its cells have a negative volume as the operators measure it
 for k = [2 4]
     m = 2*k+1; n = 2*k+2; o = 2*k+3;
     xf = 0.3+1.7*stretch((0 : m)/m)'; yf = -1+0.9*stretch((0 : n)/n)';
@@ -266,6 +314,31 @@ for k = [2 4]
         fprintf("Test FAILED! (stretched and sheared grids, 3-D, k = %d)\n", k);
         return
     end
+
+    r = reshape(rough(3*(m-1)*(n-1)*(o-1)), n-1, m-1, o-1, 3);
+    X = S; Y = T; Z = V;
+    X(2 : n, 2 : m, 2 : o) = X(2 : n, 2 : m, 2 : o)+0.3/m*r(:, :, :, 1);
+    Y(2 : n, 2 : m, 2 : o) = Y(2 : n, 2 : m, 2 : o)+0.3/n*r(:, :, :, 2);
+    Z(2 : n, 2 : m, 2 : o) = Z(2 : n, 2 : m, 2 : o)+0.3/o*r(:, :, :, 3);
+    if ~(abs(sum(weightsQ3DCurv(k, X, Y, Z))-1) <= tol)
+        fprintf("Test FAILED! (rough grid, 3-D, k = %d)\n", k);
+        return
+    end
+end
+
+% The sign of the weights is that of their sum, which is the volume of the
+% grid, and not that of the sum of the volumes of its cells. With every node
+% of the unit cube moved by up to 30 % of a cell, the boundary too, the
+% latter is negative on this grid at k = 8. The grid is still right-handed,
+% and its weights add up to a positive number
+m = 18; n = 17; o = 17;
+[S, T, V] = meshgrid((0 : m)/m, (0 : n)/n, (0 : o)/o);
+r = reshape(rough(3*numel(S)), n+1, m+1, o+1, 3);
+Q = weightsQ3DCurv(8, S+0.3/m*r(:, :, :, 1), T+0.3/n*r(:, :, :, 2), ...
+                   V+0.3/o*r(:, :, :, 3));
+if ~(sum(Q) > 0)
+    fprintf("Test FAILED! (handedness of a rough grid, 3-D, k = 8)\n");
+    return
 end
 
 % 3. Order of accuracy. Not on a uniform grid: the error of an integral is

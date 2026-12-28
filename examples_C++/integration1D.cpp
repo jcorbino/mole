@@ -15,10 +15,11 @@
  * Q is zero at the two boundary points, which are not cells. Every other
  * weight is positive for k = 2, 4, 6. For k = 8 one cell near each end has a
  * negative weight (-1.05*dx): Q still integrates, but it is not a norm. P is
- * positive for every k.
+ * positive for every k in 1-D.
  *
- * The 2-D and 3-D operators give the weights of their grids in the same way,
- * and Curvilinear::weightsQ those of a curved grid.
+ * The 2-D and 3-D operators give the weights of their grids in the same way
+ * (at k = 8 some of those of the faces are negative too), and
+ * Curvilinear::weightsQ those of a curved grid.
  */
 
 #include "mole.h"

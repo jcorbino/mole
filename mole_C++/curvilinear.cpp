@@ -1135,7 +1135,11 @@ Laplacian::Laplacian(u16 k, const cube &X, const cube &Y, const cube &Z) {
 // ---------------------------------------------------------------------------
 // Weights of the quadrature: those of the Cartesian one at unit step along
 // each logical axis, times the area (the volume) of the cell that the
-// Laplacian divides by
+// Laplacian divides by. That is negative on a left-handed grid. The sign is
+// that of the whole grid, whose area the weights add up to, and not of each
+// cell, so that the weight of a cell and the area that the Laplacian divides
+// by go together: on a rough grid that area may come out negative for a cell
+// when k is high
 // ---------------------------------------------------------------------------
 
 vec Curvilinear::weightsQ(u16 k, const mat &X, const mat &Y) {
@@ -1144,7 +1148,11 @@ vec Curvilinear::weightsQ(u16 k, const mat &X, const mat &Y) {
   vec Qm = Divergence(k, f.m - 1, 1.0).getQ();
   vec Qn = Divergence(k, f.n - 1, 1.0).getQ();
 
-  return kron(Qn, Qm) % abs(f.J);
+  vec Q = kron(Qn, Qm) % f.J;
+  if (accu(Q) < 0)
+    Q.elem(find(f.cells)) *= -1;
+
+  return Q;
 }
 
 vec Curvilinear::weightsQ(u16 k, const cube &X, const cube &Y, const cube &Z) {
@@ -1154,7 +1162,11 @@ vec Curvilinear::weightsQ(u16 k, const cube &X, const cube &Y, const cube &Z) {
   vec Qn = Divergence(k, f.n - 1, 1.0).getQ();
   vec Qo = Divergence(k, f.o - 1, 1.0).getQ();
 
-  return kron(Qo, kron(Qn, Qm)) % abs(f.J);
+  vec Q = kron(Qo, kron(Qn, Qm)) % f.J;
+  if (accu(Q) < 0)
+    Q.elem(find(f.cells)) *= -1;
+
+  return Q;
 }
 
 // ---------------------------------------------------------------------------

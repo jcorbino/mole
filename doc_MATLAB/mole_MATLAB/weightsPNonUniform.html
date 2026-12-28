@@ -43,6 +43,12 @@
 
  to roundoff, for increasing ticks.
 
+ The ticks may also decrease: the weights are the same, and they add up
+ to the length of the grid. On rough ticks gradNonUniform may measure a
+ negative spacing between two centers when k is high. The weight of that
+ edge is then negative too: made positive, the sum above would not
+ telescope.
+
  As with gradNonUniform, the order k is reached when the ticks are the
  images of a uniform staggered grid under a smooth stretching. The cell
  centers are then not the midpoints of the edges: with the midpoints, the
@@ -83,22 +89,31 @@ This function is called by:
 0016 <span class="comment">%</span>
 0017 <span class="comment">% to roundoff, for increasing ticks.</span>
 0018 <span class="comment">%</span>
-0019 <span class="comment">% As with gradNonUniform, the order k is reached when the ticks are the</span>
-0020 <span class="comment">% images of a uniform staggered grid under a smooth stretching. The cell</span>
-0021 <span class="comment">% centers are then not the midpoints of the edges: with the midpoints, the</span>
-0022 <span class="comment">% quadrature is of order 2 for every k. For m cells,</span>
-0023 <span class="comment">%</span>
-0024 <span class="comment">%      ticks = interpolFacesToCentersG1D(k, m)*edges(:);</span>
-0025 <span class="comment">%</span>
-0026 <span class="comment">% gives the cell centers to order k from the edges, boundaries included.</span>
-0027 
-0028     m = numel(ticks)-2;
-0029 
-0030     <span class="comment">% Spacing of the centers, using the uniform operator and the ticks</span>
-0031     J = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, 1)*ticks(:);
-0032 
-0033     P = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, m, 1).*abs(J);
-0034 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0019 <span class="comment">% The ticks may also decrease: the weights are the same, and they add up</span>
+0020 <span class="comment">% to the length of the grid. On rough ticks gradNonUniform may measure a</span>
+0021 <span class="comment">% negative spacing between two centers when k is high. The weight of that</span>
+0022 <span class="comment">% edge is then negative too: made positive, the sum above would not</span>
+0023 <span class="comment">% telescope.</span>
+0024 <span class="comment">%</span>
+0025 <span class="comment">% As with gradNonUniform, the order k is reached when the ticks are the</span>
+0026 <span class="comment">% images of a uniform staggered grid under a smooth stretching. The cell</span>
+0027 <span class="comment">% centers are then not the midpoints of the edges: with the midpoints, the</span>
+0028 <span class="comment">% quadrature is of order 2 for every k. For m cells,</span>
+0029 <span class="comment">%</span>
+0030 <span class="comment">%      ticks = interpolFacesToCentersG1D(k, m)*edges(:);</span>
+0031 <span class="comment">%</span>
+0032 <span class="comment">% gives the cell centers to order k from the edges, boundaries included.</span>
+0033 
+0034     m = numel(ticks)-2;
+0035 
+0036     <span class="comment">% Spacing of the centers, using the uniform operator and the ticks.</span>
+0037     <span class="comment">% Decreasing ticks are taken with the opposite sign: the sign is that of</span>
+0038     <span class="comment">% the whole grid and not of each edge, so that the weight of an edge and</span>
+0039     <span class="comment">% the spacing that gradNonUniform divides by go together</span>
+0040     J = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, 1)*(sign(ticks(end)-ticks(1))*ticks(:));
+0041 
+0042     P = <a href="weightsP.html" class="code" title="function P = weightsP(k, m, dx, bc)">weightsP</a>(k, m, 1).*J;
+0043 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Sun 27-Dec-2026 18:08:23 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

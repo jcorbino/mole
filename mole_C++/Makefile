@@ -38,7 +38,7 @@ libmole.a: divergence.o gradient.o laplacian.o curl.o curvilinear.o interpol.o m
 divergence.o: divergence.cpp divergence.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o divergence.o divergence.cpp
 
-gradient.o: gradient.cpp gradient.h utils.h
+gradient.o: gradient.cpp gradient.h divergence.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o gradient.o gradient.cpp
 
 curl.o: curl.cpp curl.h gradient.h utils.h

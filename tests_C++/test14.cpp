@@ -9,7 +9,8 @@
  *      to its flux through the boundary, to roundoff, in 1-D, 2-D and 3-D,
  *      with the periodic operators and on a stretched grid; and the
  *      curvilinear Laplacian of any field adds up to its normal derivative
- *      on the boundary (the discrete Gauss theorem)
+ *      on the boundary (the discrete Gauss theorem), also on a rough grid,
+ *      where some cells have a negative weight
  *   3. On a stretched grid and on a curved one the integral converges with
  *      order k
  *   4. The weights are those of the MATLAB library (test18.m)
@@ -89,6 +90,45 @@ static void curved(u32 m, u32 n, mat &X, mat &Y) {
     }
 }
 
+// The unit square with m by n cells, and the nodes inside it moved by up to
+// 30 % of a cell, as in test18.m, whose arrays are the transposes
+static void roughSquare(u32 m, u32 n, mat &X, mat &Y) {
+  u32 N = (m - 1) * (n - 1);
+  vec r = rough(2 * N);
+  X.set_size(m + 1, n + 1);
+  Y.set_size(m + 1, n + 1);
+  for (u32 i = 0; i <= m; ++i)
+    for (u32 j = 0; j <= n; ++j) {
+      bool moves = i > 0 && i < m && j > 0 && j < n;
+      u32 p = moves ? (j - 1) + (n - 1) * (i - 1) : 0;
+      X(i, j) = (Real)i / m + (moves ? 0.3 / m * r(p) : 0);
+      Y(i, j) = (Real)j / n + (moves ? 0.3 / n * r(N + p) : 0);
+    }
+}
+
+// The unit cube with m by n by o cells, and its nodes moved by up to 30 % of
+// a cell, as in test18.m: all of them, or only those inside it
+static void roughCube(u32 m, u32 n, u32 o, bool all, cube &X, cube &Y,
+                      cube &Z) {
+  u32 a = all ? 0 : 1; // The first node that moves along an axis
+  u32 M = m + 1 - 2 * a, N = n + 1 - 2 * a, O = o + 1 - 2 * a;
+  vec r = rough(3 * M * N * O);
+  X.set_size(m + 1, n + 1, o + 1);
+  Y.set_size(m + 1, n + 1, o + 1);
+  Z.set_size(m + 1, n + 1, o + 1);
+  for (u32 i = 0; i <= m; ++i)
+    for (u32 j = 0; j <= n; ++j)
+      for (u32 l = 0; l <= o; ++l) {
+        bool moves =
+            all || (i > 0 && i < m && j > 0 && j < n && l > 0 && l < o);
+        // In MATLAB's arrays y runs fastest
+        u32 p = moves ? (j - a) + N * ((i - a) + M * (l - a)) : 0;
+        X(i, j, l) = (Real)i / m + (moves ? 0.3 / m * r(p) : 0);
+        Y(i, j, l) = (Real)j / n + (moves ? 0.3 / n * r(M * N * O + p) : 0);
+        Z(i, j, l) = (Real)l / o + (moves ? 0.3 / o * r(2 * M * N * O + p) : 0);
+      }
+}
+
 static Real integrand(Real s, Real t) {
   const Real h = 0.5 * datum::pi;
   Real x = (1 + s) * std::cos(h * t) + 0.05 * std::sin(3 * t);
@@ -133,20 +173,20 @@ int main() {
       vec v3 =
           join_cols(vec((m + 1) * n * o, fill::ones),
                     vec(m * (n + 1) * o).fill(2), vec(m * n * (o + 1)).fill(4));
+      // The worst error in 1-D, 2-D and 3-D, kept with maxabs: with std::max,
+      // a NaN among the weights would be skipped here and the test would pass
       vec e(3, fill::zeros);
       for (int i = 0; i < k; ++i) {
-        e(0) =
-            std::max(e(0), std::abs(dot(Q1, pow(yc, i)) / integral(yf, i) - 1));
-        e(0) =
-            std::max(e(0), std::abs(dot(P1, pow(yf, i)) / integral(yf, i) - 1));
+        e(0) = maxabs({e(0), dot(Q1, pow(yc, i)) / integral(yf, i) - 1,
+                       dot(P1, pow(yf, i)) / integral(yf, i) - 1});
         for (int j = 0; j < k; ++j) {
           // x^i*y^j at the centers and at the faces. x runs fastest
           vec f = kron(pow(yc, j), pow(xc, i));
           vec u = join_cols(kron(pow(yi, j), pow(xf, i)),
                             kron(pow(yf, j), pow(xi, i)));
           Real exact = integral(xf, i) * integral(yf, j);
-          e(1) = std::max(e(1), std::abs(dot(Q2, f) / exact - 1));
-          e(1) = std::max(e(1), std::abs(dot(P2, u % v2) / (3 * exact) - 1));
+          e(1) = maxabs({e(1), dot(Q2, f) / exact - 1,
+                         dot(P2, u % v2) / (3 * exact) - 1});
           for (int l = 0; l < k; ++l) {
             vec g = kron(pow(zc, l), f);
             vec w =
@@ -154,8 +194,8 @@ int main() {
                           kron(pow(zi, l), vec(kron(pow(yf, j), pow(xi, i)))),
                           kron(pow(zf, l), vec(kron(pow(yi, j), pow(xi, i)))));
             Real exact3 = exact * integral(zf, l);
-            e(2) = std::max(e(2), std::abs(dot(Q3, g) / exact3 - 1));
-            e(2) = std::max(e(2), std::abs(dot(P3, w % v3) / (7 * exact3) - 1));
+            e(2) = maxabs({e(2), dot(Q3, g) / exact3 - 1,
+                           dot(P3, w % v3) / (7 * exact3) - 1});
           }
         }
       }
@@ -261,18 +301,31 @@ int main() {
         fail("conservation, stretched grid", k);
     }
 
-    // The discrete Gauss theorem on a curved grid: the Laplacian of any
-    // field, added over the cells with the weights Q, is its normal
-    // derivative added over the boundary, where each face weighs its length
-    // as the operators measure it. The curvilinear Divergence does not
-    // conserve like this: only to order k
-    {
+    // The discrete Gauss theorem: the Laplacian of any field, added over the
+    // cells with the weights Q, is its normal derivative added over the
+    // boundary, where each face weighs its length as the operators measure
+    // it. The curvilinear Divergence does not conserve like this: only to
+    // order k.
+    //
+    // On a curved grid, and on a rough one: the unit square, with the nodes
+    // inside it moved by up to 30 % of a cell. For k >= 6 some cells of the
+    // rough grid have a negative area as the operators measure it, and a
+    // negative weight with it. The weights still add up to the area of the
+    // square
+    for (int g = 0; g < 2; ++g) {
       mat X, Y, Xc, Yc;
-      curved(m, n, X, Y);
+      if (g == 0)
+        curved(m, n, X, Y);
+      else
+        roughSquare(m, n, X, Y);
       Curvilinear::grid(k, X, Y, Xc, Yc);
       vec f = vectorise(exp(0.5 * Xc) % sin(1.2 * Yc + 0.3));
       vec Q = Curvilinear::weightsQ(k, X, Y);
-      Real inside = dot(Q, Laplacian(k, X, Y) * f);
+      vec Lf = Laplacian(k, X, Y) * f;
+      Real inside = dot(Q, Lf);
+      // To roundoff for the size of what is added up: the smallest cells of
+      // the rough grid have the largest Laplacians
+      Real scale = dot(abs(Q), abs(Lf));
       sp_mat R = RobinBC(k, X, Y, 0, 1);
       mat d = reshape(R * f, m + 2, n + 2);
       vec qa = Divergence(k, m, 1.0).getQ(), qb = Divergence(k, n, 1.0).getQ();
@@ -284,9 +337,12 @@ int main() {
       // A left-handed grid has the same weights
       mat Ql =
           reshape(Curvilinear::weightsQ(k, flipud(X), flipud(Y)), m + 2, n + 2);
-      if (!(std::abs(inside - around) <= tol * std::abs(around)) ||
-          !(maxabs(flipud(Ql) - reshape(Q, m + 2, n + 2)) <= tol * maxabs(Q)))
-        fail("Gauss theorem on a curved grid", k);
+      if (!(std::abs(inside - around) <= tol * scale) ||
+          !(maxabs(flipud(Ql) - reshape(Q, m + 2, n + 2)) <= tol * maxabs(Q)) ||
+          (g == 1 && !(std::abs(accu(Q) - 1) <= tol)))
+        fail(g == 0 ? "Gauss theorem on a curved grid"
+                    : "Gauss theorem on a rough grid",
+             k);
 
       // The curvilinear operators themselves carry no weights
       if (Divergence(k, X, Y).getQ().n_elem != 0 ||
@@ -299,7 +355,10 @@ int main() {
   // grid; on a stretched grid the weight of a cell is the product of its
   // sizes along the three axes, and on a sheared grid every cell has the
   // same volume: the one here is left-handed, and the weights are still
-  // positive
+  // positive. On a rough grid, the unit cube with the nodes inside it moved
+  // by up to 30 % of a cell, the weights add up to the volume of the cube:
+  // at k = 4 some of its cells have a negative volume as the operators
+  // measure it
   for (u16 k : {2, 4}) {
     u32 m = 2 * k + 1, n = 2 * k + 2, o = 2 * k + 3;
     Real dx = 0.37, dy = 0.21, dz = 0.5;
@@ -335,6 +394,22 @@ int main() {
            m * n * o;
     if (Q.n_elem != (m + 2) * (n + 2) * (o + 2) || !(maxabs(e) <= tol))
       fail("curvilinear weights, 3-D", k);
+
+    roughCube(m, n, o, false, X, Y, Z);
+    if (!(std::abs(accu(Curvilinear::weightsQ(k, X, Y, Z)) - 1) <= tol))
+      fail("rough grid, 3-D", k);
+  }
+
+  // The sign of the weights is that of their sum, which is the volume of the
+  // grid, and not that of the sum of the volumes of its cells. With every
+  // node of the unit cube moved by up to 30 % of a cell, the boundary too,
+  // the latter is negative on this grid at k = 8. The grid is still
+  // right-handed, and its weights add up to a positive number
+  {
+    cube X, Y, Z;
+    roughCube(18, 17, 17, true, X, Y, Z);
+    if (!(accu(Curvilinear::weightsQ(8, X, Y, Z)) > 0))
+      fail("handedness of a rough grid, 3-D", 8);
   }
 
   // ---- 3. Order of accuracy. Not on a uniform grid: the error of an

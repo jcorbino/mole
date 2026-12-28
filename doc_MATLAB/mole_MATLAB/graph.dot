@@ -55,6 +55,7 @@ digraph m2html {
   interpolD3D -> interpolD;
   interpolFacesToCentersG2D -> interpolFacesToCentersG1D;
   interpolFacesToCentersG3D -> interpolFacesToCentersG1D;
+  interpolFineToCoarse1D -> div;
   interpolNodesToCenters1D -> interpolFacesToCentersG1D;
   interpolNodesToCenters2D -> interpolFacesToCentersG1D;
   interpolNodesToCenters3D -> interpolFacesToCentersG1D;
@@ -152,12 +153,14 @@ digraph m2html {
   interpolCentersToNodes1D [URL="interpolCentersToNodes1D.html"];
   interpolCentersToNodes2D [URL="interpolCentersToNodes2D.html"];
   interpolCentersToNodes3D [URL="interpolCentersToNodes3D.html"];
+  interpolCoarseToFine1D [URL="interpolCoarseToFine1D.html"];
   interpolD [URL="interpolD.html"];
   interpolD2D [URL="interpolD2D.html"];
   interpolD3D [URL="interpolD3D.html"];
   interpolFacesToCentersG1D [URL="interpolFacesToCentersG1D.html"];
   interpolFacesToCentersG2D [URL="interpolFacesToCentersG2D.html"];
   interpolFacesToCentersG3D [URL="interpolFacesToCentersG3D.html"];
+  interpolFineToCoarse1D [URL="interpolFineToCoarse1D.html"];
   interpolNodesToCenters1D [URL="interpolNodesToCenters1D.html"];
   interpolNodesToCenters2D [URL="interpolNodesToCenters2D.html"];
   interpolNodesToCenters3D [URL="interpolNodesToCenters3D.html"];

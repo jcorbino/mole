@@ -62,7 +62,7 @@ robinbc.o: robinbc.cpp robinbc.h gradient.h utils.h
 rk4.o: rk4.cpp rk4.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o rk4.o rk4.cpp
 
-utils.o: utils.cpp utils.h
+utils.o: utils.cpp utils.h divergence.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o utils.o utils.cpp
 
 clean:

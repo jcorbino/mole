@@ -1,4 +1,5 @@
 #include "utils.h"
+#include "divergence.h"
 
 #ifdef EIGEN
 #include <eigen3/Eigen/SparseLU>
@@ -175,42 +176,125 @@ sp_mat Utils::spjoin_cols_mole(const sp_mat &A, const sp_mat &B) {
   return result;
 }
 
-vec Utils::weights(const sp_mat &A) {
-  const u32 n = A.n_rows;
+// For every node in nodes, the w that solves A'*w = e, where e is -1 at the
+// first node, 1 at that node and 0 elsewhere: one column each. A has n rows
+// and n+1 columns, and its rows add up to zero, so the last equation follows
+// from the others: it is left out, and the rest are solved by Gaussian
+// elimination with partial pivoting
+static mat runningIntegral(const sp_mat &A, const uvec &nodes) {
+  const u32 n = A.n_rows, p = nodes.n_elem;
 
-  // The equations but the last, with the right-hand side as one more column
-  mat M(n, n + 1, fill::zeros);
+  // The equations but the last, with the right-hand sides as p more columns
+  mat M(n, n + p, fill::zeros);
   for (sp_mat::const_iterator it = A.begin(); it != A.end(); ++it)
     if (it.col() < n)
       M(it.col(), it.row()) = *it;
-  M(0, n) = -1;
+  for (u32 j = 0; j < p; ++j) {
+    M(0, n + j) = -1;
+    if (nodes(j) < n)
+      M(nodes(j), n + j) += 1;
+  }
 
   for (u32 c = 0; c < n; ++c) {
     // Pivot
-    u32 p = c;
+    u32 q = c;
     for (u32 r = c + 1; r < n; ++r)
-      if (std::abs(M(r, c)) > std::abs(M(p, c)))
-        p = r;
-    if (p != c)
-      for (u32 j = c; j <= n; ++j)
-        std::swap(M(p, j), M(c, j));
+      if (std::abs(M(r, c)) > std::abs(M(q, c)))
+        q = r;
+    if (q != c)
+      for (u32 j = c; j < n + p; ++j)
+        std::swap(M(q, j), M(c, j));
     // Elimination: A is banded, so most of the rows are done already
     for (u32 r = c + 1; r < n; ++r)
       if (M(r, c) != 0) {
         const Real f = M(r, c) / M(c, c);
-        for (u32 j = c; j <= n; ++j)
+        for (u32 j = c; j < n + p; ++j)
           M(r, j) -= f * M(c, j);
       }
   }
 
-  // Back substitution
-  vec w(n);
-  for (u32 r = n; r-- > 0;) {
-    Real s = M(r, n);
-    for (u32 j = r + 1; j < n; ++j)
-      s -= M(r, j) * w(j);
-    w(r) = s / M(r, r);
+  // Back substitution, as far along every row as its last entry
+  uvec last(n);
+  for (u32 r = 0; r < n; ++r) {
+    last(r) = n - 1;
+    while (last(r) > r && M(r, last(r)) == 0)
+      --last(r);
+  }
+  mat W(n, p);
+  for (u32 c = 0; c < p; ++c)
+    for (u32 r = n; r-- > 0;) {
+      Real s = M(r, n + c);
+      for (u32 j = r + 1; j <= last(r); ++j)
+        s -= M(r, j) * W(j, c);
+      W(r, c) = s / M(r, r);
+    }
+
+  return W;
+}
+
+vec Utils::weights(const sp_mat &A) {
+  // Up to the last node
+  uvec nodes(1);
+  nodes(0) = A.n_rows;
+
+  return runningIntegral(A, nodes);
+}
+
+sp_mat Utils::interpolCoarseToFine(u16 k, u32 m, u32 r) {
+  // Assertions (those of Divergence, plus the ratio):
+  assert(!(k % 2));
+  assert(k > 1 && k < 9);
+  assert(m > 2 * k);
+  assert(r > 0);
+
+  const u32 q = k + 2; // Points per fine value
+
+  umat locations(2, r * m * q);
+  vec values(r * m * q);
+
+  for (u32 i = 0; i < r * m; ++i) {
+    // The fine center, in the units in which the coarse ones are 1, ..., m
+    const Real x = (i + 0.5) / r + 0.5;
+    // The first of the q coarse centers around x, shifted inward at the
+    // two ends
+    const int s =
+        std::min(std::max((int)std::ceil(x - 0.5 * q), 1), (int)m - (int)q + 1);
+    // Lagrange weights
+    for (u32 j = 0; j < q; ++j) {
+      Real w = 1;
+      for (u32 l = 0; l < q; ++l)
+        if (l != j)
+          w *= (x - (s + (Real)l)) / ((Real)j - (Real)l);
+      locations(0, i * q + j) = i;
+      locations(1, i * q + j) = s - 1 + j;
+      values(i * q + j) = w;
+    }
   }
 
-  return w;
+  return sp_mat(locations, values, r * m, m);
+}
+
+sp_mat Utils::interpolFineToCoarse(u16 k, u32 m, u32 r) {
+  // Assertions (those of Divergence, plus the ratio):
+  assert(!(k % 2));
+  assert(k > 1 && k < 9);
+  assert(m > 2 * k);
+  assert(r > 0);
+
+  const u32 n = r * m;
+
+  // Cell rows of the divergence of the two grids
+  const sp_mat C = Divergence(k, m, 1.0).rows(1, m);
+  const sp_mat F = Divergence(k, n, 1.0 / r).rows(1, n);
+
+  // Running integral of the fine values at the coarse nodes: n by m+1
+  const mat X = runningIntegral(F, regspace<uvec>(0, r, n));
+
+  // Its coarse divergence, C*X', with loops: no BLAS in this library
+  mat R(m, n, fill::zeros);
+  for (sp_mat::const_iterator it = C.begin(); it != C.end(); ++it)
+    for (u32 i = 0; i < n; ++i)
+      R(it.row(), i) += (*it) * X(i, it.col());
+
+  return sp_mat(R);
 }

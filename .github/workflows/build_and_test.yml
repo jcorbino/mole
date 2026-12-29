@@ -52,7 +52,7 @@ jobs:
       - name: Build
         run: cmake --build build -j 4
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --no-tests=error
       - name: Install
         run: sudo cmake --install build
       - name: Use the installed library from a CMake project
@@ -79,7 +79,7 @@ jobs:
             -I/usr/local/include/mole -lmole -larmadillo -o my_program
           ./my_program
       - name: Remove the installed files
-        run: sudo xargs rm < build/install_manifest.txt
+        run: tr '\n' '\0' < build/install_manifest.txt | sudo xargs -0 rm
 
   # The Makefiles of the earlier versions
   makefiles:

@@ -21,6 +21,10 @@ function [X, Y] = ttm(grid_name, m, n, iters, plot_grid)
     
     assert(m > 4 && n > 4, 'm and n must be greater than 4')
     
+    % Given as an integer type (int32(12), say), m or n would turn the
+    % arithmetic below into that of integers
+    m = double(m); n = double(n);
+
     % The grid's folder lives next to this file
     folder = fullfile(fileparts(mfilename('fullpath')), 'grids', grid_name);
     assert(exist(folder, 'dir') == 7, 'There is no grid named ''%s''', grid_name)

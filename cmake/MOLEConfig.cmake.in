@@ -6,11 +6,27 @@ include(CMakeFindDependencyMacro)
 
 # Armadillo, as a target: CMake's module for it only sets variables
 find_dependency(Armadillo)
+set(MOLE_ARMADILLO_LIBRARIES ${ARMADILLO_LIBRARIES})
+
+# MOLE was built with an Armadillo that has no wrapper library and uses
+# SuperLU, which CMake's module leaves out
+if("@MOLE_LINK_SUPERLU@")
+  find_library(MOLE_SUPERLU_LIBRARY NAMES superlu)
+  if(NOT MOLE_SUPERLU_LIBRARY)
+    string(CONCAT ${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+      "MOLE needs SuperLU, which was not found: say where it is with "
+      "-DMOLE_SUPERLU_LIBRARY=<file>.")
+    set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
+    return()
+  endif()
+  list(PREPEND MOLE_ARMADILLO_LIBRARIES "${MOLE_SUPERLU_LIBRARY}")
+endif()
+
 if(NOT TARGET MOLE::Armadillo)
   add_library(MOLE::Armadillo INTERFACE IMPORTED)
   set_target_properties(MOLE::Armadillo PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${ARMADILLO_INCLUDE_DIRS}"
-    INTERFACE_LINK_LIBRARIES "${ARMADILLO_LIBRARIES}")
+    INTERFACE_LINK_LIBRARIES "${MOLE_ARMADILLO_LIBRARIES}")
 endif()
 
 # MOLE was built with OpenMP: a program that uses it has to be, too

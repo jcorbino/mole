@@ -64,101 +64,105 @@ This function is called by:
 0012         nu = 1;
 0013     <span class="keyword">end</span>
 0014 
-0015     <span class="comment">% Stencil size required for k-th order accuracy of the nu-th derivative:</span>
-0016     <span class="comment">%   nu odd  -&gt; len = k + nu</span>
-0017     <span class="comment">%   nu even -&gt; len = k + nu - 1</span>
-0018     len = k + 2*ceil(nu/2) - 1;
-0019 
-0020     <span class="comment">% Validate inputs</span>
-0021     assert(k &gt;= 2 &amp;&amp; mod(k, 2) == 0, <span class="keyword">...</span>
-0022         <span class="string">'k must be a positive even integer (got k=%d).'</span>, k);
-0023     assert(nu &gt;= 1 &amp;&amp; mod(nu, 1) == 0, <span class="keyword">...</span>
-0024         <span class="string">'nu must be a positive integer (got nu=%d).'</span>, nu);
-0025     assert(len &lt;= m, <span class="keyword">...</span>
-0026         <span class="string">'Not enough cells for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
-0027         k, nu, m-1);
-0028 
-0029     m = m-1;
-0030     n_rows = m+1;
-0031     n_cols = n_rows;
+0015     <span class="comment">% Given as an integer type (int32(4), say), k, m or nu would turn the</span>
+0016     <span class="comment">% arithmetic below into that of integers</span>
+0017     k = double(k); m = double(m); nu = double(nu);
+0018 
+0019     <span class="comment">% Stencil size required for k-th order accuracy of the nu-th derivative:</span>
+0020     <span class="comment">%   nu odd  -&gt; len = k + nu</span>
+0021     <span class="comment">%   nu even -&gt; len = k + nu - 1</span>
+0022     len = k + 2*ceil(nu/2) - 1;
+0023 
+0024     <span class="comment">% Validate inputs</span>
+0025     assert(k &gt;= 2 &amp;&amp; mod(k, 2) == 0, <span class="keyword">...</span>
+0026         <span class="string">'k must be a positive even integer (got k=%d).'</span>, k);
+0027     assert(nu &gt;= 1 &amp;&amp; mod(nu, 1) == 0, <span class="keyword">...</span>
+0028         <span class="string">'nu must be a positive integer (got nu=%d).'</span>, nu);
+0029     assert(len &lt;= m, <span class="keyword">...</span>
+0030         <span class="string">'Not enough cells for desired order of accuracy k=%d and derivative order nu=%d (got %d cells).'</span>, <span class="keyword">...</span>
+0031         k, nu, m-1);
 0032 
-0033     N = sparse(n_rows, n_cols);
-0034 
-0035     p = (len-1)/2; <span class="comment">% Half-stencil size = number of boundary rows at each end</span>
+0033     m = m-1;
+0034     n_rows = m+1;
+0035     n_cols = n_rows;
 0036 
-0037     <span class="comment">% Centered stencil for the interior rows. The coefficients come from</span>
-0038     <span class="comment">% Fornberg's recursion and not from a Vandermonde solve: that system is</span>
-0039     <span class="comment">% badly conditioned for the wider stencils (the one-sided k = 8 rows lost</span>
-0040     <span class="comment">% eight digits to it), and the rows then stopped summing to zero.</span>
-0041     coeffs = <a href="#_sub1" class="code" title="subfunction w = mole_weights(x, nu)">mole_weights</a>(-p : p, nu);
-0042     <span class="comment">% A centered stencil is odd for an odd derivative and even for an even</span>
-0043     <span class="comment">% one; impose that exactly, so the middle weight of an odd derivative</span>
-0044     <span class="comment">% is a true zero instead of a stored 1e-16</span>
-0045     coeffs = (coeffs + (-1)^nu*fliplr(coeffs))/2;
-0046 
-0047     j = 1;
-0048     <span class="keyword">for</span> i = p+1 : n_rows-p
-0049         N(i, j:j+len-1) = coeffs;
-0050         j = j+1;
-0051     <span class="keyword">end</span>
-0052 
-0053     q = len; <span class="comment">% len points are used for the boundaries</span>
-0054     A = sparse(p, q);
-0055     <span class="keyword">for</span> i = 1 : p <span class="comment">% For each row of A, shifting the stencil to the right</span>
-0056         A(i, 1:q) = <a href="#_sub1" class="code" title="subfunction w = mole_weights(x, nu)">mole_weights</a>((1-i) : (q-i), nu);
-0057     <span class="keyword">end</span>
-0058 
-0059     <span class="comment">% Insert A into N (upper-left corner of N)</span>
-0060     N(1:p, 1:q) = A;
-0061 
-0062     <span class="comment">% Permutation matrices</span>
-0063     Pp = fliplr(speye(p));
-0064     Pq = fliplr(speye(q));
-0065     <span class="comment">% Construct boundary operator for lower-right corner of N.</span>
-0066     <span class="comment">% Sign depends on derivative order: odd -&gt; antisymmetric, even -&gt; symmetric</span>
-0067     A = (-1)^nu * Pp*A*Pq;
-0068 
-0069     <span class="comment">% Insert A' into N</span>
-0070     N(n_rows-p+1:n_rows, n_cols-q+1:n_cols) = A;
-0071 
-0072     <span class="comment">% Scale N. With len = k + 2*ceil(nu/2) - 1 points, the centered rows are</span>
-0073     <span class="comment">% of order k for all nu. The one-sided rows next to the two ends are of</span>
-0074     <span class="comment">% order k for odd nu and of order k-1 for even nu.</span>
-0075     N = N/dx^nu;
-0076 <span class="keyword">end</span>
-0077 
-0078 <a name="_sub1" href="#_subfunctions" class="code">function w = mole_weights(x, nu)</a>
-0079 <span class="comment">% Weights w such that sum(w.*f(x)) approximates the nu-th derivative of f</span>
-0080 <span class="comment">% at 0 with the highest order the nodes x allow. Fornberg, &quot;Generation of</span>
-0081 <span class="comment">% finite difference formulas on arbitrarily spaced grids&quot;, Math. Comp. 51</span>
-0082 <span class="comment">% (1988).</span>
-0083     n = numel(x);
-0084     C = zeros(nu+1, n); <span class="comment">% Row s+1 holds the weights of the s-th derivative</span>
-0085     C(1, 1) = 1;
-0086     c1 = 1;
-0087     c4 = x(1);
-0088 
-0089     <span class="keyword">for</span> i = 2 : n
-0090         mn = min(i, nu+1);
-0091         s = (1 : mn-1)';
-0092         c2 = 1;
-0093         c5 = c4;
-0094         c4 = x(i);
-0095         <span class="keyword">for</span> j = 1 : i-1
-0096             c3 = x(i)-x(j);
-0097             c2 = c2*c3;
-0098             <span class="keyword">if</span> j == i-1
-0099                 C(2:mn, i) = c1*(s.*C(1:mn-1, i-1) - c5*C(2:mn, i-1))/c2;
-0100                 C(1, i) = -c1*c5*C(1, i-1)/c2;
-0101             <span class="keyword">end</span>
-0102             C(2:mn, j) = (c4*C(2:mn, j) - s.*C(1:mn-1, j))/c3;
-0103             C(1, j) = c4*C(1, j)/c3;
-0104         <span class="keyword">end</span>
-0105         c1 = c2;
-0106     <span class="keyword">end</span>
-0107 
-0108     w = C(nu+1, :);
-0109 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 23-Dec-2026 16:12:17 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0037     N = sparse(n_rows, n_cols);
+0038 
+0039     p = (len-1)/2; <span class="comment">% Half-stencil size = number of boundary rows at each end</span>
+0040 
+0041     <span class="comment">% Centered stencil for the interior rows. The coefficients come from</span>
+0042     <span class="comment">% Fornberg's recursion and not from a Vandermonde solve: that system is</span>
+0043     <span class="comment">% badly conditioned for the wider stencils (the one-sided k = 8 rows lost</span>
+0044     <span class="comment">% eight digits to it), and the rows then stopped summing to zero.</span>
+0045     coeffs = <a href="#_sub1" class="code" title="subfunction w = mole_weights(x, nu)">mole_weights</a>(-p : p, nu);
+0046     <span class="comment">% A centered stencil is odd for an odd derivative and even for an even</span>
+0047     <span class="comment">% one; impose that exactly, so the middle weight of an odd derivative</span>
+0048     <span class="comment">% is a true zero instead of a stored 1e-16</span>
+0049     coeffs = (coeffs + (-1)^nu*fliplr(coeffs))/2;
+0050 
+0051     j = 1;
+0052     <span class="keyword">for</span> i = p+1 : n_rows-p
+0053         N(i, j:j+len-1) = coeffs;
+0054         j = j+1;
+0055     <span class="keyword">end</span>
+0056 
+0057     q = len; <span class="comment">% len points are used for the boundaries</span>
+0058     A = sparse(p, q);
+0059     <span class="keyword">for</span> i = 1 : p <span class="comment">% For each row of A, shifting the stencil to the right</span>
+0060         A(i, 1:q) = <a href="#_sub1" class="code" title="subfunction w = mole_weights(x, nu)">mole_weights</a>((1-i) : (q-i), nu);
+0061     <span class="keyword">end</span>
+0062 
+0063     <span class="comment">% Insert A into N (upper-left corner of N)</span>
+0064     N(1:p, 1:q) = A;
+0065 
+0066     <span class="comment">% Permutation matrices</span>
+0067     Pp = fliplr(speye(p));
+0068     Pq = fliplr(speye(q));
+0069     <span class="comment">% Construct boundary operator for lower-right corner of N.</span>
+0070     <span class="comment">% Sign depends on derivative order: odd -&gt; antisymmetric, even -&gt; symmetric</span>
+0071     A = (-1)^nu * Pp*A*Pq;
+0072 
+0073     <span class="comment">% Insert A' into N</span>
+0074     N(n_rows-p+1:n_rows, n_cols-q+1:n_cols) = A;
+0075 
+0076     <span class="comment">% Scale N. With len = k + 2*ceil(nu/2) - 1 points, the centered rows are</span>
+0077     <span class="comment">% of order k for all nu. The one-sided rows next to the two ends are of</span>
+0078     <span class="comment">% order k for odd nu and of order k-1 for even nu.</span>
+0079     N = N/dx^nu;
+0080 <span class="keyword">end</span>
+0081 
+0082 <a name="_sub1" href="#_subfunctions" class="code">function w = mole_weights(x, nu)</a>
+0083 <span class="comment">% Weights w such that sum(w.*f(x)) approximates the nu-th derivative of f</span>
+0084 <span class="comment">% at 0 with the highest order the nodes x allow. Fornberg, &quot;Generation of</span>
+0085 <span class="comment">% finite difference formulas on arbitrarily spaced grids&quot;, Math. Comp. 51</span>
+0086 <span class="comment">% (1988).</span>
+0087     n = numel(x);
+0088     C = zeros(nu+1, n); <span class="comment">% Row s+1 holds the weights of the s-th derivative</span>
+0089     C(1, 1) = 1;
+0090     c1 = 1;
+0091     c4 = x(1);
+0092 
+0093     <span class="keyword">for</span> i = 2 : n
+0094         mn = min(i, nu+1);
+0095         s = (1 : mn-1)';
+0096         c2 = 1;
+0097         c5 = c4;
+0098         c4 = x(i);
+0099         <span class="keyword">for</span> j = 1 : i-1
+0100             c3 = x(i)-x(j);
+0101             c2 = c2*c3;
+0102             <span class="keyword">if</span> j == i-1
+0103                 C(2:mn, i) = c1*(s.*C(1:mn-1, i-1) - c5*C(2:mn, i-1))/c2;
+0104                 C(1, i) = -c1*c5*C(1, i-1)/c2;
+0105             <span class="keyword">end</span>
+0106             C(2:mn, j) = (c4*C(2:mn, j) - s.*C(1:mn-1, j))/c3;
+0107             C(1, j) = c4*C(1, j)/c3;
+0108         <span class="keyword">end</span>
+0109         c1 = c2;
+0110     <span class="keyword">end</span>
+0111 
+0112     w = C(nu+1, :);
+0113 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 12:16:26 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

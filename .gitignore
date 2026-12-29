@@ -9,3 +9,6 @@
 doc_C++/
 .DS_Store
 Thumbs.db
+build/
+CMakeCache.txt
+CMakeFiles/

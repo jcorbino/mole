@@ -93,3 +93,19 @@ jobs:
             libsuperlu-dev
       - name: Build library
         run: make
+
+  # The tests of the MATLAB/Octave version, in Octave
+  octave:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends octave
+      # run_tests reports by printing, and ends with status 0 either way
+      - name: Test
+        run: |
+          cd tests_MATLAB
+          octave-cli --eval run_tests | tee run_tests.log
+          grep -q "ALL TESTS PASSED" run_tests.log

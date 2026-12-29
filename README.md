@@ -57,7 +57,7 @@ The third one runs the tests, and the last one copies the library (`libmole.a`) 
 * `-DMOLE_USE_EIGEN=ON` solves the sparse systems with _Eigen_ and not with _SuperLU_, also where _Armadillo_ has it.
 * `-DMOLE_BUILD_TESTS=OFF` and `-DMOLE_BUILD_EXAMPLES=OFF` leave out the tests and the examples.
 
-To remove the installed files, execute `sudo xargs rm < build/install_manifest.txt`.
+To remove the installed files, execute `tr '\n' '\0' < build/install_manifest.txt | sudo xargs -0 rm`.
 
 From this point, you need to include `mole.h` in your projects. If your project uses _CMake_, this is all that its `CMakeLists.txt` needs:
 

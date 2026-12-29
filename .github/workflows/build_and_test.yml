@@ -79,7 +79,7 @@ jobs:
             -I/usr/local/include/mole -lmole -larmadillo -o my_program
           ./my_program
       - name: Remove the installed files
-        run: sudo xargs rm < build/install_manifest.txt
+        run: tr '\n' '\0' < build/install_manifest.txt | sudo xargs -0 rm
 
   # The Makefiles of the earlier versions
   makefiles:

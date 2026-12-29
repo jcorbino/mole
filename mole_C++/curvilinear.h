@@ -3,7 +3,7 @@
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Staggered grids and building blocks of the curvilinear mimetic
  *        operators
- * @version 3.1
+ * @version 3.2
  * @date 2026-12-21
  *
  * @copyright Copyright (c) 2026

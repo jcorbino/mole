@@ -56,10 +56,42 @@ if(NOT Armadillo_FOUND)
 endif()
 message(STATUS
   "Found Armadillo ${ARMADILLO_VERSION_STRING}: ${ARMADILLO_INCLUDE_DIRS}")
+
+# What this Armadillo was configured with
+set(MOLE_SUPERLU "")
+set(MOLE_WRAPPER "")
+foreach(MOLE_DIR IN LISTS ARMADILLO_INCLUDE_DIRS)
+  if(EXISTS "${MOLE_DIR}/armadillo_bits/config.hpp")
+    file(STRINGS "${MOLE_DIR}/armadillo_bits/config.hpp" MOLE_SUPERLU
+      REGEX "^[ \t]*#define ARMA_USE_SUPERLU")
+    file(STRINGS "${MOLE_DIR}/armadillo_bits/config.hpp" MOLE_WRAPPER
+      REGEX "^[ \t]*#define ARMA_USE_WRAPPER")
+  endif()
+endforeach()
+
+# An Armadillo that is used from the folder of its sources, as the README had
+# it up to version 3.1, has no wrapper library: a program links what Armadillo
+# calls. CMake's module adds BLAS and LAPACK and leaves out SuperLU, which goes
+# first, for the linker to find in BLAS what a static SuperLU calls
+set(MOLE_ARMADILLO_LIBRARIES ${ARMADILLO_LIBRARIES})
+set(MOLE_LINK_SUPERLU OFF)
+if(MOLE_SUPERLU AND NOT MOLE_WRAPPER)
+  find_library(MOLE_SUPERLU_LIBRARY NAMES superlu)
+  if(MOLE_SUPERLU_LIBRARY)
+    set(MOLE_LINK_SUPERLU ON)
+    list(PREPEND MOLE_ARMADILLO_LIBRARIES "${MOLE_SUPERLU_LIBRARY}")
+  elseif(NOT MOLE_USE_EIGEN AND (MOLE_BUILD_TESTS OR MOLE_BUILD_EXAMPLES))
+    message(WARNING
+      "This Armadillo uses SuperLU, which was not found: the tests and the "
+      "examples that solve a sparse system will not link. Install SuperLU, "
+      "or say where it is with -DMOLE_SUPERLU_LIBRARY=<file>.")
+  endif()
+endif()
+
 add_library(MOLE::Armadillo INTERFACE IMPORTED GLOBAL)
 set_target_properties(MOLE::Armadillo PROPERTIES
   INTERFACE_INCLUDE_DIRECTORIES "${ARMADILLO_INCLUDE_DIRS}"
-  INTERFACE_LINK_LIBRARIES "${ARMADILLO_LIBRARIES}")
+  INTERFACE_LINK_LIBRARIES "${MOLE_ARMADILLO_LIBRARIES}")
 
 # The Makefiles compile with OpenMP, which Armadillo then uses. Here it is
 # used when the compiler has it: Apple's does not
@@ -78,27 +110,18 @@ endif()
 set(MOLE_EIGEN ${MOLE_USE_EIGEN})
 if(MOLE_EIGEN)
   find_package(Eigen3 REQUIRED NO_MODULE)
-else()
-  set(MOLE_SUPERLU "")
-  foreach(MOLE_DIR IN LISTS ARMADILLO_INCLUDE_DIRS)
-    if(EXISTS "${MOLE_DIR}/armadillo_bits/config.hpp")
-      file(STRINGS "${MOLE_DIR}/armadillo_bits/config.hpp" MOLE_SUPERLU
-        REGEX "^[ \t]*#define ARMA_USE_SUPERLU")
-    endif()
-  endforeach()
-  if(NOT MOLE_SUPERLU)
-    find_package(Eigen3 QUIET NO_MODULE)
-    if(Eigen3_FOUND)
-      message(STATUS
-        "This Armadillo was installed without SuperLU: MOLE solves with Eigen")
-      set(MOLE_EIGEN ON)
-    elseif(MOLE_BUILD_TESTS OR MOLE_BUILD_EXAMPLES)
-      message(WARNING
-        "This Armadillo was installed without SuperLU, and Eigen was not "
-        "found: the tests and the examples that solve a sparse system will "
-        "stop with an error. Install Eigen, or SuperLU and then Armadillo "
-        "again.")
-    endif()
+elseif(NOT MOLE_SUPERLU)
+  find_package(Eigen3 QUIET NO_MODULE)
+  if(Eigen3_FOUND)
+    message(STATUS
+      "This Armadillo was installed without SuperLU: MOLE solves with Eigen")
+    set(MOLE_EIGEN ON)
+  elseif(MOLE_BUILD_TESTS OR MOLE_BUILD_EXAMPLES)
+    message(WARNING
+      "This Armadillo was installed without SuperLU, and Eigen was not "
+      "found: the tests and the examples that solve a sparse system will "
+      "stop with an error. Install Eigen, or SuperLU and then Armadillo "
+      "again.")
   endif()
 endif()
 

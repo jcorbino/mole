@@ -47,7 +47,15 @@ include(GNUInstallDirs)
 
 # Armadillo, as a target: CMake's module for it only sets variables. It comes
 # with the libraries that Armadillo was installed with (BLAS, LAPACK, SuperLU)
-find_package(Armadillo REQUIRED)
+find_package(Armadillo QUIET)
+if(NOT Armadillo_FOUND)
+  message(FATAL_ERROR
+    "Armadillo was not found. Install it first: the README has the command "
+    "for each system. If it is installed in a folder of its own, add\n"
+    "  -DCMAKE_PREFIX_PATH=<that folder>")
+endif()
+message(STATUS
+  "Found Armadillo ${ARMADILLO_VERSION_STRING}: ${ARMADILLO_INCLUDE_DIRS}")
 add_library(MOLE::Armadillo INTERFACE IMPORTED GLOBAL)
 set_target_properties(MOLE::Armadillo PROPERTIES
   INTERFACE_INCLUDE_DIRECTORIES "${ARMADILLO_INCLUDE_DIRS}"

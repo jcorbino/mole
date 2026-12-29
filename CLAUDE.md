@@ -262,16 +262,24 @@ after the coarse grid, is **kept on purpose**: the owner asked for both.
 - **`P` takes k+2 coarse values, not k**: two orders above the operators, on
   purpose. With k values a smooth solution on a grid with a refined block was
   up to 4.6× (k = 2), 18× (k = 4) and 67× (k = 6) *less* accurate than on the
-  coarse grid alone; with k+2, at most 1.04× (k = 2, 4) and 4× (k = 6, 8).
-  Worse with k+2: the sharp source of the example, by up to 26 % at k = 2
-  and 1.4 % at k = 4 (both ways at the level of the uniform fine grid).
+  coarse grid alone. With k+2, over eight smooth fields, r = 2–4 and four
+  places for the block, the worst was 1.4× (k = 2) and 1.6× (k = 4) on blocks
+  of 2k+1 cells, and 1.2× and 1.1× on blocks of twice as many; at k = 6, 8 it
+  is the cuts that cost (below). Worse with k+2: the sharp source of the
+  example, by up to 26 % at k = 2 and 1.4 % at k = 4 (both ways at the level
+  of the uniform fine grid).
 - **Every strip of blocks needs 2k+1 coarse cells.** The example widens the
   patch, or takes it to the wall: with 24 cells and k = 6 it is the whole grid.
 - **The cuts run from wall to wall, and the coarse grid has to resolve the
   solution along them.** With the source of the example within three coarse
   cells of a cut, the error was up to 10× that of the coarse grid alone
-  (k = 4; no loss at k = 2). At k = 6, 8 the cuts alone, with r = 1, cost
-  about 3.5×; at k = 2, 4 nothing.
+  (k = 4; no loss at k = 2).
+- **At k = 6, 8 the cuts alone cost accuracy, with or without a refined
+  block.** With r = 1 and blocks of 2k+1 cells, the error of those smooth
+  fields was 0.6–1.4× that of the coarse grid alone at k = 2 and 0.3–1.6× at
+  k = 4, but 1–10× at k = 6 and 1–36× at k = 8: the most for a bump centered
+  where two cuts cross, nothing for 1/(1+x+2y). With a block refined, at
+  worst 8.6× and 30×; with twice the cells per block, 7× and 5× at k = 6.
 - **For diffusion only.** Every eigenvalue of the coupled Laplacian had a
   negative real part (k = 2–8, r = 1–4), but with r > 1 some are complex at
   every k: `u_tt = c² L u` grows e-fold while a wave crosses 15–172 coarse
@@ -346,6 +354,24 @@ the check called `build`), and `make` on Ubuntu.
   The Makefiles define `ARMA_DONT_USE_WRAPPER` and link OpenBLAS and SuperLU
   themselves. Both work because `libmole` calls no BLAS; the two builds of the
   library hold the same machine code, and the examples print the same.
+- **An Armadillo built in the folder of its sources and never installed has
+  no wrapper library** in its headers. The README asked for one up to v3.1
+  (`ARMA_USE_SUPERLU` defined by hand in `config.hpp`), so earlier users have
+  it. CMake's module then links BLAS and LAPACK and leaves out SuperLU:
+  `CMakeLists.txt` and the package file add it, ahead of BLAS
+  (`MOLE_SUPERLU_LIBRARY`). Without that, 3 tests and 8 examples did not link
+  (495 undefined references). No workflow builds this case: check it by hand
+  after touching how Armadillo is found.
+- **The loader finds a shared `libmole.so` in `/usr/local` after
+  `sudo ldconfig` on Ubuntu and Debian only.** On Fedora it goes to
+  `/usr/local/lib64`, which the loader does not search: there, and with an
+  install folder of one's own anywhere, a program compiled by hand needs
+  `LD_LIBRARY_PATH`. One built with CMake carries the folder and runs as it
+  is. The workflow installs the static library only.
+- **The removal command takes whole lines**
+  (`tr '\n' '\0' < build/install_manifest.txt | sudo xargs -0 rm`). Plain
+  `xargs rm` splits a path at a space: it removes nothing, and deletes
+  whatever file the first half of the path names. Empty folders stay.
 - **`mole` is compiled with `-UNDEBUG`.** CMake's optimized build defines
   `NDEBUG`, which would leave out the 45 `assert`s that check the arguments of
   the operators. The Makefiles never defined it.

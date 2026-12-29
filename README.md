@@ -25,42 +25,68 @@ MOLE is distributed under a GNU General Public License; please refer to the _LIC
 file for more details.
 
 
-3: Installation (Linux)
------------------------
+3: Installation (Linux and macOS)
+---------------------------------
 
-To use MOLE (C++ version), you need to have _Armadillo C++_ <http://arma.sourceforge.net>, _SuperLU_ 
-<https://portal.nersc.gov/project/sparse/superlu>, and _OpenBLAS_ <https://www.openblas.net> installed on your computer.
+To build MOLE (C++ version), you need a C++ compiler, _CMake_ <https://cmake.org> (3.20 or later), and _Armadillo C++_ <https://arma.sourceforge.net>
+installed with _SuperLU_ <https://portal.nersc.gov/project/sparse/superlu> and a BLAS library such as _OpenBLAS_ <https://www.openblas.net>.
+A package manager installs all of them with one command:
 
-Assuming a working installation of _SuperLU_ (`sudo apt install libsuperlu-dev` or `sudo yum install SuperLU-devel`), and _OpenBLAS_ (`sudo apt install libopenblas-dev` or `sudo yum install openblas-devel`), follow these steps:
+* Ubuntu: `sudo apt install cmake g++ make libarmadillo-dev libopenblas-dev`
+* Debian: `sudo apt install cmake g++ make libarmadillo-dev libopenblas-dev libeigen3-dev`
+* Fedora: `sudo dnf install cmake gcc-c++ make armadillo-devel eigen3-devel`
+* macOS, with _Homebrew_ <https://brew.sh>: `brew install cmake armadillo eigen`
 
-`wget https://sourceforge.net/projects/arma/files/armadillo-12.6.6.tar.xz`
+Debian 13, Fedora 45 and _Homebrew_ package _Armadillo_ without _SuperLU_: MOLE then solves with _Eigen_ <https://libeigen.gitlab.io>, which is why it is on their lists.
 
-`tar xvf armadillo-12.6.6.tar.xz`
+Now go to `mole/` and build, test, and install MOLE via:
 
-`cd armadillo-12.6.6`
+```sh
+cmake -S . -B build
+cmake --build build -j 4
+ctest --test-dir build
+sudo cmake --install build
+```
 
-**NOTE:** We suggest using the latest stable version.
+The first command looks for the compiler and for _Armadillo_. The second one builds the library, the tests, and the examples in the folder `build`, four files at a time.
+The third one runs the tests, and the last one copies the library (`libmole.a`) and its headers to `/usr/local`. These options can be added to the first command:
 
-Define `ARMA_USE_SUPERLU` and `ARMA_USE_OPENMP` in `include/armadillo_bits/config.hpp`. Make sure that you have `cmake` and `g++` installed before executing:
+* `-DCMAKE_INSTALL_PREFIX=$HOME/mole` installs MOLE in that folder and not in `/usr/local`; the last command then needs no `sudo`, and a _CMake_ project that uses MOLE needs `-DCMAKE_PREFIX_PATH=$HOME/mole`.
+* `-DCMAKE_PREFIX_PATH=PATH_TO_ARMADILLO` says where _Armadillo_ was installed, when that is not a standard folder (one built from its sources with `-DCMAKE_INSTALL_PREFIX=PATH_TO_ARMADILLO`, for example).
+* `-DBUILD_SHARED_LIBS=ON` builds MOLE as a _shared library_ (on Linux, execute `sudo ldconfig` after installing it, so the loader can find it at runtime).
+* `-DMOLE_USE_EIGEN=ON` solves the sparse systems with _Eigen_ and not with _SuperLU_, also where _Armadillo_ has it.
+* `-DMOLE_BUILD_TESTS=OFF` and `-DMOLE_BUILD_EXAMPLES=OFF` leave out the tests and the examples.
 
-`./configure`
+To remove the installed files, execute `sudo xargs rm < build/install_manifest.txt`.
 
-`make`
+From this point, you need to include `mole.h` in your projects. If your project uses _CMake_, this is all that its `CMakeLists.txt` needs:
 
-This will create `libarmadillo.so`.
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(my_program CXX)
 
-Now go to `mole/` and build MOLE via:
+find_package(MOLE REQUIRED)
 
-`ARMA=PATH_TO_ARMADILLO_FOLDER make`
+add_executable(my_program my_program.cpp)
+target_link_libraries(my_program PRIVATE MOLE::mole)
+```
 
-Or simply:
+Without _CMake_, one command compiles your program on Linux (add `-DEIGEN` where MOLE solves with _Eigen_):
 
-`make`
+```sh
+g++ -O3 -fopenmp my_program.cpp -I/usr/local/include/mole -lmole -larmadillo -o my_program
+```
 
-if _Armadillo_ was installed via `sudo apt install libarmadillo-dev` or `sudo yum install armadillo-devel`.
+A _CMake_ project can also download and build MOLE by itself, so that only _Armadillo_ has to be installed. Replace `find_package(MOLE REQUIRED)` with:
 
-A static library named `libmole.a` will be created after the previous step. From this point, you need to include `mole.h` 
-in your projects and specify the location of `libmole.a` to the linker. For the users interested in building MOLE as a _shared library_, specify `make SHARED_LIB=1`. Make sure to include `mole_C++` directory in `LD_LIBRARY_PATH` (`export LD_LIBRARY_PATH=/full/path/to/mole_C++`) so the loader can find the library at runtime.
+```cmake
+include(FetchContent)
+FetchContent_Declare(mole GIT_REPOSITORY https://github.com/jcorbino/mole.git GIT_TAG master)
+FetchContent_MakeAvailable(mole)
+```
+
+The Makefiles of the earlier versions are still there: `make` builds `libmole.a` in `mole_C++`, then the examples and the tests, and runs the tests.
+Use `ARMA=PATH_TO_ARMADILLO_FOLDER make` if _Armadillo_ is not in a standard folder, and `make SHARED_LIB=1` for a _shared library_ (then include the `mole_C++` directory in `LD_LIBRARY_PATH`, so the loader can find the library at runtime).
 
 **For our library's MATLAB/Octave version, the only dependency is to have MATLAB/Octave installed**
 (one example, `richards.m`, also needs MATLAB's Optimization Toolbox).
@@ -74,13 +100,13 @@ to build the C++ version if you are just interested in using MOLE from MATLAB/Oc
 Here are instructions on how to run the provided examples and tests for both the C++ and MATLAB versions of the library to help you quickly get started with MOLE.
 
 * **tests_C++:**
-These tests, which are automatically executed upon constructing the library's C++ version, play a crucial role in verifying the correct installation of MOLE and its dependencies. There are fifteen tests in total; one of them checks the sparse-matrix helpers of the C++ version, and has no MATLAB counterpart.
+These tests play a crucial role in verifying the correct installation of MOLE and its dependencies: run them with `ctest --test-dir build` after building the library's C++ version (`make` runs them by itself). There are fifteen tests in total; one of them checks the sparse-matrix helpers of the C++ version, and has no MATLAB counterpart.
 
 * **tests_MATLAB:**
 We encourage MATLAB users to execute these tests before using MOLE by entering the `tests_MATLAB` directory and executing `run_tests.m` from MATLAB. There are nineteen tests: fourteen check the same properties as those contained in `tests_C++`, and five more cover the curl, mixed boundary conditions, nodal and non-uniform operators, and the grid generators.
 
 * **examples_C++:**
-These will be automatically built after calling `make`. We encourage C++ users to make this their entry point to familiarize themselves with this library version. The twenty examples are self-contained and properly documented: nineteen solve typical PDEs, and one integrates a function with the mimetic quadrature weights.
+These are built together with the library, in `build/examples_C++` (next to their sources, with `make`). We encourage C++ users to make this their entry point to familiarize themselves with this library version. The twenty examples are self-contained and properly documented: nineteen solve typical PDEs, and one integrates a function with the mimetic quadrature weights.
 
 * **examples_MATLAB:**
 Most of our examples are provided in the MATLAB scripting language. There are over 30 examples, ranging from linear one-dimensional PDEs to highly nonlinear multidimensional PDEs.

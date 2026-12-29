@@ -12,6 +12,10 @@ function N = nodal(k, m, dx, nu)
         nu = 1;
     end
 
+    % Given as an integer type (int32(4), say), k, m or nu would turn the
+    % arithmetic below into that of integers
+    k = double(k); m = double(m); nu = double(nu);
+
     % Stencil size required for k-th order accuracy of the nu-th derivative:
     %   nu odd  -> len = k + nu
     %   nu even -> len = k + nu - 1

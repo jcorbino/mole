@@ -28,6 +28,10 @@ function P = interpolCoarseToFine1D(k, m, r)
     assert(m >= 2*k+1, ['m >= ' num2str(2*k+1) ' for k = ' num2str(k)]);
     assert(r >= 1 && r == round(r), 'r must be a positive integer');
 
+    % Given as an integer type (int32(4), say), k, m or r would turn the
+    % arithmetic below into that of integers
+    k = double(k); m = double(m); r = double(r);
+
     q = k+2; % Points per fine value
 
     rows = repmat((1 : r*m)', 1, q);

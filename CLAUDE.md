@@ -18,6 +18,7 @@ earlier matrix-analysis derivation in Castillo & Grone (2003). GPL.
 | `examples_MATLAB/`, `examples_C++/` | Runnable examples; the C++ ones print their data, most with the gnuplot command to plot it in a comment |
 | `tests_MATLAB/`, `tests_C++/` | Nullity, energy and accuracy tests |
 | `doc_MATLAB/`, `docs/`, `Doxyfile` | Documentation |
+| `CMakeLists.txt` (one per C++ folder), `cmake/` | The CMake build of the C++ version; the `Makefile`s are the older one |
 
 The two languages are ports of each other. **A change to one usually needs the
 same change to the other** — and the C++ signature often differs, see below.
@@ -324,18 +325,59 @@ after the coarse grid, is **kept on purpose**: the owner asked for both.
 ## Building and testing
 
 ```
-make                      # recurses into mole_C++, examples_C++, tests_C++
+cmake -S . -B build       # looks for the compiler and for Armadillo
+cmake --build build -j 4  # the library, the tests and the examples
+ctest --test-dir build    # C++ tests
+make                      # the older way: mole_C++, examples_C++, tests_C++, and runs the tests
 make -C tests_C++ run     # C++ tests
 ```
 
 MATLAB/Octave: `cd tests_MATLAB && run_tests` — Octave runs the library fine, so
 `octave-cli` is a valid way to check MATLAB-side changes.
 
+Two ways to build the C++ version, **both kept**: CMake, which is what the
+README describes, and the Makefiles of the earlier versions. The workflow runs
+the steps of the README on Ubuntu, Debian, Fedora and macOS (the Ubuntu one is
+the check called `build`), and `make` on Ubuntu.
+
+- **A new source, test or example needs no entry in CMake** (the files are
+  globbed) **and one in its Makefile**, which lists every file.
+- **CMake uses Armadillo as it was installed**, its wrapper library included.
+  The Makefiles define `ARMA_DONT_USE_WRAPPER` and link OpenBLAS and SuperLU
+  themselves. Both work because `libmole` calls no BLAS; the two builds of the
+  library hold the same machine code, and the examples print the same.
+- **`mole` is compiled with `-UNDEBUG`.** CMake's optimized build defines
+  `NDEBUG`, which would leave out the 45 `assert`s that check the arguments of
+  the operators. The Makefiles never defined it.
+- **OpenMP goes with the target when the compiler has it**: the library needs
+  its runtime (so does the one the Makefiles build), and a program compiled
+  without it does not link. Apple's compiler has none, and MOLE is built
+  without it there.
+- **Where Armadillo was packaged without SuperLU, `spsolve` stops at run time**
+  ("use of SuperLU must be enabled"): Debian 13 (Armadillo 14.2.3), Fedora 45
+  (12.8.1) and Homebrew (15.8.1; its recipe does not list SuperLU). CMake then
+  solves with Eigen, if it is installed, without being asked: `EIGEN` is
+  defined for the library and for whatever links `MOLE::mole`. A program
+  compiled by hand needs `-DEIGEN` there. Read `armadillo_bits/config.hpp` of
+  the package before writing an install line for a new system.
+- **A build in the source folders is refused**: it would overwrite the
+  Makefiles.
+- **`cmake --build build -j` without a number compiles every file at once**
+  with `make`, at about 620 MB each: the README says `-j 4`.
+- The requested standard is C++14, which the recent versions of Armadillo
+  need: no source may use anything newer.
+- **The version is stamped in three places**: `project(MOLE VERSION ...)`,
+  `PROJECT_NUMBER` in the `Doxyfile` and the `@version` of the headers.
+- Checked on clean systems, with the packages of each: Ubuntu 22.04, 24.04 and
+  26.04, Debian 13 and Fedora 45 (CMake 3.20 to 4.3, g++ 11 to 16, Armadillo
+  10.8 to 15.8), and with clang and libc++ without OpenMP. **macOS is built by
+  the workflow only.**
+
 C++ gotchas:
 
 - The Makefile puts `-fopenmp` in `CXXFLAGS`, which **Apple clang rejects**
-  without `libomp`. To test on macOS, compile the sources directly rather than
-  editing the Makefile.
+  without `libomp`. On macOS build with CMake, which leaves OpenMP out when the
+  compiler has none, rather than editing the Makefile.
 - `Divergence`/`Gradient`/`Interpol`/`Laplacian` derive from `sp_mat`, but
   Armadillo's expression templates **reject the derived types**. Only what
   `operators.h` defines works on them directly: `Divergence*Gradient`,

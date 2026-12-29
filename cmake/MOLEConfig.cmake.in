@@ -1,0 +1,22 @@
+# What find_package(MOLE) reads: it defines the target MOLE::mole
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+# Armadillo, as a target: CMake's module for it only sets variables
+find_dependency(Armadillo)
+if(NOT TARGET MOLE::Armadillo)
+  add_library(MOLE::Armadillo INTERFACE IMPORTED)
+  set_target_properties(MOLE::Armadillo PROPERTIES
+    INTERFACE_INCLUDE_DIRECTORIES "${ARMADILLO_INCLUDE_DIRS}"
+    INTERFACE_LINK_LIBRARIES "${ARMADILLO_LIBRARIES}")
+endif()
+
+# MOLE was built with OpenMP: a program that uses it has to be, too
+if("@OpenMP_CXX_FOUND@")
+  find_dependency(OpenMP COMPONENTS CXX)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/MOLETargets.cmake")
+check_required_components(MOLE)

@@ -1,19 +1,95 @@
+---
 name: C/C++ CI
 
 on:
   push:
-    branches: [ "master" ]
+    branches: ["master"]
   pull_request:
-    branches: [ "master" ]
+    branches: ["master"]
 
 jobs:
+  # The steps of the README, on the systems that it names
   build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: build
+            os: ubuntu-latest
+            dependencies: >-
+              sudo apt-get update &&
+              sudo apt-get install -y cmake g++ make libarmadillo-dev
+              libopenblas-dev
+          # The steps use sudo, which the container of Debian does not have
+          - name: build (Debian)
+            os: ubuntu-latest
+            container: debian:stable
+            dependencies: >-
+              apt-get update &&
+              apt-get install -y sudo cmake g++ make libarmadillo-dev
+              libopenblas-dev libeigen3-dev
+            eigen: -DEIGEN
+          - name: build (Fedora)
+            os: ubuntu-latest
+            container: fedora:latest
+            dependencies: >-
+              dnf install -y sudo cmake gcc-c++ make armadillo-devel
+              eigen3-devel
+            eigen: -DEIGEN
+          # CMake is already on the runner
+          - name: build (macOS)
+            os: macos-latest
+            dependencies: brew install armadillo eigen
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: ${{ matrix.dependencies }}
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build -j 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Install
+        run: sudo cmake --install build
+      - name: Use the installed library from a CMake project
+        run: |
+          mkdir my_program
+          cp examples_C++/elliptic1D.cpp my_program/my_program.cpp
+          cat > my_program/CMakeLists.txt << 'EOF'
+          cmake_minimum_required(VERSION 3.20)
+          project(my_program CXX)
+
+          find_package(MOLE REQUIRED)
+
+          add_executable(my_program my_program.cpp)
+          target_link_libraries(my_program PRIVATE MOLE::mole)
+          EOF
+          cmake -S my_program -B my_program/build
+          cmake --build my_program/build
+          ./my_program/build/my_program
+      - name: Use the installed library with one command
+        if: runner.os == 'Linux'
+        run: |
+          cd my_program
+          g++ -O3 -fopenmp ${{ matrix.eigen }} my_program.cpp \
+            -I/usr/local/include/mole -lmole -larmadillo -o my_program
+          ./my_program
+      - name: Remove the installed files
+        run: sudo xargs rm < build/install_manifest.txt
+
+  # The Makefiles of the earlier versions
+  makefiles:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - name: Install dependencies
-      run: |
-           sudo apt-get update
-           sudo apt-get install libarmadillo-dev libopenblas-dev libsuperlu-dev -y
-    - name: Build library
-      run: make
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarmadillo-dev libopenblas-dev \
+            libsuperlu-dev
+      - name: Build library
+        run: make

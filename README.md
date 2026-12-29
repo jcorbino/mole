@@ -51,8 +51,8 @@ sudo cmake --install build
 The first command looks for the compiler and for _Armadillo_. The second one builds the library, the tests, and the examples in the folder `build`, four files at a time.
 The third one runs the tests, and the last one copies the library (`libmole.a`) and its headers to `/usr/local`. These options can be added to the first command:
 
-* `-DCMAKE_INSTALL_PREFIX=$HOME/mole` installs MOLE in that folder and not in `/usr/local`; the last command then needs no `sudo`, and a _CMake_ project that uses MOLE needs `-DCMAKE_PREFIX_PATH=$HOME/mole`.
-* `-DCMAKE_PREFIX_PATH=PATH_TO_ARMADILLO` says where _Armadillo_ was installed, when that is not a standard folder (one built from its sources with `-DCMAKE_INSTALL_PREFIX=PATH_TO_ARMADILLO`, for example).
+* `-DCMAKE_INSTALL_PREFIX=$HOME/.local` installs MOLE in that folder and not in `/usr/local`; the last command then needs no `sudo`, and a _CMake_ project that uses MOLE needs `-DCMAKE_PREFIX_PATH=$HOME/.local`.
+* `-DCMAKE_PREFIX_PATH=PATH_TO_ARMADILLO` says where _Armadillo_ was installed, when that is not a standard folder (one built from its sources with `-DCMAKE_INSTALL_PREFIX=PATH_TO_ARMADILLO`, for example). A _CMake_ project that uses MOLE then needs it too; two folders are separated with a semicolon: `"-DCMAKE_PREFIX_PATH=$HOME/.local;PATH_TO_ARMADILLO"`.
 * `-DBUILD_SHARED_LIBS=ON` builds MOLE as a _shared library_ (on Linux, execute `sudo ldconfig` after installing it, so the loader can find it at runtime).
 * `-DMOLE_USE_EIGEN=ON` solves the sparse systems with _Eigen_ and not with _SuperLU_, also where _Armadillo_ has it.
 * `-DMOLE_BUILD_TESTS=OFF` and `-DMOLE_BUILD_EXAMPLES=OFF` leave out the tests and the examples.

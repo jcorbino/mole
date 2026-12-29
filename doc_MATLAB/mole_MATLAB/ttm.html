@@ -78,86 +78,90 @@ This function is called by:
 0021     
 0022     assert(m &gt; 4 &amp;&amp; n &gt; 4, <span class="string">'m and n must be greater than 4'</span>)
 0023     
-0024     <span class="comment">% The grid's folder lives next to this file</span>
-0025     folder = fullfile(fileparts(mfilename(<span class="string">'fullpath'</span>)), <span class="string">'grids'</span>, grid_name);
-0026     assert(exist(folder, <span class="string">'dir'</span>) == 7, <span class="string">'There is no grid named ''%s'''</span>, grid_name)
-0027     addpath(folder) <span class="comment">% Ahead of any grid loaded before</span>
-0028     
-0029     <span class="comment">% Error tolerance for iterative method</span>
-0030     tol = 10^-6;
-0031     
-0032     <span class="comment">% Preallocation</span>
-0033     X = zeros(m, n);
-0034     Y = zeros(m, n);
-0035     alpha = zeros(m, n);
-0036     beta = zeros(m, n);
-0037     gamma = zeros(m, n);
-0038     
-0039     <span class="comment">% BCs</span>
-0040     <span class="keyword">for</span> i = 1 : m
-0041         xi = (i-1)/(m-1);
-0042         XY = top(xi);
-0043         X(i, end) = XY(1);
-0044         Y(i, end) = XY(2);
-0045         XY = bottom(xi);
-0046         X(i, 1) = XY(1);
-0047         Y(i, 1) = XY(2);
-0048     <span class="keyword">end</span>
-0049     <span class="keyword">for</span> j = 1 : n
-0050         eta = (j-1)/(n-1);
-0051         XY = left(eta);
-0052         X(1, j) = XY(1);
-0053         Y(1, j) = XY(2);
-0054         XY = right(eta);
-0055         X(<span class="keyword">end</span>, j) = XY(1);
-0056         Y(<span class="keyword">end</span>, j) = XY(2);
-0057     <span class="keyword">end</span>
-0058     
-0059     newX = X;
-0060     newY = Y;
-0061     
-0062     errX = zeros(1, iters);
-0063     errY = zeros(1, iters);
-0064     
-0065     <span class="comment">% Jacobi iteration</span>
-0066     <span class="keyword">for</span> t = 1 : iters
-0067         i = 2 : m-1;
-0068         j = 2 : n-1;
-0069         
-0070         alpha(i, j) = 0.25*((X(i, j+1)-X(i, j-1)).^2+(Y(i, j+1)-Y(i, j-1)).^2);
-0071         beta(i, j) = 0.0625*((X(i+1, j)-X(i-1, j)).*(X(i, j+1)-X(i, j-1))+(Y(i+1, j)<span class="keyword">...</span>
-0072            -Y(i-1, j)).*(Y(i, j+1)-Y(i, j-1)));
-0073         gamma(i, j) = 0.25*((X(i+1, j)-X(i-1, j)).^2+(Y(i+1, j)-Y(i-1, j)).^2);
-0074         
-0075         newX(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
-0076             .*(X(i+1, j+1)-X(i-1, j+1)-X(i+1, j-1)+X(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
-0077             .*(X(i+1, j)+X(i-1, j))-gamma(i, j).*(X(i, j+1)+X(i, j-1)));
-0078         newY(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
-0079             .*(Y(i+1, j+1)-Y(i-1, j+1)-Y(i+1, j-1)+Y(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
-0080             .*(Y(i+1, j)+Y(i-1, j))-gamma(i, j).*(Y(i, j+1)+Y(i, j-1)));
-0081         
-0082         errX(1, t) = max(max(abs(newX-X)));
-0083         errY(1, t) = max(max(abs(newY-Y)));
-0084         
-0085         <span class="comment">% Update</span>
-0086         X = newX;
-0087         Y = newY;
+0024     <span class="comment">% Given as an integer type (int32(12), say), m or n would turn the</span>
+0025     <span class="comment">% arithmetic below into that of integers</span>
+0026     m = double(m); n = double(n);
+0027 
+0028     <span class="comment">% The grid's folder lives next to this file</span>
+0029     folder = fullfile(fileparts(mfilename(<span class="string">'fullpath'</span>)), <span class="string">'grids'</span>, grid_name);
+0030     assert(exist(folder, <span class="string">'dir'</span>) == 7, <span class="string">'There is no grid named ''%s'''</span>, grid_name)
+0031     addpath(folder) <span class="comment">% Ahead of any grid loaded before</span>
+0032     
+0033     <span class="comment">% Error tolerance for iterative method</span>
+0034     tol = 10^-6;
+0035     
+0036     <span class="comment">% Preallocation</span>
+0037     X = zeros(m, n);
+0038     Y = zeros(m, n);
+0039     alpha = zeros(m, n);
+0040     beta = zeros(m, n);
+0041     gamma = zeros(m, n);
+0042     
+0043     <span class="comment">% BCs</span>
+0044     <span class="keyword">for</span> i = 1 : m
+0045         xi = (i-1)/(m-1);
+0046         XY = top(xi);
+0047         X(i, end) = XY(1);
+0048         Y(i, end) = XY(2);
+0049         XY = bottom(xi);
+0050         X(i, 1) = XY(1);
+0051         Y(i, 1) = XY(2);
+0052     <span class="keyword">end</span>
+0053     <span class="keyword">for</span> j = 1 : n
+0054         eta = (j-1)/(n-1);
+0055         XY = left(eta);
+0056         X(1, j) = XY(1);
+0057         Y(1, j) = XY(2);
+0058         XY = right(eta);
+0059         X(<span class="keyword">end</span>, j) = XY(1);
+0060         Y(<span class="keyword">end</span>, j) = XY(2);
+0061     <span class="keyword">end</span>
+0062     
+0063     newX = X;
+0064     newY = Y;
+0065     
+0066     errX = zeros(1, iters);
+0067     errY = zeros(1, iters);
+0068     
+0069     <span class="comment">% Jacobi iteration</span>
+0070     <span class="keyword">for</span> t = 1 : iters
+0071         i = 2 : m-1;
+0072         j = 2 : n-1;
+0073         
+0074         alpha(i, j) = 0.25*((X(i, j+1)-X(i, j-1)).^2+(Y(i, j+1)-Y(i, j-1)).^2);
+0075         beta(i, j) = 0.0625*((X(i+1, j)-X(i-1, j)).*(X(i, j+1)-X(i, j-1))+(Y(i+1, j)<span class="keyword">...</span>
+0076            -Y(i-1, j)).*(Y(i, j+1)-Y(i, j-1)));
+0077         gamma(i, j) = 0.25*((X(i+1, j)-X(i-1, j)).^2+(Y(i+1, j)-Y(i-1, j)).^2);
+0078         
+0079         newX(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
+0080             .*(X(i+1, j+1)-X(i-1, j+1)-X(i+1, j-1)+X(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
+0081             .*(X(i+1, j)+X(i-1, j))-gamma(i, j).*(X(i, j+1)+X(i, j-1)));
+0082         newY(i, j) = ((-0.5)./(alpha(i, j)+gamma(i, j)+1e-10)).*(2*beta(i, j)<span class="keyword">...</span>
+0083             .*(Y(i+1, j+1)-Y(i-1, j+1)-Y(i+1, j-1)+Y(i-1, j-1))-alpha(i, j)<span class="keyword">...</span>
+0084             .*(Y(i+1, j)+Y(i-1, j))-gamma(i, j).*(Y(i, j+1)+Y(i, j-1)));
+0085         
+0086         errX(1, t) = max(max(abs(newX-X)));
+0087         errY(1, t) = max(max(abs(newY-Y)));
 0088         
-0089         <span class="keyword">if</span> errX(t) &lt; tol &amp;&amp; errY(t) &lt; tol
-0090             <span class="keyword">break</span>
-0091         <span class="keyword">end</span>
-0092     <span class="keyword">end</span>
-0093     
-0094     <span class="keyword">if</span> plot_grid
-0095         figure
-0096         mesh(X, Y, zeros(m, n), <span class="string">'Marker'</span>, <span class="string">'.'</span>, <span class="string">'MarkerSize'</span>, 10, <span class="string">'EdgeColor'</span>, <span class="string">'b'</span>)
-0097         title([<span class="string">'Physical grid. m = '</span> num2str(m) <span class="string">', n = '</span> num2str(n)])
-0098         set(gcf, <span class="string">'color'</span>, <span class="string">'w'</span>)
-0099         axis equal
-0100         axis off
-0101         view([0 90])
-0102     <span class="keyword">end</span>
-0103 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Wed 23-Dec-2026 18:11:25 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0089         <span class="comment">% Update</span>
+0090         X = newX;
+0091         Y = newY;
+0092         
+0093         <span class="keyword">if</span> errX(t) &lt; tol &amp;&amp; errY(t) &lt; tol
+0094             <span class="keyword">break</span>
+0095         <span class="keyword">end</span>
+0096     <span class="keyword">end</span>
+0097     
+0098     <span class="keyword">if</span> plot_grid
+0099         figure
+0100         mesh(X, Y, zeros(m, n), <span class="string">'Marker'</span>, <span class="string">'.'</span>, <span class="string">'MarkerSize'</span>, 10, <span class="string">'EdgeColor'</span>, <span class="string">'b'</span>)
+0101         title([<span class="string">'Physical grid. m = '</span> num2str(m) <span class="string">', n = '</span> num2str(n)])
+0102         set(gcf, <span class="string">'color'</span>, <span class="string">'w'</span>)
+0103         axis equal
+0104         axis off
+0105         view([0 90])
+0106     <span class="keyword">end</span>
+0107 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 14:28:08 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

@@ -91,26 +91,30 @@ This function is called by:
 0028     assert(m &gt;= 2*k+1, [<span class="string">'m &gt;= '</span> num2str(2*k+1) <span class="string">' for k = '</span> num2str(k)]);
 0029     assert(r &gt;= 1 &amp;&amp; r == round(r), <span class="string">'r must be a positive integer'</span>);
 0030 
-0031     q = k+2; <span class="comment">% Points per fine value</span>
-0032 
-0033     rows = repmat((1 : r*m)', 1, q);
-0034     cols = zeros(r*m, q);
-0035     vals = zeros(r*m, q);
+0031     <span class="comment">% Given as an integer type (int32(4), say), k, m or r would turn the</span>
+0032     <span class="comment">% arithmetic below into that of integers</span>
+0033     k = double(k); m = double(m); r = double(r);
+0034 
+0035     q = k+2; <span class="comment">% Points per fine value</span>
 0036 
-0037     <span class="keyword">for</span> i = 1 : r*m
-0038         x = (i-0.5)/r+0.5;
-0039         <span class="comment">% The q coarse centers around x, shifted inward at the two ends</span>
-0040         s = min(max(ceil(x-q/2), 1), m-q+1)+(0 : q-1);
-0041         <span class="comment">% Lagrange weights</span>
-0042         <span class="keyword">for</span> j = 1 : q
-0043             o = s([1 : j-1, j+1 : q]);
-0044             vals(i, j) = prod((x-o)./(s(j)-o));
-0045         <span class="keyword">end</span>
-0046         cols(i, :) = s;
-0047     <span class="keyword">end</span>
-0048 
-0049     P = sparse(rows, cols, vals, r*m, m);
-0050 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 28-Dec-2026 12:59:28 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0037     rows = repmat((1 : r*m)', 1, q);
+0038     cols = zeros(r*m, q);
+0039     vals = zeros(r*m, q);
+0040 
+0041     <span class="keyword">for</span> i = 1 : r*m
+0042         x = (i-0.5)/r+0.5;
+0043         <span class="comment">% The q coarse centers around x, shifted inward at the two ends</span>
+0044         s = min(max(ceil(x-q/2), 1), m-q+1)+(0 : q-1);
+0045         <span class="comment">% Lagrange weights</span>
+0046         <span class="keyword">for</span> j = 1 : q
+0047             o = s([1 : j-1, j+1 : q]);
+0048             vals(i, j) = prod((x-o)./(s(j)-o));
+0049         <span class="keyword">end</span>
+0050         cols(i, :) = s;
+0051     <span class="keyword">end</span>
+0052 
+0053     P = sparse(rows, cols, vals, r*m, m);
+0054 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 12:16:26 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

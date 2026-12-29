@@ -346,10 +346,17 @@ MATLAB/Octave: `cd tests_MATLAB && run_tests` — Octave runs the library fine, 
 Two ways to build the C++ version, **both kept**: CMake, which is what the
 README describes, and the Makefiles of the earlier versions. The workflow runs
 the steps of the README on Ubuntu, Debian, Fedora and macOS (the Ubuntu one is
-the check called `build`), and `make` on Ubuntu.
+the check called `build`), `make` on Ubuntu, and the MATLAB tests in Octave on
+Ubuntu (the check called `octave`).
 
 - **A new source, test or example needs no entry in CMake** (the files are
-  globbed) **and one in its Makefile**, which lists every file.
+  globbed) **and one in its Makefile**, which lists every file. A new MATLAB
+  test needs its line in the list of `run_tests.m`.
+- **`run_tests` ends with status 0 even when a test fails**: it reports by
+  printing, which is the owner's choice. The `octave` job therefore looks for
+  the line `ALL TESTS PASSED` in what it printed: keep that line. Octave from
+  `apt` passes the 19 tests on Ubuntu 24.04 (Octave 8.4) and 26.04 (11.1) in
+  under ten seconds.
 - **CMake uses Armadillo as it was installed**, its wrapper library included.
   The Makefiles define `ARMA_DONT_USE_WRAPPER` and link OpenBLAS and SuperLU
   themselves. Both work because `libmole` calls no BLAS; the two builds of the

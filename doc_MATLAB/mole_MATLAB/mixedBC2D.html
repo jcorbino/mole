@@ -41,7 +41,10 @@
     bottom        : Type of boundary condition at the bottom boundary ('Dirichlet', 'Neumann', 'Robin')
     coeffs_bottom : Coefficients for the bottom boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
     top           : Type of boundary condition at the top boundary ('Dirichlet', 'Neumann', 'Robin')
-    coeffs_top    : Coefficients for the top boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</pre></div>
+    coeffs_top    : Coefficients for the top boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+
+ On a non-uniform grid, a Neumann or Robin condition needs
+ mixedBC2DNonUniform: this operator takes the gradient of a uniform grid.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -73,22 +76,25 @@ This function is called by:
 0015 <span class="comment">%    coeffs_bottom : Coefficients for the bottom boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
 0016 <span class="comment">%    top           : Type of boundary condition at the top boundary ('Dirichlet', 'Neumann', 'Robin')</span>
 0017 <span class="comment">%    coeffs_top    : Coefficients for the top boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
-0018 
-0019     <span class="comment">% 1-D boundary operators</span>
-0020     Bm = <a href="mixedBC.html" class="code" title="function BC = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right)">mixedBC</a>(k, m, dx, left, coeffs_left, right, coeffs_right);
-0021     Bn = <a href="mixedBC.html" class="code" title="function BC = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right)">mixedBC</a>(k, n, dy, bottom, coeffs_bottom, top, coeffs_top);
-0022     
-0023     Im = speye(m+2);
-0024     
-0025     In = speye(n+2);
-0026     In(1, 1) = 0;
-0027     In(<span class="keyword">end</span>, end) = 0;
-0028     
-0029     BC1 = kron(In, Bm);
-0030     BC2 = kron(Bn, Im);
+0018 <span class="comment">%</span>
+0019 <span class="comment">% On a non-uniform grid, a Neumann or Robin condition needs</span>
+0020 <span class="comment">% mixedBC2DNonUniform: this operator takes the gradient of a uniform grid.</span>
+0021 
+0022     <span class="comment">% 1-D boundary operators</span>
+0023     Bm = <a href="mixedBC.html" class="code" title="function BC = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right)">mixedBC</a>(k, m, dx, left, coeffs_left, right, coeffs_right);
+0024     Bn = <a href="mixedBC.html" class="code" title="function BC = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right)">mixedBC</a>(k, n, dy, bottom, coeffs_bottom, top, coeffs_top);
+0025     
+0026     Im = speye(m+2);
+0027     
+0028     In = speye(n+2);
+0029     In(1, 1) = 0;
+0030     In(<span class="keyword">end</span>, end) = 0;
 0031     
-0032     BC = BC1 + BC2;
-0033 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0032     BC1 = kron(In, Bm);
+0033     BC2 = kron(Bn, Im);
+0034     
+0035     BC = BC1 + BC2;
+0036 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

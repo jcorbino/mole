@@ -2,7 +2,7 @@
  * @file nonuniform.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Mimetic operators and quadrature weights on non-uniform grids
- * @version 3.2
+ * @version 3.3
  * @date 2026-12-29
  *
  * @copyright Copyright (c) 2026
@@ -14,6 +14,8 @@
 
 #include "utils.h"
 #include <cassert>
+#include <string>
+#include <vector>
 
 /**
  * @brief Mimetic operators and quadrature weights on non-uniform grids
@@ -23,9 +25,9 @@
  * gradient. In 2-D and 3-D it is the tensor product of those of the axes.
  * Each operator is the uniform one of unit step with every row divided by
  * the size that the same operator measures for the ticks. They are MATLAB's
- * divNonUniform, gradNonUniform, weightsQNonUniform and weightsPNonUniform,
- * and their 2D and 3D versions: here the number of vectors of ticks tells
- * them apart.
+ * divNonUniform, gradNonUniform, robinBCNonUniform, mixedBCNonUniform,
+ * weightsQNonUniform and weightsPNonUniform, and their 2D and 3D versions:
+ * here the number of vectors of ticks tells them apart.
  *
  * The order k is reached when the edges are the images x(xi) of a uniform
  * grid under a smooth stretching x, and the cell centers the images of the
@@ -38,20 +40,18 @@
  * gives them to order k, the two boundaries included. The fields are laid
  * out as those of Divergence and Gradient, with x running fastest.
  *
- * The Laplacian is the product of the two, and it takes its boundary
- * operator as a Laplacian does. With Dirichlet conditions, which do not
- * depend on the step (hence the 1),
+ * The Laplacian is the product of the two, and its boundary operator comes
+ * from robinBC or mixedBC, which take the cell centers as the gradient
+ * does. For a*f + b*df/dn on the whole boundary, n being the outward
+ * normal,
  *
  *   sp_mat L = NonUniform::divergence(k, edges) *
- *              NonUniform::gradient(k, centers);
- *   L = L + RobinBC(k, m, 1, 1, 0);
+ *              NonUniform::gradient(k, centers) +
+ *              NonUniform::robinBC(k, centers, a, b);
  *
- * A condition on the derivative does depend on the step, and RobinBC and
- * MixedBC take the gradient of a uniform grid: on these grids use the rows
- * of the non-uniform gradient G instead. G is the derivative along x
- * whichever way the ticks run. With increasing ticks the derivative along
- * the outward normal is -G.row(0) at the first boundary and G.row(m) at the
- * last one; with decreasing ticks the two signs swap.
+ * RobinBC and MixedBC take the gradient of a uniform grid: on these grids
+ * they are right for Dirichlet conditions only (with any step, since those
+ * do not depend on it), and with a derivative they impose a wrong one.
  *
  * These are functions that return a sp_mat, and not more constructors of
  * Divergence and Gradient, as the curvilinear operators are: a constructor
@@ -133,6 +133,151 @@ public:
    */
   static sp_mat gradient(u16 k, const vec &xticks, const vec &yticks,
                          const vec &zticks);
+
+  /**
+   * @brief 1-D mimetic Robin BC operator on a non-uniform grid, m+2 by m+2
+   *
+   * @param k Order of accuracy (2, 4, 6 or 8)
+   * @param xticks Cell centers, WITH the two boundaries, as the gradient
+   *        takes them: m+2 ticks, and at least 2k+2
+   * @param a Dirichlet coefficient
+   * @param b Neumann coefficient
+   * @return sp_mat The operator. It takes a field f given at those points
+   *         and returns a*f + b*df/dn at the two boundaries, n being the
+   *         outward normal; the other rows are empty. Add it to the product
+   *         of the divergence and the gradient
+   *
+   * It is RobinBC(k, m, dx, a, b) on uniform ticks. The ticks may also
+   * decrease: the first one is then the right end of the axis, and the
+   * condition is the same one.
+   */
+  static sp_mat robinBC(u16 k, const vec &xticks, Real a, Real b);
+
+  /**
+   * @brief 2-D mimetic Robin BC operator on a non-uniform grid
+   *
+   * @param k Order of accuracy (2, 4, 6 or 8)
+   * @param xticks Cell centers along x, with the two boundaries: m+2 ticks,
+   *        and at least 2k+2
+   * @param yticks Cell centers along y, with the two boundaries: n+2 ticks,
+   *        and at least 2k+2
+   * @param a Dirichlet coefficient
+   * @param b Neumann coefficient
+   * @return sp_mat The operator, laid out as RobinBC(k, m, dx, n, dy, a, b):
+   *         the four corners belong to the sides of y
+   */
+  static sp_mat robinBC(u16 k, const vec &xticks, const vec &yticks, Real a,
+                        Real b);
+
+  /**
+   * @brief 3-D mimetic Robin BC operator on a non-uniform grid
+   *
+   * @param k Order of accuracy (2, 4, 6 or 8)
+   * @param xticks Cell centers along x, with the two boundaries: m+2 ticks,
+   *        and at least 2k+2
+   * @param yticks Cell centers along y, with the two boundaries: n+2 ticks,
+   *        and at least 2k+2
+   * @param zticks Cell centers along z, with the two boundaries: o+2 ticks,
+   *        and at least 2k+2
+   * @param a Dirichlet coefficient
+   * @param b Neumann coefficient
+   * @return sp_mat The operator, laid out as
+   *         RobinBC(k, m, dx, n, dy, o, dz, a, b): the edges and the corners
+   *         belong to the sides of z first, and to those of y next
+   */
+  static sp_mat robinBC(u16 k, const vec &xticks, const vec &yticks,
+                        const vec &zticks, Real a, Real b);
+
+  /**
+   * @brief 1-D mimetic mixed BC operator on a non-uniform grid, m+2 by m+2
+   *
+   * @param k Order of accuracy (2, 4, 6 or 8)
+   * @param xticks Cell centers, WITH the two boundaries, as the gradient
+   *        takes them: m+2 ticks, and at least 2k+2
+   * @param left Type of boundary condition at the first tick ('Dirichlet',
+   *        'Neumann', 'Robin')
+   * @param coeffs_left Coefficients for that boundary condition: a and b
+   *        for Robin, one coefficient for the others
+   * @param right Type of boundary condition at the last tick ('Dirichlet',
+   *        'Neumann', 'Robin')
+   * @param coeffs_right Coefficients for that boundary condition
+   * @return sp_mat The operator: a*f, b*df/dn or a*f + b*df/dn at each of
+   *         the two boundaries, n being the outward normal; the other rows
+   *         are empty
+   *
+   * It is MixedBC(k, m, dx, left, coeffs_left, right, coeffs_right) on
+   * uniform ticks, and it throws std::invalid_argument for the types and
+   * the coefficients that MixedBC refuses. The ticks may also decrease: the
+   * first one, which takes the "left" condition, is then the right end of
+   * the axis.
+   */
+  static sp_mat mixedBC(u16 k, const vec &xticks, const std::string &left,
+                        const std::vector<Real> &coeffs_left,
+                        const std::string &right,
+                        const std::vector<Real> &coeffs_right);
+
+  /**
+   * @brief 2-D mimetic mixed BC operator on a non-uniform grid
+   *
+   * @param k Order of accuracy (2, 4, 6 or 8)
+   * @param xticks Cell centers along x, with the two boundaries: m+2 ticks,
+   *        and at least 2k+2
+   * @param yticks Cell centers along y, with the two boundaries: n+2 ticks,
+   *        and at least 2k+2
+   * @param left Type of boundary condition at the first tick of x
+   *        ('Dirichlet', 'Neumann', 'Robin')
+   * @param coeffs_left Coefficients for that boundary condition
+   * @param right Type of boundary condition at the last tick of x
+   * @param coeffs_right Coefficients for that boundary condition
+   * @param bottom Type of boundary condition at the first tick of y
+   * @param coeffs_bottom Coefficients for that boundary condition
+   * @param top Type of boundary condition at the last tick of y
+   * @param coeffs_top Coefficients for that boundary condition
+   * @return sp_mat The operator, laid out as the 2-D MixedBC: the four
+   *         corners belong to the sides of y
+   */
+  static sp_mat
+  mixedBC(u16 k, const vec &xticks, const vec &yticks, const std::string &left,
+          const std::vector<Real> &coeffs_left, const std::string &right,
+          const std::vector<Real> &coeffs_right, const std::string &bottom,
+          const std::vector<Real> &coeffs_bottom, const std::string &top,
+          const std::vector<Real> &coeffs_top);
+
+  /**
+   * @brief 3-D mimetic mixed BC operator on a non-uniform grid
+   *
+   * @param k Order of accuracy (2, 4, 6 or 8)
+   * @param xticks Cell centers along x, with the two boundaries: m+2 ticks,
+   *        and at least 2k+2
+   * @param yticks Cell centers along y, with the two boundaries: n+2 ticks,
+   *        and at least 2k+2
+   * @param zticks Cell centers along z, with the two boundaries: o+2 ticks,
+   *        and at least 2k+2
+   * @param left Type of boundary condition at the first tick of x
+   *        ('Dirichlet', 'Neumann', 'Robin')
+   * @param coeffs_left Coefficients for that boundary condition
+   * @param right Type of boundary condition at the last tick of x
+   * @param coeffs_right Coefficients for that boundary condition
+   * @param bottom Type of boundary condition at the first tick of y
+   * @param coeffs_bottom Coefficients for that boundary condition
+   * @param top Type of boundary condition at the last tick of y
+   * @param coeffs_top Coefficients for that boundary condition
+   * @param front Type of boundary condition at the first tick of z
+   * @param coeffs_front Coefficients for that boundary condition
+   * @param back Type of boundary condition at the last tick of z
+   * @param coeffs_back Coefficients for that boundary condition
+   * @return sp_mat The operator, laid out as the 3-D MixedBC: the edges and
+   *         the corners belong to the sides of z first, and to those of y
+   *         next
+   */
+  static sp_mat
+  mixedBC(u16 k, const vec &xticks, const vec &yticks, const vec &zticks,
+          const std::string &left, const std::vector<Real> &coeffs_left,
+          const std::string &right, const std::vector<Real> &coeffs_right,
+          const std::string &bottom, const std::vector<Real> &coeffs_bottom,
+          const std::string &top, const std::vector<Real> &coeffs_top,
+          const std::string &front, const std::vector<Real> &coeffs_front,
+          const std::string &back, const std::vector<Real> &coeffs_back);
 
   /**
    * @brief Weights of the mimetic quadrature Q on a 1-D non-uniform grid

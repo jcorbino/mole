@@ -1,0 +1,97 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of robinBCNonUniform</title>
+  <meta name="keywords" content="robinBCNonUniform">
+  <meta name="description" content="Returns a m+2 by m+2 one-dimensional mimetic boundary operator that">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>robinBCNonUniform
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns a m+2 by m+2 one-dimensional mimetic boundary operator that</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function BC = robinBCNonUniform(k, ticks, a, b) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns a m+2 by m+2 one-dimensional mimetic boundary operator that
+ imposes a boundary condition of Robin's type on a non-uniform grid
+
+ Parameters:
+                k : Order of accuracy
+                ticks : Cell centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]
+                        (including the boundaries!)
+                a : Dirichlet Coefficient
+                b : Neumann Coefficient
+
+ The ticks are those that gradNonUniform takes. The operator goes with the
+ Laplacian divNonUniform(k, edges)*gradNonUniform(k, ticks) as robinBC goes
+ with lap: it imposes a*u + b*du/dn at the two boundaries, n being the
+ outward normal.
+
+ The ticks may also decrease. The first one is then the right end of the
+ axis, and the condition is the same one.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="gradNonUniform.html" class="code" title="function G = gradNonUniform(k, ticks)">gradNonUniform</a>	Returns a m+1 by m+2 one-dimensional non-uniform mimetic gradient</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="robinBC2DNonUniform.html" class="code" title="function BC = robinBC2DNonUniform(k, xticks, yticks, a, b)">robinBC2DNonUniform</a>	Returns a two-dimensional mimetic boundary operator that imposes a</li><li><a href="robinBC3DNonUniform.html" class="code" title="function BC = robinBC3DNonUniform(k, xticks, yticks, zticks, a, b)">robinBC3DNonUniform</a>	Returns a three-dimensional mimetic boundary operator that imposes a</li></ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function BC = robinBCNonUniform(k, ticks, a, b)</a>
+0002 <span class="comment">% Returns a m+2 by m+2 one-dimensional mimetic boundary operator that</span>
+0003 <span class="comment">% imposes a boundary condition of Robin's type on a non-uniform grid</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%                k : Order of accuracy</span>
+0007 <span class="comment">%                ticks : Cell centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]</span>
+0008 <span class="comment">%                        (including the boundaries!)</span>
+0009 <span class="comment">%                a : Dirichlet Coefficient</span>
+0010 <span class="comment">%                b : Neumann Coefficient</span>
+0011 <span class="comment">%</span>
+0012 <span class="comment">% The ticks are those that gradNonUniform takes. The operator goes with the</span>
+0013 <span class="comment">% Laplacian divNonUniform(k, edges)*gradNonUniform(k, ticks) as robinBC goes</span>
+0014 <span class="comment">% with lap: it imposes a*u + b*du/dn at the two boundaries, n being the</span>
+0015 <span class="comment">% outward normal.</span>
+0016 <span class="comment">%</span>
+0017 <span class="comment">% The ticks may also decrease. The first one is then the right end of the</span>
+0018 <span class="comment">% axis, and the condition is the same one.</span>
+0019 
+0020     m = numel(ticks)-2;
+0021 
+0022     A = sparse(m+2, m+2);
+0023     A(1, 1) = a;
+0024     A(<span class="keyword">end</span>, end) = a;
+0025 
+0026     <span class="comment">% The outward normal points along x at the last tick, and against it at</span>
+0027     <span class="comment">% the first one; the other way round if the ticks decrease</span>
+0028     b = b*sign(ticks(end)-ticks(1));
+0029 
+0030     B = sparse(m+2, m+1);
+0031     B(1, 1) = -b;
+0032     B(<span class="keyword">end</span>, end) = b;
+0033 
+0034     BC = A + B*<a href="gradNonUniform.html" class="code" title="function G = gradNonUniform(k, ticks)">gradNonUniform</a>(k, ticks);
+0035 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

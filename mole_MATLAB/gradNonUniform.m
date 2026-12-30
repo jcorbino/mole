@@ -15,6 +15,9 @@ function G = gradNonUniform(k, ticks)
 %      ticks = interpolFacesToCentersG1D(k, m)*edges(:);
 %
 % gives the cell centers to order k from the edges, boundaries included.
+%
+% The boundary operators that go with this gradient, robinBCNonUniform and
+% mixedBCNonUniform, take the same ticks.
 
     % Get uniform operator without scaling
     G = grad(k, length(ticks)-2, 1);

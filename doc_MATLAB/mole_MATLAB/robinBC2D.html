@@ -36,7 +36,10 @@
                 n : Number of cells along y-axis
                dy : Step size along y-axis
                 a : Dirichlet Coefficient
-                b : Neumann Coefficient</pre></div>
+                b : Neumann Coefficient
+
+ On a non-uniform grid, a condition with a derivative (b ~= 0) needs
+ robinBC2DNonUniform: this operator takes the gradient of a uniform grid.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -63,22 +66,25 @@ This function is called by:
 0010 <span class="comment">%               dy : Step size along y-axis</span>
 0011 <span class="comment">%                a : Dirichlet Coefficient</span>
 0012 <span class="comment">%                b : Neumann Coefficient</span>
-0013 
-0014     <span class="comment">% 1-D boundary operator</span>
-0015     Bm = <a href="robinBC.html" class="code" title="function BC = robinBC(k, m, dx, a, b)">robinBC</a>(k, m, dx, a, b);
-0016     Bn = <a href="robinBC.html" class="code" title="function BC = robinBC(k, m, dx, a, b)">robinBC</a>(k, n, dy, a, b);
-0017     
-0018     Im = speye(m+2);
-0019     
-0020     In = speye(n+2);
-0021     In(1, 1) = 0;
-0022     In(<span class="keyword">end</span>, end) = 0;
-0023     
-0024     BC1 = kron(In, Bm);
-0025     BC2 = kron(Bn, Im);
+0013 <span class="comment">%</span>
+0014 <span class="comment">% On a non-uniform grid, a condition with a derivative (b ~= 0) needs</span>
+0015 <span class="comment">% robinBC2DNonUniform: this operator takes the gradient of a uniform grid.</span>
+0016 
+0017     <span class="comment">% 1-D boundary operator</span>
+0018     Bm = <a href="robinBC.html" class="code" title="function BC = robinBC(k, m, dx, a, b)">robinBC</a>(k, m, dx, a, b);
+0019     Bn = <a href="robinBC.html" class="code" title="function BC = robinBC(k, m, dx, a, b)">robinBC</a>(k, n, dy, a, b);
+0020     
+0021     Im = speye(m+2);
+0022     
+0023     In = speye(n+2);
+0024     In(1, 1) = 0;
+0025     In(<span class="keyword">end</span>, end) = 0;
 0026     
-0027     BC = BC1 + BC2;
-0028 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0027     BC1 = kron(In, Bm);
+0028     BC2 = kron(Bn, Im);
+0029     
+0030     BC = BC1 + BC2;
+0031 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

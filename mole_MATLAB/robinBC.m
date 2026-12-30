@@ -8,6 +8,9 @@ function BC = robinBC(k, m, dx, a, b)
 %               dx : Step size
 %                a : Dirichlet Coefficient
 %                b : Neumann Coefficient
+%
+% On a non-uniform grid, a condition with a derivative (b ~= 0) needs
+% robinBCNonUniform: this operator takes the gradient of a uniform grid.
 
     A = sparse(m+2, m+2);
     A(1, 1) = a;

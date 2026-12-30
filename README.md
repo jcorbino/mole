@@ -65,6 +65,11 @@ From this point, you need to include `mole.h` in your projects. If your project 
 cmake_minimum_required(VERSION 3.20)
 project(my_program CXX)
 
+# Without a build type, CMake compiles without optimization
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
 find_package(MOLE REQUIRED)
 
 add_executable(my_program my_program.cpp)
@@ -100,10 +105,10 @@ to build the C++ version if you are just interested in using MOLE from MATLAB/Oc
 Here are instructions on how to run the provided examples and tests for both the C++ and MATLAB versions of the library to help you quickly get started with MOLE.
 
 * **tests_C++:**
-These tests play a crucial role in verifying the correct installation of MOLE and its dependencies: run them with `ctest --test-dir build` after building the library's C++ version (`make` runs them by itself). There are seventeen tests in total; two of them have no MATLAB counterpart: one checks the sparse-matrix helpers of the C++ version, and the other the interpolators of order k.
+These tests play a crucial role in verifying the correct installation of MOLE and its dependencies: run them with `ctest --test-dir build` after building the library's C++ version (`make` runs them by itself). There are eighteen tests in total; two of them have no MATLAB counterpart: one checks the sparse-matrix helpers of the C++ version, and the other the interpolators of order k.
 
 * **tests_MATLAB:**
-We encourage MATLAB users to execute these tests before using MOLE by entering the `tests_MATLAB` directory and executing `run_tests.m` from MATLAB. There are nineteen tests: fifteen check the same properties as those contained in `tests_C++`, and four more cover the curl, mixed boundary conditions, nodal operators, and the grid generators.
+We encourage MATLAB users to execute these tests before using MOLE by entering the `tests_MATLAB` directory and executing `run_tests.m` from MATLAB. There are twenty tests: sixteen check the same properties as those contained in `tests_C++`, and four more cover the curl, mixed boundary conditions, nodal operators, and the grid generators.
 
 * **examples_C++:**
 These are built together with the library, in `build/examples_C++` (next to their sources, with `make`). We encourage C++ users to make this their entry point to familiarize themselves with this library version. The twenty-one examples are self-contained and properly documented: twenty solve typical PDEs, and one integrates a function with the mimetic quadrature weights.

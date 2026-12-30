@@ -4,12 +4,10 @@
 #include <string>
 #include <vector>
 
-namespace {
-
 // Rejects unknown boundary-condition types and calls that supply too few
 // coefficients: Robin reads two (Dirichlet and Neumann parts), the others read
 // one. Checked up front so an ill-formed call throws before anything is built.
-void check_bc(const std::string &type, const std::vector<Real> &coeffs) {
+void MixedBC::check(const std::string &type, const std::vector<Real> &coeffs) {
   if (type != "Dirichlet" && type != "Neumann" && type != "Robin")
     throw std::invalid_argument("Unknown boundary condition type '" + type +
                                 "'");
@@ -21,14 +19,12 @@ void check_bc(const std::string &type, const std::vector<Real> &coeffs) {
         " coefficient(s), got " + std::to_string(coeffs.size()));
 }
 
-} // namespace
-
 // 1-D Constructor
 MixedBC::MixedBC(u16 k, u32 m, Real dx, const std::string &left,
                  const std::vector<Real> &coeffs_left, const std::string &right,
                  const std::vector<Real> &coeffs_right) {
-  check_bc(left, coeffs_left);
-  check_bc(right, coeffs_right);
+  check(left, coeffs_left);
+  check(right, coeffs_right);
 
   sp_mat A(m + 2, m + 2);
   sp_mat BG(m + 2, m + 2);

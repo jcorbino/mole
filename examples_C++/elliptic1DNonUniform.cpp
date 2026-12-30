@@ -38,13 +38,9 @@ int main() {
   // of the edges: with the midpoints the order would be 2 for every k
   vec xc = Utils::interpolFacesToCentersG(k, m) * xf;
 
-  // Non-uniform mimetic Laplacian
-  sp_mat L = NonUniform::divergence(k, xf) * NonUniform::gradient(k, xc);
-
-  // Dirichlet boundary conditions: these do not depend on the step size, hence
-  // the 1
-  RobinBC BC(k, m, 1, 1, 0);
-  L = L + BC;
+  // Non-uniform mimetic Laplacian with Dirichlet boundary conditions
+  sp_mat L = NonUniform::divergence(k, xf) * NonUniform::gradient(k, xc) +
+             NonUniform::robinBC(k, xc, 1, 0);
 
   // Right-hand side: f at the cell centers, the solution on the boundary
   vec rhs = f(xc);

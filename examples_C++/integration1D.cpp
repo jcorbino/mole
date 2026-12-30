@@ -18,8 +18,9 @@
  * positive for every k in 1-D.
  *
  * The 2-D and 3-D operators give the weights of their grids in the same way
- * (at k = 8 some of those of the faces are negative too), and
- * Curvilinear::weightsQ those of a curved grid.
+ * (at k = 8 some of those of the faces are negative too);
+ * NonUniform::weightsQ and NonUniform::weightsP give those of a stretched
+ * grid, and Curvilinear::weightsQ those of a curved one.
  */
 
 #include "mole.h"

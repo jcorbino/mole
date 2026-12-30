@@ -326,6 +326,109 @@ for k = [2 4]
     end
 end
 
+% On uneven ticks, with the midpoints of the edges as cell centers. Four
+% times. In the first three the 2k+1 cells that the weights Q take at least
+% are along x, then along y, then along z, with one more and two more along
+% the axes that follow; and the ticks of y, then of z, then of x decrease. In
+% the fourth every axis has the fewest cells, and its ticks decrease
+centers = @(e) [e(1); (e(1 : end-1)+e(2 : end))/2; e(end)];
+inner = @(v) v(2 : end-1);
+outer = @(a, b, c) reshape(reshape(a*b', [], 1)*c', ...
+                           numel(a), numel(b), numel(c));
+for k = [2 4 6 8]
+    for trial = 1 : 4
+        cells = 2*k+1+[0 1 2; 2 0 1; 1 2 0; 0 0 0];
+        m = cells(trial, 1); n = cells(trial, 2); o = cells(trial, 3);
+        xf = cumsum([0 0.3+0.2*abs(sin(7.3*(1 : m)))])';
+        yf = cumsum([-1 0.2+0.1*abs(sin(3.1*(1 : n)))])';
+        zf = cumsum([0.5 0.1+0.3*abs(sin(5.7*(1 : o)))])';
+        if any(trial == [3 4])
+            xf = flipud(xf);
+        end
+        if any(trial == [1 4])
+            yf = flipud(yf);
+        end
+        if any(trial == [2 4])
+            zf = flipud(zf);
+        end
+        xc = centers(xf); yc = centers(yf); zc = centers(zf);
+
+        % 1-D, along each axis. The weights add up to the length of the
+        % grid, whichever way the ticks run, and the sums telescope: to the
+        % last value less the first one, and to the opposite if the ticks
+        % decrease. The weights P take one cell fewer, 2k: so they do with
+        % the cells of the same edges but the last
+        edges = {xf, yf, zf};
+        Q1 = cell(1, 3); P1 = cell(1, 3);
+        e = 0;
+        for a = 1 : 3
+            t = edges{a}; c = centers(t); cs = centers(t(1 : end-1));
+            s = sign(t(end)-t(1));
+            v = rough(numel(t)); f = rough(numel(c)); fs = rough(numel(cs));
+            Q1{a} = weightsQNonUniform(k, t);
+            P1{a} = weightsPNonUniform(k, c);
+            Ps = weightsPNonUniform(k, cs);
+            e = mx([e, sum(Q1{a})-abs(t(end)-t(1)), ...
+                    sum(P1{a})-abs(t(end)-t(1)), ...
+                    sum(Ps)-abs(cs(end)-cs(1)), ...
+                    Q1{a}'*(divNonUniform(k, t)*v)-s*(v(end)-v(1)), ...
+                    P1{a}'*(gradNonUniform(k, c)*f)-s*(f(end)-f(1)), ...
+                    Ps'*(gradNonUniform(k, cs)*fs)-s*(fs(end)-fs(1))]);
+        end
+        if ~(e <= tol)
+            fprintf("Test FAILED! (uneven ticks, 1-D, k = %d)\n", k);
+            return
+        end
+
+        % 2-D and 3-D. The weight of a cell is the product of its weights
+        % along the axes, and that of a face is its weight P along its
+        % normal times its weights Q along the other axes. They add up to
+        % the area of the grid and to its volume, the faces once per
+        % component
+        qm = Q1{1}; qn = Q1{2}; qo = Q1{3};
+        pm = P1{1}; pn = P1{2}; po = P1{3};
+        ar = abs((xf(end)-xf(1))*(yf(end)-yf(1)));
+        vol = ar*abs(zf(end)-zf(1));
+
+        Q = weightsQ2DNonUniform(k, xf, yf);
+        P = weightsP2DNonUniform(k, xc, yc, xf, yf);
+        nu = (m+1)*n;
+        if numel(Q) ~= (m+2)*(n+2) || numel(P) ~= 2*m*n+m+n
+            fprintf("Test FAILED! (uneven ticks, size in 2-D, k = %d)\n", k);
+            return
+        end
+        e = [mx(reshape(Q, m+2, n+2)-qm*qn'), ...
+             mx(reshape(P(1 : nu), m+1, n)-pm*inner(qn)'), ...
+             mx(reshape(P(nu+1 : end), m, n+1)-inner(qm)*pn'), ...
+             sum(Q)/ar-1, sum(P(1 : nu))/ar-1, sum(P(nu+1 : end))/ar-1];
+        if ~(mx(e) <= tol)
+            fprintf("Test FAILED! (uneven ticks, 2-D, k = %d)\n", k);
+            return
+        end
+
+        Q = weightsQ3DNonUniform(k, xf, yf, zf);
+        P = weightsP3DNonUniform(k, xc, yc, zc, xf, yf, zf);
+        nu = (m+1)*n*o; nv = m*(n+1)*o;
+        if numel(Q) ~= (m+2)*(n+2)*(o+2) || numel(P) ~= 3*m*n*o+m*n+m*o+n*o
+            fprintf("Test FAILED! (uneven ticks, size in 3-D, k = %d)\n", k);
+            return
+        end
+        e = [mx(reshape(Q, m+2, n+2, o+2)-outer(qm, qn, qo)), ...
+             mx(reshape(P(1 : nu), m+1, n, o) ...
+                -outer(pm, inner(qn), inner(qo))), ...
+             mx(reshape(P(nu+1 : nu+nv), m, n+1, o) ...
+                -outer(inner(qm), pn, inner(qo))), ...
+             mx(reshape(P(nu+nv+1 : end), m, n, o+1) ...
+                -outer(inner(qm), inner(qn), po)), ...
+             sum(Q)/vol-1, sum(P(1 : nu))/vol-1, ...
+             sum(P(nu+1 : nu+nv))/vol-1, sum(P(nu+nv+1 : end))/vol-1];
+        if ~(mx(e) <= tol)
+            fprintf("Test FAILED! (uneven ticks, 3-D, k = %d)\n", k);
+            return
+        end
+    end
+end
+
 % The sign of the weights is that of their sum, which is the volume of the
 % grid, and not that of the sum of the volumes of its cells. With every node
 % of the unit cube moved by up to 30 % of a cell, the boundary too, the

@@ -20,7 +20,8 @@
  *
  * Output is gnuplot blocks separated by two blank lines, so each is one gnuplot
  * "index": the scalar field first, index 0 being the initial condition and the
- * rest every fifth step, then the Taylor-Green velocity field as the last index.
+ * rest every fifth step, then the Taylor-Green velocity field as the last
+ * index.
  *
  *   $ ./taylor_green_vortex > solution
  *
@@ -168,8 +169,9 @@ int main() {
   // Only the operator is handed over -- rk4 needs nothing but A*s, so the same
   // call works for any problem, and a function would work too if A were
   // nonlinear or never assembled:
-  //   [&](Real, const vec &y) { return vec(Dsp*(D_coeff*(Gsp*y)) -
-  //                                        Dsp*(vel % (Isp*y))); }
+  //   [&](Real, const vec &y) {
+  //     return vec(Dsp * (D_coeff * (Gsp * y)) - Dsp * (vel % (Isp * y)));
+  //   }
   // The callback fires after every step, so only the current state is held.
   s = rk4(A, {0.0, TIME}, dt, s, [&](Real, const vec &y, u32 step) {
     // Dump every few steps

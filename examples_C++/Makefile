@@ -38,7 +38,7 @@ MOLE_DEPS = $(wildcard $(MOLE)/*.h $(MOLE)/libmole.a $(MOLE)/libmole.so)
 all: transport1D schrodinger1D maxwell1D elliptic1D elliptic2D vorticity2D amr_elliptic2D taylor_green_vortex \
      parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D \
      elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv integration1D \
-     amr_elliptic2D_conservative
+     amr_elliptic2D_conservative elliptic1DNonUniform
 
 transport1D: transport1D.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o transport1D transport1D.cpp $(LIBS)
@@ -100,8 +100,12 @@ maxwell2D: maxwell2D.cpp $(MOLE_DEPS)
 integration1D: integration1D.cpp $(MOLE_DEPS)
 	$(CXX) $(CXXFLAGS) $(INCPATH) -o integration1D integration1D.cpp $(LIBS)
 
+elliptic1DNonUniform: elliptic1DNonUniform.cpp $(MOLE_DEPS)
+	$(CXX) $(CXXFLAGS) $(INCPATH) -o elliptic1DNonUniform elliptic1DNonUniform.cpp $(LIBS)
+
 clean:
 	rm -f transport1D schrodinger1D maxwell1D elliptic1D elliptic2D vorticity2D amr_elliptic2D taylor_green_vortex \
 	      parabolic1D wave1D burgers1D hyperbolic1D elliptic3D wave2D maxwell2D \
 	      elliptic2DCurv elliptic2DCurvRobin elliptic3DCurv integration1D amr_coarse.dat amr_fine.dat \
-	      amr_elliptic2D_conservative amr_conservative_coarse.dat amr_conservative_fine.dat
+	      amr_elliptic2D_conservative amr_conservative_coarse.dat amr_conservative_fine.dat \
+	      elliptic1DNonUniform

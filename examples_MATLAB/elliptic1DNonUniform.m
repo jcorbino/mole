@@ -24,9 +24,8 @@ xf = (exp(a*(0 : m)'/m)-1)/(exp(a)-1);
 % of the edges: with the midpoints the order would be 2 for every k
 xc = interpolFacesToCentersG1D(k, m)*xf;
 
-% Non-uniform mimetic Laplacian with Dirichlet boundary conditions (these
-% do not depend on the step size, hence the 1)
-L = divNonUniform(k, xf)*gradNonUniform(k, xc)+robinBC(k, m, 1, 1, 0);
+% Non-uniform mimetic Laplacian with Dirichlet boundary conditions
+L = divNonUniform(k, xf)*gradNonUniform(k, xc)+robinBCNonUniform(k, xc, 1, 0);
 
 % Right-hand side: f at the cell centers, the solution on the boundary
 RHS = f(xc);

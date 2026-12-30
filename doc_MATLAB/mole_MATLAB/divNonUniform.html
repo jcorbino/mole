@@ -42,7 +42,11 @@
       centers = interpolFacesToCentersG1D(k, m)*ticks(:);
 
  gives those cell centers to order k, boundaries included, as
- gradNonUniform takes them.</pre></div>
+ gradNonUniform takes them.
+
+ The Laplacian divNonUniform(k, ticks)*gradNonUniform(k, centers) takes
+ its boundary conditions from robinBCNonUniform or mixedBCNonUniform,
+ which take the cell centers too.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -75,22 +79,26 @@ This function is called by:
 0016 <span class="comment">%</span>
 0017 <span class="comment">% gives those cell centers to order k, boundaries included, as</span>
 0018 <span class="comment">% gradNonUniform takes them.</span>
-0019 
-0020     <span class="comment">% Get uniform operator without scaling</span>
-0021     D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, length(ticks)-1, 1);
-0022     
-0023     [m, ~] = size(D);
-0024     
-0025     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
-0026     <span class="keyword">if</span> size(ticks, 1) == 1
-0027         J = spdiags((D*ticks').^-1, 0, m, m);
-0028     <span class="keyword">else</span>
-0029         J = spdiags((D*ticks).^-1, 0, m, m);
-0030     <span class="keyword">end</span>
-0031     
-0032     <span class="comment">% This is the non-uniform operator</span>
-0033     D = J*D;
-0034 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 08:59:37 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0019 <span class="comment">%</span>
+0020 <span class="comment">% The Laplacian divNonUniform(k, ticks)*gradNonUniform(k, centers) takes</span>
+0021 <span class="comment">% its boundary conditions from robinBCNonUniform or mixedBCNonUniform,</span>
+0022 <span class="comment">% which take the cell centers too.</span>
+0023 
+0024     <span class="comment">% Get uniform operator without scaling</span>
+0025     D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, length(ticks)-1, 1);
+0026     
+0027     [m, ~] = size(D);
+0028     
+0029     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
+0030     <span class="keyword">if</span> size(ticks, 1) == 1
+0031         J = spdiags((D*ticks').^-1, 0, m, m);
+0032     <span class="keyword">else</span>
+0033         J = spdiags((D*ticks).^-1, 0, m, m);
+0034     <span class="keyword">end</span>
+0035     
+0036     <span class="comment">% This is the non-uniform operator</span>
+0037     D = J*D;
+0038 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

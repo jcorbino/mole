@@ -1,0 +1,100 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of robinBC3DNonUniform</title>
+  <meta name="keywords" content="robinBC3DNonUniform">
+  <meta name="description" content="Returns a three-dimensional mimetic boundary operator that imposes a">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>robinBC3DNonUniform
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Returns a three-dimensional mimetic boundary operator that imposes a</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function BC = robinBC3DNonUniform(k, xticks, yticks, zticks, a, b) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Returns a three-dimensional mimetic boundary operator that imposes a
+ boundary condition of Robin's type on a non-uniform grid
+
+ Parameters:
+                k : Order of accuracy
+                xticks : Cell centers' ticks (x-axis)
+                yticks : Cell centers' ticks (y-axis)
+                zticks : Cell centers' ticks (z-axis)
+                         (including the boundaries!)
+                a : Dirichlet Coefficient
+                b : Neumann Coefficient
+
+ The ticks are those that grad3DNonUniform takes. As in robinBC3D, the
+ edges and the corners belong to the front and back sides first, and to
+ the bottom and top sides next.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="robinBCNonUniform.html" class="code" title="function BC = robinBCNonUniform(k, ticks, a, b)">robinBCNonUniform</a>	Returns a m+2 by m+2 one-dimensional mimetic boundary operator that</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function BC = robinBC3DNonUniform(k, xticks, yticks, zticks, a, b)</a>
+0002 <span class="comment">% Returns a three-dimensional mimetic boundary operator that imposes a</span>
+0003 <span class="comment">% boundary condition of Robin's type on a non-uniform grid</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%                k : Order of accuracy</span>
+0007 <span class="comment">%                xticks : Cell centers' ticks (x-axis)</span>
+0008 <span class="comment">%                yticks : Cell centers' ticks (y-axis)</span>
+0009 <span class="comment">%                zticks : Cell centers' ticks (z-axis)</span>
+0010 <span class="comment">%                         (including the boundaries!)</span>
+0011 <span class="comment">%                a : Dirichlet Coefficient</span>
+0012 <span class="comment">%                b : Neumann Coefficient</span>
+0013 <span class="comment">%</span>
+0014 <span class="comment">% The ticks are those that grad3DNonUniform takes. As in robinBC3D, the</span>
+0015 <span class="comment">% edges and the corners belong to the front and back sides first, and to</span>
+0016 <span class="comment">% the bottom and top sides next.</span>
+0017 
+0018     <span class="comment">% 1-D boundary operators</span>
+0019     Bm = <a href="robinBCNonUniform.html" class="code" title="function BC = robinBCNonUniform(k, ticks, a, b)">robinBCNonUniform</a>(k, xticks, a, b);
+0020     Bn = <a href="robinBCNonUniform.html" class="code" title="function BC = robinBCNonUniform(k, ticks, a, b)">robinBCNonUniform</a>(k, yticks, a, b);
+0021     Bo = <a href="robinBCNonUniform.html" class="code" title="function BC = robinBCNonUniform(k, ticks, a, b)">robinBCNonUniform</a>(k, zticks, a, b);
+0022 
+0023     Im = speye(size(Bm, 1));
+0024 
+0025     In = speye(size(Bn, 1));
+0026 
+0027     Io = speye(size(Bo, 1));
+0028     Io(1, 1) = 0;
+0029     Io(<span class="keyword">end</span>, end) = 0;
+0030 
+0031     In2 = In;
+0032     In2(1, 1) = 0;
+0033     In2(<span class="keyword">end</span>, end) = 0;
+0034 
+0035     BC1 = kron(kron(Io, In2), Bm);
+0036     BC2 = kron(kron(Io, Bn), Im);
+0037     BC3 = kron(kron(Bo, In), Im);
+0038 
+0039     BC = BC1 + BC2 + BC3;
+0040 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

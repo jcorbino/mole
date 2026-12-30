@@ -9,6 +9,9 @@ function BC = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right)
 %    coeffs_left  : Coefficients for the left boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
 %    right        : Type of boundary condition at the right boundary ('Dirichlet', 'Neumann', 'Robin')
 %    coeffs_right : Coefficients for the right boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+%
+% On a non-uniform grid, a Neumann or Robin condition needs
+% mixedBCNonUniform: this operator takes the gradient of a uniform grid.
 
     A = sparse(m+2, m+2);
     B = sparse(m+2, m+1);

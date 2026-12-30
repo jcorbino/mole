@@ -16,6 +16,10 @@ function D = divNonUniform(k, ticks)
 %
 % gives those cell centers to order k, boundaries included, as
 % gradNonUniform takes them.
+%
+% The Laplacian divNonUniform(k, ticks)*gradNonUniform(k, centers) takes
+% its boundary conditions from robinBCNonUniform or mixedBCNonUniform,
+% which take the cell centers too.
 
     % Get uniform operator without scaling
     D = div(k, length(ticks)-1, 1);

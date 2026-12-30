@@ -15,6 +15,9 @@ function BC = mixedBC2D(k, m, dx, n, dy, left, coeffs_left, right, coeffs_right,
 %    coeffs_bottom : Coefficients for the bottom boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
 %    top           : Type of boundary condition at the top boundary ('Dirichlet', 'Neumann', 'Robin')
 %    coeffs_top    : Coefficients for the top boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+%
+% On a non-uniform grid, a Neumann or Robin condition needs
+% mixedBC2DNonUniform: this operator takes the gradient of a uniform grid.
 
     % 1-D boundary operators
     Bm = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right);

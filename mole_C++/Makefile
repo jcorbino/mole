@@ -56,7 +56,7 @@ interpol.o: interpol.cpp interpol.h utils.h
 mixedbc.o: mixedbc.cpp mixedbc.h gradient.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o mixedbc.o mixedbc.cpp
 
-nonuniform.o: nonuniform.cpp nonuniform.h divergence.h gradient.h utils.h
+nonuniform.o: nonuniform.cpp nonuniform.h divergence.h gradient.h mixedbc.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o nonuniform.o nonuniform.cpp
 
 robinbc.o: robinbc.cpp robinbc.h gradient.h utils.h

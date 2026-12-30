@@ -12,6 +12,9 @@ function BC = robinBC3D(k, m, dx, n, dy, o, dz, a, b)
 %               dz : Step size along z-axis
 %                a : Dirichlet Coefficient
 %                b : Neumann Coefficient
+%
+% On a non-uniform grid, a condition with a derivative (b ~= 0) needs
+% robinBC3DNonUniform: this operator takes the gradient of a uniform grid.
 
     % 1-D boundary operators
     Bm = robinBC(k, m, dx, a, b);

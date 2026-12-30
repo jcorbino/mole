@@ -21,6 +21,9 @@ function BC = mixedBC3D(k, m, dx, n, dy, o, dz, left, coeffs_left, right, coeffs
 %    coeffs_front    : Coefficients for the front boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
 %    back            : Type of boundary condition at the back boundary ('Dirichlet', 'Neumann', 'Robin')
 %    coeffs_back     : Coefficients for the back boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+%
+% On a non-uniform grid, a Neumann or Robin condition needs
+% mixedBC3DNonUniform: this operator takes the gradient of a uniform grid.
 
     % 1-D boundary operators
     Bm = mixedBC(k, m, dx, left, coeffs_left, right, coeffs_right);

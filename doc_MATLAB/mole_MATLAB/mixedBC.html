@@ -35,7 +35,10 @@
     left         : Type of boundary condition at the left boundary ('Dirichlet', 'Neumann', 'Robin')
     coeffs_left  : Coefficients for the left boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
     right        : Type of boundary condition at the right boundary ('Dirichlet', 'Neumann', 'Robin')
-    coeffs_right : Coefficients for the right boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</pre></div>
+    coeffs_right : Coefficients for the right boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+
+ On a non-uniform grid, a Neumann or Robin condition needs
+ mixedBCNonUniform: this operator takes the gradient of a uniform grid.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -61,38 +64,41 @@ This function is called by:
 0009 <span class="comment">%    coeffs_left  : Coefficients for the left boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
 0010 <span class="comment">%    right        : Type of boundary condition at the right boundary ('Dirichlet', 'Neumann', 'Robin')</span>
 0011 <span class="comment">%    coeffs_right : Coefficients for the right boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
-0012 
-0013     A = sparse(m+2, m+2);
-0014     B = sparse(m+2, m+1);
+0012 <span class="comment">%</span>
+0013 <span class="comment">% On a non-uniform grid, a Neumann or Robin condition needs</span>
+0014 <span class="comment">% mixedBCNonUniform: this operator takes the gradient of a uniform grid.</span>
 0015 
-0016     <span class="keyword">switch</span> left
-0017         <span class="keyword">case</span> <span class="string">'Dirichlet'</span>
-0018             A(1, 1) = coeffs_left;
-0019         <span class="keyword">case</span> <span class="string">'Neumann'</span>
-0020             B(1, 1) = -coeffs_left;
-0021         <span class="keyword">case</span> <span class="string">'Robin'</span>
-0022             A(1, 1) = coeffs_left(1);
-0023             B(1, 1) = -coeffs_left(2);
-0024         <span class="keyword">otherwise</span>
-0025             error(<span class="string">'Unknown boundary condition type'</span>);
-0026     <span class="keyword">end</span>
-0027     
-0028     <span class="keyword">switch</span> right
-0029         <span class="keyword">case</span> <span class="string">'Dirichlet'</span>
-0030             A(<span class="keyword">end</span>, end) = coeffs_right;
-0031         <span class="keyword">case</span> <span class="string">'Neumann'</span>
-0032             B(<span class="keyword">end</span>, end) = coeffs_right;
-0033         <span class="keyword">case</span> <span class="string">'Robin'</span>
-0034             A(<span class="keyword">end</span>, end) = coeffs_right(1);
-0035             B(<span class="keyword">end</span>, end) = coeffs_right(2);
-0036         <span class="keyword">otherwise</span>
-0037             error(<span class="string">'Unknown boundary condition type'</span>);
-0038     <span class="keyword">end</span>
-0039     
-0040     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, dx);
-0041 
-0042     BC = A + B*G;
-0043 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Mon 21-Dec-2026 13:54:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0016     A = sparse(m+2, m+2);
+0017     B = sparse(m+2, m+1);
+0018 
+0019     <span class="keyword">switch</span> left
+0020         <span class="keyword">case</span> <span class="string">'Dirichlet'</span>
+0021             A(1, 1) = coeffs_left;
+0022         <span class="keyword">case</span> <span class="string">'Neumann'</span>
+0023             B(1, 1) = -coeffs_left;
+0024         <span class="keyword">case</span> <span class="string">'Robin'</span>
+0025             A(1, 1) = coeffs_left(1);
+0026             B(1, 1) = -coeffs_left(2);
+0027         <span class="keyword">otherwise</span>
+0028             error(<span class="string">'Unknown boundary condition type'</span>);
+0029     <span class="keyword">end</span>
+0030     
+0031     <span class="keyword">switch</span> right
+0032         <span class="keyword">case</span> <span class="string">'Dirichlet'</span>
+0033             A(<span class="keyword">end</span>, end) = coeffs_right;
+0034         <span class="keyword">case</span> <span class="string">'Neumann'</span>
+0035             B(<span class="keyword">end</span>, end) = coeffs_right;
+0036         <span class="keyword">case</span> <span class="string">'Robin'</span>
+0037             A(<span class="keyword">end</span>, end) = coeffs_right(1);
+0038             B(<span class="keyword">end</span>, end) = coeffs_right(2);
+0039         <span class="keyword">otherwise</span>
+0040             error(<span class="string">'Unknown boundary condition type'</span>);
+0041     <span class="keyword">end</span>
+0042     
+0043     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, m, dx);
+0044 
+0045     BC = A + B*G;
+0046 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

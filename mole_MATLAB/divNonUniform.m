@@ -15,7 +15,8 @@ function D = divNonUniform(k, ticks)
 %      centers = interpolFacesToCentersG1D(k, m)*ticks(:);
 %
 % gives those cell centers to order k, boundaries included, as
-% gradNonUniform takes them.
+% gradNonUniform takes them. The slope of the stretching must not be zero
+% at a wall, as it is with cosine clustering: see gradNonUniform.
 %
 % The Laplacian divNonUniform(k, ticks)*gradNonUniform(k, centers) takes
 % its boundary conditions from robinBCNonUniform or mixedBCNonUniform,

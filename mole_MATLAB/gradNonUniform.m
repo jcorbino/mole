@@ -16,6 +16,18 @@ function G = gradNonUniform(k, ticks)
 %
 % gives the cell centers to order k from the edges, boundaries included.
 %
+% The slope of the stretching must not be zero at a wall. With cosine
+% clustering, edges = (1-cos(pi*s))/2 for s from 0 to 1, it is: at k = 4
+% and 8 the size measured at the wall is then negative, and with a
+% Dirichlet condition there a time-dependent solution blows up. Mix in
+% 10 % of the uniform grid,
+%
+%      edges = 0.9*(1-cos(pi*s))/2 + 0.1*s;
+%
+% To check any grid with increasing ticks: grad(k, m, 1)*ticks(:) and the
+% inner entries of div(k, m, 1)*edges(:) must all be positive, and the
+% first and the last of the former not far smaller than their neighbors.
+%
 % The boundary operators that go with this gradient, robinBCNonUniform and
 % mixedBCNonUniform, take the same ticks.
 

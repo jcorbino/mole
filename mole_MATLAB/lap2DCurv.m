@@ -7,7 +7,10 @@ function L = lap2DCurv(k, X, Y)
 %                Y : y-coordinates (physical) of meshgrid
 %
 % The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
-% the least that div takes.
+% the least that div takes. As with the non-uniform operators, the slope of
+% its stretching must not be zero at a wall, as it is with cosine
+% clustering: see gradNonUniform. The centers to check are those that
+% grid2DCurv gives.
 %
 % For an n by m nodal grid, L takes a scalar field given at the (m+1)(n+1)
 % centers and returns its Laplacian at the cell centers. grid2DCurv gives

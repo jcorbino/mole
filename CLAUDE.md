@@ -49,7 +49,7 @@ edited, but not when a file is only searched, or changed from the shell
 
 - `curvilinear.md`: the curvilinear operators, their Laplacian and their boundary rows, in both languages.
 - `quadrature.md`: the quadrature weights `Q` and `P` on Cartesian, stretched and curved grids.
-- `non-uniform.md`: the order-k interpolators and the non-uniform operators in C++.
+- `non-uniform.md`: the order-k interpolators and the non-uniform operators in C++, and the boundary operators for stretched grids.
 - `refined-patches.md`: a refined patch solved together with the coarse grid.
 - `build.md`: CMake, the Makefiles, the workflow and what the README's steps need on each system.
 - `cpp.md`: the C++ gotchas, from the operators as Armadillo expressions to the order of the constructors' arguments.
@@ -73,6 +73,12 @@ Two mutually exclusive styles:
 With periodic operators the boundary entries of a scalar are duplicates of the
 seam: they are carried along for plotting and are never fed back into the
 interior. Discrete mass is conserved to roundoff.
+
+On a stretched grid a condition with a derivative needs `robinBCNonUniform`,
+`mixedBCNonUniform` or their `2D`/`3D` versions (C++: `NonUniform::robinBC`,
+`NonUniform::mixedBC`): `robinBC` and `mixedBC` take the gradient of a uniform
+grid, and the solution comes out wrong without a word. On a curved grid it
+needs `neumann2DCurv`/`neumann3DCurv` (C++: `RobinBC(k, X, Y, a, b)`).
 
 ## Sharp edges worth knowing before you debug something
 
@@ -129,7 +135,7 @@ MATLAB/Octave: `cd tests_MATLAB && run_tests` — Octave runs the library fine, 
 - **`run_tests` ends with status 0 even when a test fails**: it reports by
   printing, which is the owner's choice. The `octave` job therefore looks for
   the line `ALL TESTS PASSED` in what it printed: keep that line. Octave from
-  `apt` passes the 19 tests on Ubuntu 24.04 (Octave 8.4) and 26.04 (11.1) in
+  `apt` passes the 20 tests on Ubuntu 24.04 (Octave 8.4) and 26.04 (11.1) in
   under ten seconds.
 - The requested standard is C++14, which the recent versions of Armadillo
   need: no source may use anything newer.

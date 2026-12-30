@@ -29,12 +29,7 @@ carry numbers computed by MATLAB.
   two `rowvec`s to the curvilinear one without a word.
 - **Their Laplacian is a `sp_mat`**, the product of the two, so `operators.h`
   also adds `RobinBC`/`MixedBC` to a `sp_mat`: `L = L + BC` did not compile.
-  `RobinBC(k, m, 1, 1, 0)` is right for Dirichlet conditions only. With a
-  derivative, `RobinBC`/`MixedBC` take the gradient of a uniform grid and the
-  solution is plainly wrong (an error of 24 where exp(x) was expected): use
-  the rows of the non-uniform gradient, `-G.row(0)` and `G.row(m)` (the
-  signs swap if the ticks decrease), which keep the order. MATLAB's `robinBC`
-  is the same.
+  Its boundary conditions come from `NonUniform::robinBC`/`mixedBC`, below.
 - **The ticks are `vec`s.** A `rowvec` compiles and stops when run
   ("not compatible with column vector layout"); MATLAB takes either.
 - **The interpolators assert at least k cells.** MATLAB's check nothing:
@@ -52,3 +47,62 @@ carry numbers computed by MATLAB.
 - `Curvilinear::nodesToCenters`/`centersToNodes` compute the same 1-D
   matrices (equal to 1e-16, `test16.cpp`) and are **left as they are**:
   swapping them would move the curvilinear operators at roundoff level.
+
+## Boundary operators for stretched grids
+
+`robinBCNonUniform(k, ticks, a, b)`, `mixedBCNonUniform(k, ticks, left,
+coeffs_left, right, coeffs_right)` and their `2D`/`3D` versions (C++:
+`NonUniform::robinBC` and `NonUniform::mixedBC`, with one, two or three
+vectors of ticks) are `robinBC`, `mixedBC` and their `2D`/`3D` versions with
+the gradient of the stretched grid. They go with
+`divNonUniform(k, edges)*gradNonUniform(k, ticks)` and take the ticks of that
+gradient: the cell centers with the two boundaries. `test20.m` and
+`test18.cpp` check them; `elliptic1DNonUniform.m` and `.cpp` use them.
+
+- **On a stretched grid `robinBC`/`mixedBC` (C++: `RobinBC`/`MixedBC`) are
+  right for Dirichlet conditions only.** With a derivative they take the
+  gradient of a uniform grid, and the solution is plainly wrong, without a
+  word: for u'' = exp(x) with u' given at one end, an error of 11, 24 and 48
+  on 20, 40 and 80 cells with a step of 1, and of 0.4 on all three with the
+  average step. Their help texts and headers point to the new ones.
+- **The derivative is the one along the outward normal, whichever way the
+  ticks run**: its coefficient is multiplied by `sign(ticks(end)-ticks(1))`,
+  and "left" ("bottom", "front") is the first tick. Decreasing ticks give
+  the same solution. Only a check on decreasing ticks sees a missing sign.
+- **Corners and edges are those of `robinBC2D`/`robinBC3D`**: in 2-D the
+  corners follow the bottom and top sides; in 3-D the edges and the corners
+  follow the front and back sides first, then the bottom and top ones.
+- On uniform ticks they are `robinBC`, `mixedBC` and their `2D`/`3D` versions
+  to 3e-14 of the largest entry, and a Dirichlet condition is the same two
+  entries on any ticks. On a tensor-product grid
+  `robinBC2DNonUniform(k, xc, yc, a, b)` is
+  `robinBC2D(k, m, 1, n, 1, a, 0) + neumann2DCurv(k, X, Y, b)` (C++:
+  `RobinBC(k, X, Y, a, b)`) to 4e-13, with the same entries, corners
+  included, and so in 3-D; `xc` and `yc` are the centers of `grid2DCurv`.
+- **The order is that of the operators, under their condition.** With the
+  centers from `interpolFacesToCentersG1D`, a 1-D Poisson solve with
+  2u + 3du/dn given at both ends converged at rates of 1.95, 5.6, 6.7 and 7.4
+  from 20 to 40 cells for k = 2, 4, 6, 8. With the midpoints it is of order 2
+  for every k, and so it is where the spacing doubles after two cells.
+- **Eigenvalues.** With these rows the 1-D Laplacian, its boundary values
+  eliminated, has real eigenvalues, none of them positive, at k = 2, 4: 175
+  cases for each k (seven smooth stretchings, 16 to 80 cells, five pairs of
+  conditions, none with a and b of opposite signs). At k = 6, 8 most are
+  complex (150 of 175, 136 of 140), as with Dirichlet conditions (24 of 35,
+  24 of 28), none with a positive real part: waves are for k ≤ 4 here too.
+  In 2-D the eigenvalues are the sums of those along x and along y.
+- **A stretching whose slope vanishes at an end is out** (cosine clustering,
+  with the centers from the interpolator). The step that the gradient
+  measures at the boundary face is that slope, zero to order k and of either
+  sign (negative at k = 4, 8), and these rows are that row of the gradient.
+  At k = 4, 8 the Laplacian has a positive eigenvalue there with Dirichlet
+  conditions too.
+- **In C++ they are functions that return a `sp_mat`**, as the operators are
+  and for the same reason. `MixedBC::check` is public for
+  `NonUniform::mixedBC`, which refuses the types and the numbers of
+  coefficients that `MixedBC` refuses (`std::invalid_argument`): do not copy
+  it. The matrices are MATLAB's bit for bit (784 compared, k = 2–8, ticks
+  running both ways); `test18.cpp` carries numbers computed by MATLAB.
+- **Cover every type at both ends when testing.** A wrong sign on the
+  Dirichlet value at the last tick passed until `test20.m` got the same
+  conditions with the two sides of each axis exchanged.

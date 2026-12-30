@@ -40,6 +40,20 @@
  * gives them to order k, the two boundaries included. The fields are laid
  * out as those of Divergence and Gradient, with x running fastest.
  *
+ * The slope of the stretching must not be zero at a wall. With cosine
+ * clustering, edges = (1 - cos(pi * s)) / 2 for s from 0 to 1, it is: at
+ * k = 4 and 8 the size measured at the wall is then negative, and with a
+ * Dirichlet condition there a time-dependent solution blows up. Mix in
+ * 10 % of the uniform grid,
+ *
+ *   vec s = linspace(0, 1, m + 1);
+ *   vec edges = 0.9 * (1 - cos(datum::pi * s)) / 2 + 0.1 * s;
+ *
+ * To check any grid with increasing ticks: Gradient(k, m, 1.0) * centers
+ * and the inner entries of Divergence(k, m, 1.0) * edges must all be
+ * positive, and the first and the last of the former not far smaller than
+ * their neighbors.
+ *
  * The Laplacian is the product of the two, and its boundary operator comes
  * from robinBC or mixedBC, which take the cell centers as the gradient
  * does. For a*f + b*df/dn on the whole boundary, n being the outward

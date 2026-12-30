@@ -125,6 +125,10 @@ public:
    * components and are nearly singular where the grid is turned by 90
    * degrees. L vanishes on linear fields on any grid and reduces to the
    * Cartesian Laplacian on a Cartesian grid.
+   *
+   * As with the non-uniform operators, the slope of the stretching of the
+   * grid must not be zero at a wall, as it is with cosine clustering: see
+   * NonUniform. The centers to check are those that Curvilinear::grid gives.
    */
   Laplacian(u16 k, const mat &X, const mat &Y);
 

@@ -106,10 +106,11 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
     call (m and n nodes, as above).
 
   `curvilinear.cpp` multiplies sparse by dense with its own loops, so that
-  `libmole` calls no BLAS at all: Armadillo's product would. The library is
-  compiled with `-DARMA_DONT_USE_WRAPPER`, as the tests and the examples are:
-  they link OpenBLAS themselves and not Armadillo's wrapper library, so a BLAS
-  call compiled without that flag would not link.
+  `libmole` calls no BLAS at all: Armadillo's product would. That keeps the
+  library the same under both builds (`build.md`): the Makefiles compile it,
+  the tests and the examples with `-DARMA_DONT_USE_WRAPPER` and link OpenBLAS
+  themselves, CMake uses Armadillo's wrapper library, and a BLAS call is
+  compiled for one of the two.
 - At k = 2 the new and the old gradient share the boundary stencil of `grad2D`,
   so neither wins on every field: over random fields the new one has the
   smaller max error on most grids, the old one on an affine grid whose two

@@ -39,8 +39,8 @@ Ubuntu (the check called `octave`).
   `xargs rm` splits a path at a space: it removes nothing, and deletes
   whatever file the first half of the path names. Empty folders stay.
 - **`mole` is compiled with `-UNDEBUG`.** CMake's optimized build defines
-  `NDEBUG`, which would leave out the 45 `assert`s that check the arguments of
-  the operators. The Makefiles never defined it.
+  `NDEBUG`, which would leave out the `assert`s that check the arguments of
+  the operators (56 of them in v3.3). The Makefiles never defined it.
 - **OpenMP goes with the target when the compiler has it**: the library needs
   its runtime (so does the one the Makefiles build), and a program compiled
   without it does not link. Apple's compiler has none, and MOLE is built

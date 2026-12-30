@@ -75,7 +75,10 @@ digraph m2html {
   mimeticB -> weightsQ;
   mixedBC -> grad;
   mixedBC2D -> mixedBC;
+  mixedBC2DNonUniform -> mixedBCNonUniform;
   mixedBC3D -> mixedBC;
+  mixedBC3DNonUniform -> mixedBCNonUniform;
+  mixedBCNonUniform -> gradNonUniform;
   neumann2DCurv -> curvChainRule;
   neumann2DCurv -> curvFlux2D;
   neumann2DCurv -> curvMetric;
@@ -90,7 +93,10 @@ digraph m2html {
   nodal3DCurv -> nodal3D;
   robinBC -> grad;
   robinBC2D -> robinBC;
+  robinBC2DNonUniform -> robinBCNonUniform;
   robinBC3D -> robinBC;
+  robinBC3DNonUniform -> robinBCNonUniform;
+  robinBCNonUniform -> gradNonUniform;
   weightsP -> grad;
   weightsP2D -> weightsP;
   weightsP2D -> weightsQ;
@@ -174,7 +180,10 @@ digraph m2html {
   mimeticB [URL="mimeticB.html"];
   mixedBC [URL="mixedBC.html"];
   mixedBC2D [URL="mixedBC2D.html"];
+  mixedBC2DNonUniform [URL="mixedBC2DNonUniform.html"];
   mixedBC3D [URL="mixedBC3D.html"];
+  mixedBC3DNonUniform [URL="mixedBC3DNonUniform.html"];
+  mixedBCNonUniform [URL="mixedBCNonUniform.html"];
   neumann2DCurv [URL="neumann2DCurv.html"];
   neumann3DCurv [URL="neumann3DCurv.html"];
   nodal [URL="nodal.html"];
@@ -185,7 +194,10 @@ digraph m2html {
   rk4 [URL="rk4.html"];
   robinBC [URL="robinBC.html"];
   robinBC2D [URL="robinBC2D.html"];
+  robinBC2DNonUniform [URL="robinBC2DNonUniform.html"];
   robinBC3D [URL="robinBC3D.html"];
+  robinBC3DNonUniform [URL="robinBC3DNonUniform.html"];
+  robinBCNonUniform [URL="robinBCNonUniform.html"];
   sidedNodal [URL="sidedNodal.html"];
   tensorGrad2D [URL="tensorGrad2D.html"];
   tfi [URL="tfi.html"];

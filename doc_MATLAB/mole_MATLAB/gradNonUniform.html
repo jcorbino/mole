@@ -41,7 +41,10 @@
 
       ticks = interpolFacesToCentersG1D(k, m)*edges(:);
 
- gives the cell centers to order k from the edges, boundaries included.</pre></div>
+ gives the cell centers to order k from the edges, boundaries included.
+
+ The boundary operators that go with this gradient, robinBCNonUniform and
+ mixedBCNonUniform, take the same ticks.</pre></div>
 
 <!-- crossreference -->
 <h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
@@ -50,7 +53,7 @@ This function calls:
 <li><a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>	Returns a m+1 by m+2 one-dimensional mimetic gradient operator</li></ul>
 This function is called by:
 <ul style="list-style-image:url(../matlabicon.gif)">
-<li><a href="grad2DNonUniform.html" class="code" title="function G = grad2DNonUniform(k, xticks, yticks)">grad2DNonUniform</a>	Returns a two-dimensional non-uniform mimetic gradient operator</li><li><a href="grad3DNonUniform.html" class="code" title="function G = grad3DNonUniform(k, xticks, yticks, zticks)">grad3DNonUniform</a>	Returns a three-dimensional non-uniform mimetic gradient operator</li></ul>
+<li><a href="grad2DNonUniform.html" class="code" title="function G = grad2DNonUniform(k, xticks, yticks)">grad2DNonUniform</a>	Returns a two-dimensional non-uniform mimetic gradient operator</li><li><a href="grad3DNonUniform.html" class="code" title="function G = grad3DNonUniform(k, xticks, yticks, zticks)">grad3DNonUniform</a>	Returns a three-dimensional non-uniform mimetic gradient operator</li><li><a href="mixedBCNonUniform.html" class="code" title="function BC = mixedBCNonUniform(k, ticks, left, coeffs_left, right, coeffs_right)">mixedBCNonUniform</a>	Constructs a 1D mimetic mixed boundary conditions operator on a</li><li><a href="robinBCNonUniform.html" class="code" title="function BC = robinBCNonUniform(k, ticks, a, b)">robinBCNonUniform</a>	Returns a m+2 by m+2 one-dimensional mimetic boundary operator that</li></ul>
 <!-- crossreference -->
 
 
@@ -73,22 +76,25 @@ This function is called by:
 0015 <span class="comment">%      ticks = interpolFacesToCentersG1D(k, m)*edges(:);</span>
 0016 <span class="comment">%</span>
 0017 <span class="comment">% gives the cell centers to order k from the edges, boundaries included.</span>
-0018 
-0019     <span class="comment">% Get uniform operator without scaling</span>
-0020     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, length(ticks)-2, 1);
-0021     
-0022     [m, ~] = size(G);
-0023     
-0024     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
-0025     <span class="keyword">if</span> size(ticks, 1) == 1
-0026         J = spdiags((G*ticks').^-1, 0, m, m);
-0027     <span class="keyword">else</span>
-0028         J = spdiags((G*ticks).^-1, 0, m, m);
-0029     <span class="keyword">end</span>
-0030     
-0031     <span class="comment">% This is the non-uniform operator</span>
-0032     G = J*G;
-0033 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 08:59:37 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0018 <span class="comment">%</span>
+0019 <span class="comment">% The boundary operators that go with this gradient, robinBCNonUniform and</span>
+0020 <span class="comment">% mixedBCNonUniform, take the same ticks.</span>
+0021 
+0022     <span class="comment">% Get uniform operator without scaling</span>
+0023     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, length(ticks)-2, 1);
+0024     
+0025     [m, ~] = size(G);
+0026     
+0027     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
+0028     <span class="keyword">if</span> size(ticks, 1) == 1
+0029         J = spdiags((G*ticks').^-1, 0, m, m);
+0030     <span class="keyword">else</span>
+0031         J = spdiags((G*ticks).^-1, 0, m, m);
+0032     <span class="keyword">end</span>
+0033     
+0034     <span class="comment">% This is the non-uniform operator</span>
+0035     G = J*G;
+0036 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

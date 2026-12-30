@@ -1,0 +1,118 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of mixedBCNonUniform</title>
+  <meta name="keywords" content="mixedBCNonUniform">
+  <meta name="description" content="Constructs a 1D mimetic mixed boundary conditions operator on a">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>mixedBCNonUniform
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Constructs a 1D mimetic mixed boundary conditions operator on a</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function BC = mixedBCNonUniform(k, ticks, left, coeffs_left, right, coeffs_right) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Constructs a 1D mimetic mixed boundary conditions operator on a
+ non-uniform grid
+
+ Parameters:
+    k            : Order of accuracy
+    ticks        : Cell centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]
+                   (including the boundaries!)
+    left         : Type of boundary condition at the first tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_left  : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+    right        : Type of boundary condition at the last tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_right : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+
+ The ticks are those that gradNonUniform takes. The operator goes with the
+ Laplacian divNonUniform(k, edges)*gradNonUniform(k, ticks) as mixedBC goes
+ with lap. The derivative is the one along the outward normal.
+
+ The ticks may also decrease: the first one, which takes the &quot;left&quot;
+ condition, is then the right end of the axis.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="gradNonUniform.html" class="code" title="function G = gradNonUniform(k, ticks)">gradNonUniform</a>	Returns a m+1 by m+2 one-dimensional non-uniform mimetic gradient</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="mixedBC2DNonUniform.html" class="code" title="function BC = mixedBC2DNonUniform(k, xticks, yticks, left, coeffs_left, right, coeffs_right, bottom, coeffs_bottom, top, coeffs_top)">mixedBC2DNonUniform</a>	Constructs a 2D mimetic mixed boundary conditions operator on a</li><li><a href="mixedBC3DNonUniform.html" class="code" title="function BC = mixedBC3DNonUniform(k, xticks, yticks, zticks, left, coeffs_left, right, coeffs_right, bottom, coeffs_bottom, top, coeffs_top, front, coeffs_front, back, coeffs_back)">mixedBC3DNonUniform</a>	Constructs a 3D mimetic mixed boundary conditions operator on a</li></ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function BC = mixedBCNonUniform(k, ticks, left, coeffs_left, right, coeffs_right)</a>
+0002 <span class="comment">% Constructs a 1D mimetic mixed boundary conditions operator on a</span>
+0003 <span class="comment">% non-uniform grid</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%    k            : Order of accuracy</span>
+0007 <span class="comment">%    ticks        : Cell centers' ticks e.g. [0 0.5 1 3 5 7 8 9 9.5 10]</span>
+0008 <span class="comment">%                   (including the boundaries!)</span>
+0009 <span class="comment">%    left         : Type of boundary condition at the first tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0010 <span class="comment">%    coeffs_left  : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0011 <span class="comment">%    right        : Type of boundary condition at the last tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0012 <span class="comment">%    coeffs_right : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0013 <span class="comment">%</span>
+0014 <span class="comment">% The ticks are those that gradNonUniform takes. The operator goes with the</span>
+0015 <span class="comment">% Laplacian divNonUniform(k, edges)*gradNonUniform(k, ticks) as mixedBC goes</span>
+0016 <span class="comment">% with lap. The derivative is the one along the outward normal.</span>
+0017 <span class="comment">%</span>
+0018 <span class="comment">% The ticks may also decrease: the first one, which takes the &quot;left&quot;</span>
+0019 <span class="comment">% condition, is then the right end of the axis.</span>
+0020 
+0021     m = numel(ticks)-2;
+0022 
+0023     <span class="comment">% The outward normal points along x at the last tick, and against it at</span>
+0024     <span class="comment">% the first one; the other way round if the ticks decrease</span>
+0025     s = sign(ticks(end)-ticks(1));
+0026 
+0027     A = sparse(m+2, m+2);
+0028     B = sparse(m+2, m+1);
+0029 
+0030     <span class="keyword">switch</span> left
+0031         <span class="keyword">case</span> <span class="string">'Dirichlet'</span>
+0032             A(1, 1) = coeffs_left;
+0033         <span class="keyword">case</span> <span class="string">'Neumann'</span>
+0034             B(1, 1) = -s*coeffs_left;
+0035         <span class="keyword">case</span> <span class="string">'Robin'</span>
+0036             A(1, 1) = coeffs_left(1);
+0037             B(1, 1) = -s*coeffs_left(2);
+0038         <span class="keyword">otherwise</span>
+0039             error(<span class="string">'Unknown boundary condition type'</span>);
+0040     <span class="keyword">end</span>
+0041 
+0042     <span class="keyword">switch</span> right
+0043         <span class="keyword">case</span> <span class="string">'Dirichlet'</span>
+0044             A(<span class="keyword">end</span>, end) = coeffs_right;
+0045         <span class="keyword">case</span> <span class="string">'Neumann'</span>
+0046             B(<span class="keyword">end</span>, end) = s*coeffs_right;
+0047         <span class="keyword">case</span> <span class="string">'Robin'</span>
+0048             A(<span class="keyword">end</span>, end) = coeffs_right(1);
+0049             B(<span class="keyword">end</span>, end) = s*coeffs_right(2);
+0050         <span class="keyword">otherwise</span>
+0051             error(<span class="string">'Unknown boundary condition type'</span>);
+0052     <span class="keyword">end</span>
+0053 
+0054     BC = A + B*<a href="gradNonUniform.html" class="code" title="function G = gradNonUniform(k, ticks)">gradNonUniform</a>(k, ticks);
+0055 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                "http://www.w3.org/TR/REC-html40/loose.dtd">
+<html>
+<head>
+  <title>Description of mixedBC3DNonUniform</title>
+  <meta name="keywords" content="mixedBC3DNonUniform">
+  <meta name="description" content="Constructs a 3D mimetic mixed boundary conditions operator on a">
+  <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  <meta name="generator" content="m2html &copy; 2003-2019 Guillaume Flandin">
+  <meta name="robots" content="index, follow">
+  <link type="text/css" rel="stylesheet" href="../m2html.css">
+  <script type="text/javascript">
+    if (top.frames.length == 0) { top.location = "../index.html"; };
+  </script>
+</head>
+<body>
+<a name="_top"></a>
+<!-- menu.html mole_MATLAB -->
+<h1>mixedBC3DNonUniform
+</h1>
+
+<h2><a name="_name"></a>PURPOSE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>Constructs a 3D mimetic mixed boundary conditions operator on a</strong></div>
+
+<h2><a name="_synopsis"></a>SYNOPSIS <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="box"><strong>function BC = mixedBC3DNonUniform(k, xticks, yticks, zticks, left, coeffs_left, right, coeffs_right, bottom, coeffs_bottom, top, coeffs_top, front, coeffs_front, back, coeffs_back) </strong></div>
+
+<h2><a name="_description"></a>DESCRIPTION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre class="comment"> Constructs a 3D mimetic mixed boundary conditions operator on a
+ non-uniform grid
+
+ Parameters:
+    k               : Order of accuracy
+    xticks          : Cell centers' ticks (x-axis)
+    yticks          : Cell centers' ticks (y-axis)
+    zticks          : Cell centers' ticks (z-axis)
+                      (including the boundaries!)
+    left            : Type of boundary condition at the first x-tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_left     : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+    right           : Type of boundary condition at the last x-tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_right    : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+    bottom          : Type of boundary condition at the first y-tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_bottom   : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+    top             : Type of boundary condition at the last y-tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_top      : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+    front           : Type of boundary condition at the first z-tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_front    : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+    back            : Type of boundary condition at the last z-tick ('Dirichlet', 'Neumann', 'Robin')
+    coeffs_back     : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)
+
+ The ticks are those that grad3DNonUniform takes. As in mixedBC3D, the
+ edges and the corners belong to the front and back sides first, and to
+ the bottom and top sides next.</pre></div>
+
+<!-- crossreference -->
+<h2><a name="_cross"></a>CROSS-REFERENCE INFORMATION <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+This function calls:
+<ul style="list-style-image:url(../matlabicon.gif)">
+<li><a href="mixedBCNonUniform.html" class="code" title="function BC = mixedBCNonUniform(k, ticks, left, coeffs_left, right, coeffs_right)">mixedBCNonUniform</a>	Constructs a 1D mimetic mixed boundary conditions operator on a</li></ul>
+This function is called by:
+<ul style="list-style-image:url(../matlabicon.gif)">
+</ul>
+<!-- crossreference -->
+
+
+
+<h2><a name="_source"></a>SOURCE CODE <a href="#_top"><img alt="^" border="0" src="../up.png"></a></h2>
+<div class="fragment"><pre>0001 <a name="_sub0" href="#_subfunctions" class="code">function BC = mixedBC3DNonUniform(k, xticks, yticks, zticks, left, coeffs_left, right, coeffs_right, bottom, coeffs_bottom, top, coeffs_top, front, coeffs_front, back, coeffs_back)</a>
+0002 <span class="comment">% Constructs a 3D mimetic mixed boundary conditions operator on a</span>
+0003 <span class="comment">% non-uniform grid</span>
+0004 <span class="comment">%</span>
+0005 <span class="comment">% Parameters:</span>
+0006 <span class="comment">%    k               : Order of accuracy</span>
+0007 <span class="comment">%    xticks          : Cell centers' ticks (x-axis)</span>
+0008 <span class="comment">%    yticks          : Cell centers' ticks (y-axis)</span>
+0009 <span class="comment">%    zticks          : Cell centers' ticks (z-axis)</span>
+0010 <span class="comment">%                      (including the boundaries!)</span>
+0011 <span class="comment">%    left            : Type of boundary condition at the first x-tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0012 <span class="comment">%    coeffs_left     : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0013 <span class="comment">%    right           : Type of boundary condition at the last x-tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0014 <span class="comment">%    coeffs_right    : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0015 <span class="comment">%    bottom          : Type of boundary condition at the first y-tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0016 <span class="comment">%    coeffs_bottom   : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0017 <span class="comment">%    top             : Type of boundary condition at the last y-tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0018 <span class="comment">%    coeffs_top      : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0019 <span class="comment">%    front           : Type of boundary condition at the first z-tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0020 <span class="comment">%    coeffs_front    : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0021 <span class="comment">%    back            : Type of boundary condition at the last z-tick ('Dirichlet', 'Neumann', 'Robin')</span>
+0022 <span class="comment">%    coeffs_back     : Coefficients for that boundary condition (a, b for Robin, otherwise coeff. for Dirichlet or Neumann)</span>
+0023 <span class="comment">%</span>
+0024 <span class="comment">% The ticks are those that grad3DNonUniform takes. As in mixedBC3D, the</span>
+0025 <span class="comment">% edges and the corners belong to the front and back sides first, and to</span>
+0026 <span class="comment">% the bottom and top sides next.</span>
+0027 
+0028     <span class="comment">% 1-D boundary operators</span>
+0029     Bm = <a href="mixedBCNonUniform.html" class="code" title="function BC = mixedBCNonUniform(k, ticks, left, coeffs_left, right, coeffs_right)">mixedBCNonUniform</a>(k, xticks, left, coeffs_left, right, coeffs_right);
+0030     Bn = <a href="mixedBCNonUniform.html" class="code" title="function BC = mixedBCNonUniform(k, ticks, left, coeffs_left, right, coeffs_right)">mixedBCNonUniform</a>(k, yticks, bottom, coeffs_bottom, top, coeffs_top);
+0031     Bo = <a href="mixedBCNonUniform.html" class="code" title="function BC = mixedBCNonUniform(k, ticks, left, coeffs_left, right, coeffs_right)">mixedBCNonUniform</a>(k, zticks, front, coeffs_front, back, coeffs_back);
+0032 
+0033     Im = speye(size(Bm, 1));
+0034 
+0035     In = speye(size(Bn, 1));
+0036 
+0037     Io = speye(size(Bo, 1));
+0038     Io(1, 1) = 0;
+0039     Io(<span class="keyword">end</span>, end) = 0;
+0040 
+0041     In2 = In;
+0042     In2(1, 1) = 0;
+0043     In2(<span class="keyword">end</span>, end) = 0;
+0044 
+0045     BC1 = kron(kron(Io, In2), Bm);
+0046     BC2 = kron(kron(Io, Bn), Im);
+0047     BC3 = kron(kron(Bo, In), Im);
+0048 
+0049     BC = BC1 + BC2 + BC3;
+0050 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+</body>
+</html>

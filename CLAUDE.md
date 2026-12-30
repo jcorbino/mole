@@ -136,7 +136,7 @@ MATLAB/Octave: `cd tests_MATLAB && run_tests` — Octave runs the library fine, 
   printing, which is the owner's choice. The `octave` job therefore looks for
   the line `ALL TESTS PASSED` in what it printed: keep that line. Octave from
   `apt` passes the 20 tests on Ubuntu 24.04 (Octave 8.4) and 26.04 (11.1) in
-  under ten seconds.
+  about ten seconds.
 - The requested standard is C++14, which the recent versions of Armadillo
   need: no source may use anything newer.
 - **The version is stamped in three places**: `project(MOLE VERSION ...)`,

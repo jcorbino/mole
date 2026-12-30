@@ -34,7 +34,7 @@ carry numbers computed by MATLAB.
   ("not compatible with column vector layout"); MATLAB takes either.
 - **The interpolators assert at least k cells.** MATLAB's check nothing:
   `interpolCentersToFacesD1D(4, 3)` runs, and its one-sided rows take the far
-  boundary for a cell center (2.7e-2 off for a linear field).
+  boundary for a cell center (8.9e-3 off for f = x on cells of size 1).
 - **For k = 10, faces to centers only, the rate between two grids is no
   check**: 8.3 from 20 to 40 cells and 10.2 from 30 to 60 for the stretching
   of the tests, then roundoff. `test16.cpp` checks the rows against the
@@ -103,6 +103,25 @@ gradient: the cell centers with the two boundaries. `test20.m` and
   coefficients that `MixedBC` refuses (`std::invalid_argument`): do not copy
   it. The matrices are MATLAB's bit for bit (784 compared, k = 2–8, ticks
   running both ways); `test18.cpp` carries numbers computed by MATLAB.
-- **Cover every type at both ends when testing.** A wrong sign on the
-  Dirichlet value at the last tick passed until `test20.m` got the same
-  conditions with the two sides of each axis exchanged.
+- **Cover every type at both ends when testing, on ticks running each
+  way.** A wrong sign on the Dirichlet value at the last tick passed until
+  `test20.m` got the same conditions with the two sides of each axis
+  exchanged; and `mixedBCNonUniform` has a line of its own for each type at
+  each end, so a bug in one of them that only decreasing ticks show passed
+  until each of the four pairs of conditions was tried on them.
+- **The tests of the non-uniform functions make four trials** (`test16.m`,
+  `test18.m`, `test20.m`; `test17.cpp`, `test18.cpp`). In the first three
+  the fewest cells a function takes are along x, then y, then z, with one
+  and two more along the axes that follow, and the ticks of y, then z, then x
+  decrease: each axis is at its smallest once and decreasing once, and of
+  any two axes each has more cells than the other once. In the fourth every
+  axis is at its smallest and decreasing. With m < n < o everywhere and
+  increasing ticks, a bug that needs one of those passed: a gradient wrong on
+  exactly 2k cells, a 2-D block negated when its ticks decrease, an
+  interpolator wrong with m > n (`test16.cpp` has a second grid ranked the
+  other way, and a third with as many cells along every axis). Without the
+  fourth trial, so did one that needs the fewest cells and decreasing ticks
+  at once, or as many cells along two axes.
+- **The boundary tests also pass the opposite coefficients**, which give the
+  opposite operator: with positive ones only, a dropped sign (`abs`) of a
+  coefficient passed.

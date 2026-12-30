@@ -5,7 +5,8 @@
 %      versions
 %   2. On any ticks they are exact for linear fields: every side gets its
 %      own condition, along its own outward normal, whichever way the ticks
-%      run
+%      run, down to the fewest cells that they take. With the opposite
+%      coefficients they are the opposite operators
 %   3. Poisson's equation in 1-D with a*u + b*du/dn given at both ends, on
 %      increasing ticks and on decreasing ones, and in 2-D with a different
 %      condition on each side: the errors are those of a separate
@@ -27,6 +28,10 @@ stretch = @(s) s+0.1*sin(2*pi*s);
 c = {'Dirichlet', 2, 'Neumann', 3, 'Robin', [2 3], 'Neumann', 1, ...
      'Neumann', 2, 'Robin', [1 4]};
 d = c([3 4 1 2 7 8 5 6 11 12 9 10]);
+% The conditions of c with the opposite coefficients, which give the
+% opposite operator
+opp = c;
+opp(2:2:end) = cellfun(@uminus, c(2:2:end), 'UniformOutput', false);
 
 % ---- 1. Uniform ticks ----
 for k = [2 4 6 8]
@@ -72,87 +77,124 @@ for k = [2 4 6 8]
 end
 
 % ---- 2. Linear fields on uneven ticks ----
-% The cell centers are the midpoints of the edges, and the ticks of y
-% decrease: their first one, which takes the "bottom" condition, is the
-% largest y. On each side a*u + b*du/dn is exact, n being the outward
-% normal, and the other rows are empty
+% The cell centers are the midpoints of the edges. On each side
+% a*u + b*du/dn is exact, n being the outward normal, and the other rows are
+% empty. Four times. In the first three the 2k cells that the operators take
+% at least are along x, then along y, then along z, with one more and two
+% more along the axes that follow; and the ticks of y, then of z, then of x
+% decrease. In the fourth every axis has the fewest cells, and its ticks
+% decrease. The first tick of an axis whose ticks decrease, which takes its
+% "left", "bottom" or "front" condition, is its largest coordinate
 ux = 2; uy = -3; uz = 0.5;
 for k = [2 4 6 8]
-    m = 2*k+1; n = 2*k+2; o = 2*k+3;
-    xf = cumsum([0 0.3+0.2*abs(sin(7.3*(1:m)))]);
-    yf = fliplr(cumsum([-1 0.2+0.1*abs(sin(3.1*(1:n)))]));
-    zf = cumsum([0.5 0.1+0.3*abs(sin(5.7*(1:o)))]);
-    xc = [xf(1) (xf(1:end-1)+xf(2:end))/2 xf(end)]';
-    yc = [yf(1) (yf(1:end-1)+yf(2:end))/2 yf(end)]';
-    zc = [zf(1) (zf(1:end-1)+zf(2:end))/2 zf(end)]';
+    for trial = 1 : 4
+        cells = 2*k+[0 1 2; 2 0 1; 1 2 0; 0 0 0];
+        m = cells(trial, 1); n = cells(trial, 2); o = cells(trial, 3);
+        xf = cumsum([0 0.3+0.2*abs(sin(7.3*(1:m)))]);
+        yf = cumsum([-1 0.2+0.1*abs(sin(3.1*(1:n)))]);
+        zf = cumsum([0.5 0.1+0.3*abs(sin(5.7*(1:o)))]);
+        if any(trial == [3 4])
+            xf = fliplr(xf);
+        end
+        if any(trial == [1 4])
+            yf = fliplr(yf);
+        end
+        if any(trial == [2 4])
+            zf = fliplr(zf);
+        end
+        xc = [xf(1) (xf(1:end-1)+xf(2:end))/2 xf(end)]';
+        yc = [yf(1) (yf(1:end-1)+yf(2:end))/2 yf(end)]';
+        zc = [zf(1) (zf(1:end-1)+zf(2:end))/2 zf(end)]';
+        % The way the ticks of each axis run: the outward normal points
+        % along the axis at its last tick if they increase, and at its first
+        % one if they decrease
+        sx = sign(xc(end)-xc(1));
+        sy = sign(yc(end)-yc(1));
+        sz = sign(zc(end)-zc(1));
 
-    % 1-D, along x and along y
-    U = 1+ux*xc;
-    E = zeros(m+2, 1);
-    E(1) = 2*U(1)-3*ux;
-    E(end) = 0.7*ux;
-    e = mx(mixedBCNonUniform(k, xc, 'Robin', [2 3], 'Neumann', 0.7)*U-E);
-    E(end) = 2*U(end)+3*ux;
-    e = mx([e; robinBCNonUniform(k, xc, 2, 3)*U-E]);
-    E(1) = -0.7*ux;
-    E(end) = 5*U(end);
-    e = mx([e; mixedBCNonUniform(k, xc, 'Neumann', 0.7, 'Dirichlet', 5)*U-E]);
-    U = 1+uy*yc;
-    E = zeros(n+2, 1);
-    E(1) = 2*U(1)+3*uy;
-    E(end) = -0.7*uy;
-    e = mx([e; mixedBCNonUniform(k, yc, 'Robin', [2 3], 'Neumann', 0.7)*U-E]);
-    E(end) = 2*U(end)-3*uy;
-    e = mx([e; robinBCNonUniform(k, yc, 2, 3)*U-E]);
-    E(1) = 0.7*uy;
-    E(end) = 5*U(end);
-    e = mx([e; mixedBCNonUniform(k, yc, 'Neumann', 0.7, 'Dirichlet', 5)*U-E]);
-    if ~(e <= tol)
-        fprintf("Test FAILED! (linear fields, 1-D, k = %d)\n", k);
-        return
-    end
+        % 1-D, along each axis: each type at the first tick and at the last
+        % one, with these coefficients and with the opposite ones (sg = -1),
+        % which give the opposite values. dn is du/dn at the last tick, and
+        % -dn at the first one
+        ticks = {xc, yc, zc};
+        slope = [ux uy uz];
+        e = 0;
+        for a = 1 : 3
+            t = ticks{a};
+            U = 1+slope(a)*t;
+            dn = slope(a)*sign(t(end)-t(1));
+            for sg = [1 -1]
+                cR = sg*[2 3]; cN = sg*0.7; cD = sg*5;
+                E = zeros(numel(t), 1);
+                E(1) = 2*U(1)-3*dn;
+                E(end) = 0.7*dn;
+                B = mixedBCNonUniform(k, t, 'Robin', cR, 'Neumann', cN);
+                e = mx([e; B*U-sg*E]);
+                E(end) = 2*U(end)+3*dn;
+                B = robinBCNonUniform(k, t, cR(1), cR(2));
+                e = mx([e; B*U-sg*E]);
+                E(1) = -0.7*dn;
+                E(end) = 5*U(end);
+                B = mixedBCNonUniform(k, t, 'Neumann', cN, 'Dirichlet', cD);
+                e = mx([e; B*U-sg*E]);
+                E(1) = 5*U(1);
+                E(end) = 2*U(end)+3*dn;
+                B = mixedBCNonUniform(k, t, 'Dirichlet', cD, 'Robin', cR);
+                e = mx([e; B*U-sg*E]);
+            end
+        end
+        if ~(e <= tol)
+            fprintf("Test FAILED! (linear fields, 1-D, k = %d)\n", k);
+            return
+        end
 
-    % 2-D: the corners belong to the sides of y
-    [X, Y] = ndgrid(xc, yc);
-    U = 1+ux*X+uy*Y;
-    E = zeros(m+2, n+2);
-    E(1, :) = 2*U(1, :);            % Dirichlet 2
-    E(end, :) = 3*ux;               % Neumann 3
-    E(:, 1) = 2*U(:, 1)+3*uy;       % Robin [2 3], at the largest y
-    E(:, end) = -uy;                % Neumann 1, at the smallest y
-    e = mx(mixedBC2DNonUniform(k, xc, yc, c{1:8})*U(:)-E(:));
-    E(1, :) = 2*U(1, :)-3*ux;
-    E(end, :) = 2*U(end, :)+3*ux;
-    E(:, 1) = 2*U(:, 1)+3*uy;
-    E(:, end) = 2*U(:, end)-3*uy;
-    e = mx([e; robinBC2DNonUniform(k, xc, yc, 2, 3)*U(:)-E(:)]);
-    if ~(e <= tol)
-        fprintf("Test FAILED! (linear fields, 2-D, k = %d)\n", k);
-        return
-    end
+        % 2-D: the corners belong to the sides of y. With the opposite
+        % coefficients, the opposite values
+        [X, Y] = ndgrid(xc, yc);
+        U = 1+ux*X+uy*Y;
+        E = zeros(m+2, n+2);
+        E(1, :) = 2*U(1, :);              % Dirichlet 2
+        E(end, :) = 3*sx*ux;              % Neumann 3
+        E(:, 1) = 2*U(:, 1)-3*sy*uy;      % Robin [2 3], at the first tick of y
+        E(:, end) = sy*uy;                % Neumann 1, at the last one
+        e = mx([mixedBC2DNonUniform(k, xc, yc, c{1:8})*U(:)-E(:); ...
+                mixedBC2DNonUniform(k, xc, yc, opp{1:8})*U(:)+E(:)]);
+        E(1, :) = 2*U(1, :)-3*sx*ux;
+        E(end, :) = 2*U(end, :)+3*sx*ux;
+        E(:, 1) = 2*U(:, 1)-3*sy*uy;
+        E(:, end) = 2*U(:, end)+3*sy*uy;
+        e = mx([e; robinBC2DNonUniform(k, xc, yc, 2, 3)*U(:)-E(:); ...
+                robinBC2DNonUniform(k, xc, yc, -2, -3)*U(:)+E(:)]);
+        if ~(e <= tol)
+            fprintf("Test FAILED! (linear fields, 2-D, k = %d)\n", k);
+            return
+        end
 
-    % 3-D: the edges and the corners belong to the sides of z first, and to
-    % those of y next
-    [X, Y, Z] = ndgrid(xc, yc, zc);
-    U = 1+ux*X+uy*Y+uz*Z;
-    E = zeros(m+2, n+2, o+2);
-    E(1, :, :) = 2*U(1, :, :);
-    E(end, :, :) = 3*ux;
-    E(:, 1, :) = 2*U(:, 1, :)+3*uy;
-    E(:, end, :) = -uy;
-    E(:, :, 1) = -2*uz;                  % Neumann 2
-    E(:, :, end) = U(:, :, end)+4*uz;    % Robin [1 4]
-    e = mx(mixedBC3DNonUniform(k, xc, yc, zc, c{:})*U(:)-E(:));
-    E(1, :, :) = 2*U(1, :, :)-3*ux;
-    E(end, :, :) = 2*U(end, :, :)+3*ux;
-    E(:, 1, :) = 2*U(:, 1, :)+3*uy;
-    E(:, end, :) = 2*U(:, end, :)-3*uy;
-    E(:, :, 1) = 2*U(:, :, 1)-3*uz;
-    E(:, :, end) = 2*U(:, :, end)+3*uz;
-    e = mx([e; robinBC3DNonUniform(k, xc, yc, zc, 2, 3)*U(:)-E(:)]);
-    if ~(e <= tol)
-        fprintf("Test FAILED! (linear fields, 3-D, k = %d)\n", k);
-        return
+        % 3-D: the edges and the corners belong to the sides of z first, and
+        % to those of y next
+        [X, Y, Z] = ndgrid(xc, yc, zc);
+        U = 1+ux*X+uy*Y+uz*Z;
+        E = zeros(m+2, n+2, o+2);
+        E(1, :, :) = 2*U(1, :, :);
+        E(end, :, :) = 3*sx*ux;
+        E(:, 1, :) = 2*U(:, 1, :)-3*sy*uy;
+        E(:, end, :) = sy*uy;
+        E(:, :, 1) = -2*sz*uz;                  % Neumann 2
+        E(:, :, end) = U(:, :, end)+4*sz*uz;    % Robin [1 4]
+        e = mx([mixedBC3DNonUniform(k, xc, yc, zc, c{:})*U(:)-E(:); ...
+                mixedBC3DNonUniform(k, xc, yc, zc, opp{:})*U(:)+E(:)]);
+        E(1, :, :) = 2*U(1, :, :)-3*sx*ux;
+        E(end, :, :) = 2*U(end, :, :)+3*sx*ux;
+        E(:, 1, :) = 2*U(:, 1, :)-3*sy*uy;
+        E(:, end, :) = 2*U(:, end, :)+3*sy*uy;
+        E(:, :, 1) = 2*U(:, :, 1)-3*sz*uz;
+        E(:, :, end) = 2*U(:, :, end)+3*sz*uz;
+        e = mx([e; robinBC3DNonUniform(k, xc, yc, zc, 2, 3)*U(:)-E(:); ...
+                robinBC3DNonUniform(k, xc, yc, zc, -2, -3)*U(:)+E(:)]);
+        if ~(e <= tol)
+            fprintf("Test FAILED! (linear fields, 3-D, k = %d)\n", k);
+            return
+        end
     end
 end
 

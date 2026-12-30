@@ -9,7 +9,9 @@
  *      in the k/2-1 rows next to that end. The value at each end is copied
  *   2. In 1-D, 2-D and 3-D a polynomial of degree k-1 in each variable is
  *      interpolated to roundoff, with a different number of cells along
- *      each axis: that checks the layout of the fields too
+ *      each axis, on two grids whose axes rank the opposite way by their
+ *      cells: that checks the layout of the fields too. And on a grid with
+ *      as many cells along every axis
  *   3. A smooth field is interpolated with an error of order k: so are the
  *      cell centers of a stretched grid, from its edges
  *   4. In 1-D they are the building blocks of the curvilinear operators,
@@ -139,11 +141,17 @@ int main() {
     }
 
     // ---- 2. Polynomials of degree k-1 in each variable ----
+    // On three grids. The first has the k cells that the interpolators take
+    // at least along x, one more along z and two more along y. The second
+    // is larger and has the fewest cells along y, one more along z and two
+    // more along x: of any two axes, each has more cells than the other
+    // once. The third has k+3 cells along every axis
     const int d = k - 1;
-    for (int s = 0; s < 2; ++s) {
-      const u32 m = s == 0 ? k : 2 * k + 1;
-      const u32 n = s == 0 ? k + 2 : 2 * k + 3;
-      const u32 o = k + 1;
+    for (int s = 0; s < 3; ++s) {
+      const u32 grids[3][3] = {{k, k + 2u, k + 1u},
+                               {2u * k + 3, 2u * k + 1, 2u * k + 2},
+                               {k + 3u, k + 3u, k + 3u}};
+      const u32 m = grids[s][0], n = grids[s][1], o = grids[s][2];
       const Real dx = 1.0 / m, dy = 0.8 / n, dz = 1.2 / o;
       const vec xn = nodes(0.1, dx, m), xc = centers(0.1, dx, m);
       const vec yn = nodes(-0.3, dy, n), yc = centers(-0.3, dy, n);
@@ -210,8 +218,8 @@ int main() {
         e(7) = maxabs(N * Fn - Fc);
       }
 
-      // 3-D, on the smaller grid
-      if (s == 0) {
+      // 3-D
+      {
         const u32 cells = (m + 2) * (n + 2) * (o + 2);
         const u32 faces = 3 * m * n * o + m * n + m * o + n * o;
         auto field = [&](const vec &x, const vec &y, const vec &z, int q) {

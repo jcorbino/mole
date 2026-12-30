@@ -6,7 +6,8 @@
  *   1. On uniform ticks they are RobinBC and MixedBC
  *   2. On any ticks they are exact for linear fields: every side gets its
  *      own condition, along its own outward normal, whichever way the ticks
- *      run
+ *      run, down to the fewest cells that they take. With the opposite
+ *      coefficients they are the opposite operators
  *   3. Poisson's equation in 1-D with a*u + b*du/dn given at both ends, on
  *      increasing ticks and on decreasing ones, and in 2-D with a different
  *      condition on each side: the errors are those of a separate
@@ -94,6 +95,20 @@ static vec midpoints(const vec &e) {
   return c;
 }
 
+// The way that some ticks run: 1 if they increase and -1 if they decrease
+static Real direction(const vec &t) { return t(t.n_elem - 1) > t(0) ? 1 : -1; }
+
+// The coefficients of a condition with the opposite sign: they give the
+// opposite operator
+static std::vector<Real> opposite(std::vector<Real> c) {
+  for (Real &v : c)
+    v = -v;
+  return c;
+}
+
+// The larger of the two, and NaN if either is one
+static Real worse(Real a, Real b) { return b > a || b != b ? b : a; }
+
 static vec solve(const sp_mat &A, const vec &b) {
 #ifdef EIGEN
   // Use Eigen only if SuperLU (faster) is not available
@@ -169,129 +184,162 @@ int main() {
   }
 
   // ---- 2. Linear fields on uneven ticks ----
-  // The cell centers are the midpoints of the edges, and the ticks of y
-  // decrease: their first one, which takes the "bottom" condition, is the
-  // largest y. On each side a*u + b*du/dn is exact, n being the outward
-  // normal, and the other rows are empty. The corners belong to the sides
-  // of y; in 3-D the edges and the corners belong to the sides of z first,
-  // and to those of y next
+  // The cell centers are the midpoints of the edges. On each side
+  // a*u + b*du/dn is exact, n being the outward normal, and the other rows
+  // are empty. The corners belong to the sides of y; in 3-D the edges and
+  // the corners belong to the sides of z first, and to those of y next.
+  // Four times. In the first three the 2k cells that the operators take at
+  // least are along x, then along y, then along z, with one more and two
+  // more along the axes that follow; and the ticks of y, then of z, then of
+  // x decrease. In the fourth every axis has the fewest cells, and its ticks
+  // decrease. The first tick of an axis whose ticks decrease, which takes
+  // its "left", "bottom" or "front" condition, is its largest coordinate
   for (u16 k : {2, 4, 6, 8}) {
-    const u32 m = 2 * k + 1, n = 2 * k + 2, o = 2 * k + 3;
-    const Real ux = 2, uy = -3, uz = 0.5;
-    const vec xc = midpoints(uneven(0, 0.3, 0.2, 7.3, m));
-    const vec yc = reverse(midpoints(uneven(-1, 0.2, 0.1, 3.1, n)));
-    const vec zc = midpoints(uneven(0.5, 0.1, 0.3, 5.7, o));
+    for (int trial = 0; trial < 4; ++trial) {
+      const u32 more[4][3] = {{0, 1, 2}, {2, 0, 1}, {1, 2, 0}, {0, 0, 0}};
+      const u32 m = 2 * k + more[trial][0], n = 2 * k + more[trial][1],
+                o = 2 * k + more[trial][2];
+      const Real ux = 2, uy = -3, uz = 0.5;
+      vec xc = midpoints(uneven(0, 0.3, 0.2, 7.3, m));
+      vec yc = midpoints(uneven(-1, 0.2, 0.1, 3.1, n));
+      vec zc = midpoints(uneven(0.5, 0.1, 0.3, 5.7, o));
+      if (trial == 2 || trial == 3)
+        xc = reverse(xc);
+      if (trial == 0 || trial == 3)
+        yc = reverse(yc);
+      if (trial == 1 || trial == 3)
+        zc = reverse(zc);
+      // The way the ticks of each axis run: the outward normal points along
+      // the axis at its last tick if they increase, and at its first one if
+      // they decrease
+      const Real sx = direction(xc), sy = direction(yc), sz = direction(zc);
 
-    // 1-D, along x and along y
-    {
-      vec e(6);
-      vec U = 1 + ux * xc;
-      vec E(m + 2, fill::zeros);
-      E(0) = 2 * U(0) - 3 * ux;
-      E(m + 1) = 0.7 * ux;
-      e(0) = maxabs(
-          NonUniform::mixedBC(k, xc, "Robin", {2, 3}, "Neumann", {0.7}) * U -
-          E);
-      E(m + 1) = 2 * U(m + 1) + 3 * ux;
-      e(1) = maxabs(NonUniform::robinBC(k, xc, 2, 3) * U - E);
-      E(0) = -0.7 * ux;
-      E(m + 1) = 5 * U(m + 1);
-      e(4) = maxabs(
-          NonUniform::mixedBC(k, xc, "Neumann", {0.7}, "Dirichlet", {5}) * U -
-          E);
-
-      U = 1 + uy * yc;
-      E.zeros(n + 2);
-      E(0) = 2 * U(0) + 3 * uy;
-      E(n + 1) = -0.7 * uy;
-      e(2) = maxabs(
-          NonUniform::mixedBC(k, yc, "Robin", {2, 3}, "Neumann", {0.7}) * U -
-          E);
-      E(n + 1) = 2 * U(n + 1) - 3 * uy;
-      e(3) = maxabs(NonUniform::robinBC(k, yc, 2, 3) * U - E);
-      E(0) = 0.7 * uy;
-      E(n + 1) = 5 * U(n + 1);
-      e(5) = maxabs(
-          NonUniform::mixedBC(k, yc, "Neumann", {0.7}, "Dirichlet", {5}) * U -
-          E);
-      if (!(maxabs(e) <= tol))
-        fail("linear fields, 1-D", k);
-    }
-
-    // 2-D
-    {
-      vec U((m + 2) * (n + 2)), E(U.n_elem), R(U.n_elem);
-      for (u32 j = 0, p = 0; j < n + 2; ++j)
-        for (u32 i = 0; i < m + 2; ++i, ++p) {
-          const Real u = 1 + ux * xc(i) + uy * yc(j);
-          U(p) = u;
-          if (j == 0) { // Robin [2 3], at the largest y
-            E(p) = 2 * u + 3 * uy;
-            R(p) = 2 * u + 3 * uy;
-          } else if (j == n + 1) { // Neumann 1, at the smallest y
-            E(p) = -uy;
-            R(p) = 2 * u - 3 * uy;
-          } else if (i == 0) { // Dirichlet 2
-            E(p) = 2 * u;
-            R(p) = 2 * u - 3 * ux;
-          } else if (i == m + 1) { // Neumann 3
-            E(p) = 3 * ux;
-            R(p) = 2 * u + 3 * ux;
-          } else {
-            E(p) = 0;
-            R(p) = 0;
+      // 1-D, along each axis: each type at the first tick and at the last
+      // one, with these coefficients and with the opposite ones (sg = -1),
+      // which give the opposite values. dn is du/dn at the last tick, and
+      // -dn at the first one
+      {
+        const vec ticks[3] = {xc, yc, zc};
+        const Real slope[3] = {ux, uy, uz};
+        Real e = 0;
+        for (int a = 0; a < 3; ++a) {
+          const vec &t = ticks[a];
+          const u32 last = t.n_elem - 1;
+          const vec U = 1 + slope[a] * t;
+          const Real dn = slope[a] * direction(t);
+          for (Real sg : {1.0, -1.0}) {
+            const std::vector<Real> cR = {2 * sg, 3 * sg}, cN = {0.7 * sg},
+                                    cD = {5 * sg};
+            vec E(t.n_elem, fill::zeros);
+            E(0) = 2 * U(0) - 3 * dn;
+            E(last) = 0.7 * dn;
+            sp_mat B = NonUniform::mixedBC(k, t, "Robin", cR, "Neumann", cN);
+            e = worse(e, maxabs(B * U - sg * E));
+            E(last) = 2 * U(last) + 3 * dn;
+            B = NonUniform::robinBC(k, t, cR[0], cR[1]);
+            e = worse(e, maxabs(B * U - sg * E));
+            E(0) = -0.7 * dn;
+            E(last) = 5 * U(last);
+            B = NonUniform::mixedBC(k, t, "Neumann", cN, "Dirichlet", cD);
+            e = worse(e, maxabs(B * U - sg * E));
+            E(0) = 5 * U(0);
+            E(last) = 2 * U(last) + 3 * dn;
+            B = NonUniform::mixedBC(k, t, "Dirichlet", cD, "Robin", cR);
+            e = worse(e, maxabs(B * U - sg * E));
           }
         }
-      vec e(2);
-      e(0) = maxabs(NonUniform::mixedBC(k, xc, yc, left, cl, right, cr, bottom,
-                                        cb, top, ct) *
-                        U -
-                    E);
-      e(1) = maxabs(NonUniform::robinBC(k, xc, yc, 2, 3) * U - R);
-      if (!(maxabs(e) <= tol))
-        fail("linear fields, 2-D", k);
-    }
+        if (!(e <= tol))
+          fail("linear fields, 1-D", k);
+      }
 
-    // 3-D
-    {
-      vec U((m + 2) * (n + 2) * (o + 2)), E(U.n_elem), R(U.n_elem);
-      for (u32 l = 0, p = 0; l < o + 2; ++l)
-        for (u32 j = 0; j < n + 2; ++j)
+      // 2-D. With the opposite coefficients, the opposite values
+      {
+        vec U((m + 2) * (n + 2)), E(U.n_elem), R(U.n_elem);
+        for (u32 j = 0, p = 0; j < n + 2; ++j)
           for (u32 i = 0; i < m + 2; ++i, ++p) {
-            const Real u = 1 + ux * xc(i) + uy * yc(j) + uz * zc(l);
+            const Real u = 1 + ux * xc(i) + uy * yc(j);
             U(p) = u;
-            if (l == 0) { // Neumann 2
-              E(p) = -2 * uz;
-              R(p) = 2 * u - 3 * uz;
-            } else if (l == o + 1) { // Robin [1 4]
-              E(p) = u + 4 * uz;
-              R(p) = 2 * u + 3 * uz;
-            } else if (j == 0) {
-              E(p) = 2 * u + 3 * uy;
-              R(p) = 2 * u + 3 * uy;
-            } else if (j == n + 1) {
-              E(p) = -uy;
-              R(p) = 2 * u - 3 * uy;
-            } else if (i == 0) {
+            if (j == 0) { // Robin [2 3], at the first tick of y
+              E(p) = 2 * u - 3 * sy * uy;
+              R(p) = 2 * u - 3 * sy * uy;
+            } else if (j == n + 1) { // Neumann 1, at the last one
+              E(p) = sy * uy;
+              R(p) = 2 * u + 3 * sy * uy;
+            } else if (i == 0) { // Dirichlet 2
               E(p) = 2 * u;
-              R(p) = 2 * u - 3 * ux;
-            } else if (i == m + 1) {
-              E(p) = 3 * ux;
-              R(p) = 2 * u + 3 * ux;
+              R(p) = 2 * u - 3 * sx * ux;
+            } else if (i == m + 1) { // Neumann 3
+              E(p) = 3 * sx * ux;
+              R(p) = 2 * u + 3 * sx * ux;
             } else {
               E(p) = 0;
               R(p) = 0;
             }
           }
-      vec e(2);
-      e(0) =
-          maxabs(NonUniform::mixedBC(k, xc, yc, zc, left, cl, right, cr, bottom,
-                                     cb, top, ct, front, cf, back, ck) *
-                     U -
-                 E);
-      e(1) = maxabs(NonUniform::robinBC(k, xc, yc, zc, 2, 3) * U - R);
-      if (!(maxabs(e) <= tol))
-        fail("linear fields, 3-D", k);
+        vec e(4);
+        e(0) = maxabs(NonUniform::mixedBC(k, xc, yc, left, cl, right, cr,
+                                          bottom, cb, top, ct) *
+                          U -
+                      E);
+        e(1) = maxabs(NonUniform::robinBC(k, xc, yc, 2, 3) * U - R);
+        e(2) = maxabs(NonUniform::mixedBC(k, xc, yc, left, opposite(cl), right,
+                                          opposite(cr), bottom, opposite(cb),
+                                          top, opposite(ct)) *
+                          U +
+                      E);
+        e(3) = maxabs(NonUniform::robinBC(k, xc, yc, -2, -3) * U + R);
+        if (!(maxabs(e) <= tol))
+          fail("linear fields, 2-D", k);
+      }
+
+      // 3-D
+      {
+        vec U((m + 2) * (n + 2) * (o + 2)), E(U.n_elem), R(U.n_elem);
+        for (u32 l = 0, p = 0; l < o + 2; ++l)
+          for (u32 j = 0; j < n + 2; ++j)
+            for (u32 i = 0; i < m + 2; ++i, ++p) {
+              const Real u = 1 + ux * xc(i) + uy * yc(j) + uz * zc(l);
+              U(p) = u;
+              if (l == 0) { // Neumann 2
+                E(p) = -2 * sz * uz;
+                R(p) = 2 * u - 3 * sz * uz;
+              } else if (l == o + 1) { // Robin [1 4]
+                E(p) = u + 4 * sz * uz;
+                R(p) = 2 * u + 3 * sz * uz;
+              } else if (j == 0) {
+                E(p) = 2 * u - 3 * sy * uy;
+                R(p) = 2 * u - 3 * sy * uy;
+              } else if (j == n + 1) {
+                E(p) = sy * uy;
+                R(p) = 2 * u + 3 * sy * uy;
+              } else if (i == 0) {
+                E(p) = 2 * u;
+                R(p) = 2 * u - 3 * sx * ux;
+              } else if (i == m + 1) {
+                E(p) = 3 * sx * ux;
+                R(p) = 2 * u + 3 * sx * ux;
+              } else {
+                E(p) = 0;
+                R(p) = 0;
+              }
+            }
+        vec e(4);
+        e(0) = maxabs(NonUniform::mixedBC(k, xc, yc, zc, left, cl, right, cr,
+                                          bottom, cb, top, ct, front, cf, back,
+                                          ck) *
+                          U -
+                      E);
+        e(1) = maxabs(NonUniform::robinBC(k, xc, yc, zc, 2, 3) * U - R);
+        e(2) = maxabs(NonUniform::mixedBC(
+                          k, xc, yc, zc, left, opposite(cl), right,
+                          opposite(cr), bottom, opposite(cb), top, opposite(ct),
+                          front, opposite(cf), back, opposite(ck)) *
+                          U +
+                      E);
+        e(3) = maxabs(NonUniform::robinBC(k, xc, yc, zc, -2, -3) * U + R);
+        if (!(maxabs(e) <= tol))
+          fail("linear fields, 3-D", k);
+      }
     }
   }
 
@@ -333,10 +381,10 @@ int main() {
     }
   }
 
-  // In 2-D: u = sin(2x+1)*exp(y), whose Laplacian is -3u, with the six
-  // conditions above on the four sides. The largest errors for 16 by 18 and
-  // for 32 by 36 cells, corners included; at k = 8 the divergence needs 17
-  // cells
+  // In 2-D: u = sin(2x+1)*exp(y), whose Laplacian is -3u, with the first
+  // four of the conditions above on the four sides. The largest errors for
+  // 16 by 18 and for 32 by 36 cells, corners included; at k = 8 the
+  // divergence needs 17 cells
   const Real ref2[4][2] = {
       {1.4939e-2, 3.8456e-3},
       {1.9511e-3, 5.7871e-5},

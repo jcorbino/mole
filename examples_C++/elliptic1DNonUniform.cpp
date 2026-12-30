@@ -29,7 +29,7 @@ int main() {
   };
 
   // Edges of the cells: a uniform grid on [0, 1] stretched smoothly, so that
-  // the last cell is exp(a) times as large as the first one
+  // the last cell is about exp(a) times as large as the first one
   Real a = 4;
   vec xf = (exp(a * regspace(0, m) / m) - 1) / (std::exp(a) - 1);
 

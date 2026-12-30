@@ -43,6 +43,18 @@
 
  gives the cell centers to order k from the edges, boundaries included.
 
+ The slope of the stretching must not be zero at a wall. With cosine
+ clustering, edges = (1-cos(pi*s))/2 for s from 0 to 1, it is: at k = 4
+ and 8 the size measured at the wall is then negative, and with a
+ Dirichlet condition there a time-dependent solution blows up. Mix in
+ 10 % of the uniform grid,
+
+      edges = 0.9*(1-cos(pi*s))/2 + 0.1*s;
+
+ To check any grid with increasing ticks: grad(k, m, 1)*ticks(:) and the
+ inner entries of div(k, m, 1)*edges(:) must all be positive, and the
+ first and the last of the former not far smaller than their neighbors.
+
  The boundary operators that go with this gradient, robinBCNonUniform and
  mixedBCNonUniform, take the same ticks.</pre></div>
 
@@ -77,24 +89,36 @@ This function is called by:
 0016 <span class="comment">%</span>
 0017 <span class="comment">% gives the cell centers to order k from the edges, boundaries included.</span>
 0018 <span class="comment">%</span>
-0019 <span class="comment">% The boundary operators that go with this gradient, robinBCNonUniform and</span>
-0020 <span class="comment">% mixedBCNonUniform, take the same ticks.</span>
-0021 
-0022     <span class="comment">% Get uniform operator without scaling</span>
-0023     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, length(ticks)-2, 1);
-0024     
-0025     [m, ~] = size(G);
-0026     
-0027     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
-0028     <span class="keyword">if</span> size(ticks, 1) == 1
-0029         J = spdiags((G*ticks').^-1, 0, m, m);
-0030     <span class="keyword">else</span>
-0031         J = spdiags((G*ticks).^-1, 0, m, m);
-0032     <span class="keyword">end</span>
-0033     
-0034     <span class="comment">% This is the non-uniform operator</span>
-0035     G = J*G;
-0036 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0019 <span class="comment">% The slope of the stretching must not be zero at a wall. With cosine</span>
+0020 <span class="comment">% clustering, edges = (1-cos(pi*s))/2 for s from 0 to 1, it is: at k = 4</span>
+0021 <span class="comment">% and 8 the size measured at the wall is then negative, and with a</span>
+0022 <span class="comment">% Dirichlet condition there a time-dependent solution blows up. Mix in</span>
+0023 <span class="comment">% 10 % of the uniform grid,</span>
+0024 <span class="comment">%</span>
+0025 <span class="comment">%      edges = 0.9*(1-cos(pi*s))/2 + 0.1*s;</span>
+0026 <span class="comment">%</span>
+0027 <span class="comment">% To check any grid with increasing ticks: grad(k, m, 1)*ticks(:) and the</span>
+0028 <span class="comment">% inner entries of div(k, m, 1)*edges(:) must all be positive, and the</span>
+0029 <span class="comment">% first and the last of the former not far smaller than their neighbors.</span>
+0030 <span class="comment">%</span>
+0031 <span class="comment">% The boundary operators that go with this gradient, robinBCNonUniform and</span>
+0032 <span class="comment">% mixedBCNonUniform, take the same ticks.</span>
+0033 
+0034     <span class="comment">% Get uniform operator without scaling</span>
+0035     G = <a href="grad.html" class="code" title="function G = grad(k, m, dx, bc)">grad</a>(k, length(ticks)-2, 1);
+0036     
+0037     [m, ~] = size(G);
+0038     
+0039     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
+0040     <span class="keyword">if</span> size(ticks, 1) == 1
+0041         J = spdiags((G*ticks').^-1, 0, m, m);
+0042     <span class="keyword">else</span>
+0043         J = spdiags((G*ticks).^-1, 0, m, m);
+0044     <span class="keyword">end</span>
+0045     
+0046     <span class="comment">% This is the non-uniform operator</span>
+0047     G = J*G;
+0048 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 30-Dec-2026 10:09:21 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

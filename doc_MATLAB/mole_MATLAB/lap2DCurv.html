@@ -34,7 +34,10 @@
                 Y : y-coordinates (physical) of meshgrid
 
  The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
- the least that div takes.
+ the least that div takes. As with the non-uniform operators, the slope of
+ its stretching must not be zero at a wall, as it is with cosine
+ clustering: see gradNonUniform. The centers to check are those that
+ grid2DCurv gives.
 
  For an n by m nodal grid, L takes a scalar field given at the (m+1)(n+1)
  centers and returns its Laplacian at the cell centers. grid2DCurv gives
@@ -90,48 +93,51 @@ This function is called by:
 0007 <span class="comment">%                Y : y-coordinates (physical) of meshgrid</span>
 0008 <span class="comment">%</span>
 0009 <span class="comment">% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,</span>
-0010 <span class="comment">% the least that div takes.</span>
-0011 <span class="comment">%</span>
-0012 <span class="comment">% For an n by m nodal grid, L takes a scalar field given at the (m+1)(n+1)</span>
-0013 <span class="comment">% centers and returns its Laplacian at the cell centers. grid2DCurv gives</span>
-0014 <span class="comment">% the coordinates of those points; the field should be sampled there. As</span>
-0015 <span class="comment">% with lap2D, the rows of the boundary points are left empty, for a</span>
-0016 <span class="comment">% boundary operator such as robinBC2D to fill.</span>
-0017 <span class="comment">%</span>
-0018 <span class="comment">% L is the divergence of the gradient in conservative form,</span>
-0019 <span class="comment">%</span>
-0020 <span class="comment">%      lap(f) = (d(a_xi . grad f)/dxi + d(a_eta . grad f)/deta)/J</span>
-0021 <span class="comment">%</span>
-0022 <span class="comment">% where a_xi = (y_eta, -x_eta) and a_eta = (-y_xi, x_xi) are the area</span>
-0023 <span class="comment">% vectors of the faces and J is the area of the cell. Each face carries the</span>
-0024 <span class="comment">% flux across itself, so the two derivatives are the mimetic divergence</span>
-0025 <span class="comment">% along the axis the face is staggered on, and nothing else.</span>
-0026 <span class="comment">%</span>
-0027 <span class="comment">% This is what sets L apart from div2DCurv*grad2DCurv, which it replaces.</span>
-0028 <span class="comment">% Those two exchange the Cartesian components of the gradient: the</span>
-0029 <span class="comment">% x-derivative on the u-faces and the y-derivative on the v-faces. Where</span>
-0030 <span class="comment">% the grid is turned by 90 degrees from the axes a u-face receives the</span>
-0031 <span class="comment">% derivative along itself and none of the flux across it, the product is</span>
-0032 <span class="comment">% left with wide stencils only, and it is close to singular. L is as</span>
-0033 <span class="comment">% compact as lap2D whichever way the grid is turned.</span>
-0034 <span class="comment">%</span>
-0035 <span class="comment">% The gradient at a face is that of grad2DCurv, both components of it (see</span>
-0036 <span class="comment">% curvChainRule), so L vanishes on linear fields on any grid. The area</span>
-0037 <span class="comment">% vectors come from the nodes, which makes the discrete surface of every</span>
-0038 <span class="comment">% cell closed. On a Cartesian grid L reduces to lap2D.</span>
-0039 <span class="comment">%</span>
-0040 <span class="comment">% The fluxes, the divergences and the areas come from curvFlux2D, which</span>
-0041 <span class="comment">% neumann2DCurv shares: the normal derivative that it prescribes on the</span>
-0042 <span class="comment">% boundary is the flux that L takes the divergence of.</span>
-0043 
-0044     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y);
-0045 
-0046     w = zeros(size(f.J));
-0047     w(f.cells) = 1./f.J(f.cells);
+0010 <span class="comment">% the least that div takes. As with the non-uniform operators, the slope of</span>
+0011 <span class="comment">% its stretching must not be zero at a wall, as it is with cosine</span>
+0012 <span class="comment">% clustering: see gradNonUniform. The centers to check are those that</span>
+0013 <span class="comment">% grid2DCurv gives.</span>
+0014 <span class="comment">%</span>
+0015 <span class="comment">% For an n by m nodal grid, L takes a scalar field given at the (m+1)(n+1)</span>
+0016 <span class="comment">% centers and returns its Laplacian at the cell centers. grid2DCurv gives</span>
+0017 <span class="comment">% the coordinates of those points; the field should be sampled there. As</span>
+0018 <span class="comment">% with lap2D, the rows of the boundary points are left empty, for a</span>
+0019 <span class="comment">% boundary operator such as robinBC2D to fill.</span>
+0020 <span class="comment">%</span>
+0021 <span class="comment">% L is the divergence of the gradient in conservative form,</span>
+0022 <span class="comment">%</span>
+0023 <span class="comment">%      lap(f) = (d(a_xi . grad f)/dxi + d(a_eta . grad f)/deta)/J</span>
+0024 <span class="comment">%</span>
+0025 <span class="comment">% where a_xi = (y_eta, -x_eta) and a_eta = (-y_xi, x_xi) are the area</span>
+0026 <span class="comment">% vectors of the faces and J is the area of the cell. Each face carries the</span>
+0027 <span class="comment">% flux across itself, so the two derivatives are the mimetic divergence</span>
+0028 <span class="comment">% along the axis the face is staggered on, and nothing else.</span>
+0029 <span class="comment">%</span>
+0030 <span class="comment">% This is what sets L apart from div2DCurv*grad2DCurv, which it replaces.</span>
+0031 <span class="comment">% Those two exchange the Cartesian components of the gradient: the</span>
+0032 <span class="comment">% x-derivative on the u-faces and the y-derivative on the v-faces. Where</span>
+0033 <span class="comment">% the grid is turned by 90 degrees from the axes a u-face receives the</span>
+0034 <span class="comment">% derivative along itself and none of the flux across it, the product is</span>
+0035 <span class="comment">% left with wide stencils only, and it is close to singular. L is as</span>
+0036 <span class="comment">% compact as lap2D whichever way the grid is turned.</span>
+0037 <span class="comment">%</span>
+0038 <span class="comment">% The gradient at a face is that of grad2DCurv, both components of it (see</span>
+0039 <span class="comment">% curvChainRule), so L vanishes on linear fields on any grid. The area</span>
+0040 <span class="comment">% vectors come from the nodes, which makes the discrete surface of every</span>
+0041 <span class="comment">% cell closed. On a Cartesian grid L reduces to lap2D.</span>
+0042 <span class="comment">%</span>
+0043 <span class="comment">% The fluxes, the divergences and the areas come from curvFlux2D, which</span>
+0044 <span class="comment">% neumann2DCurv shares: the normal derivative that it prescribes on the</span>
+0045 <span class="comment">% boundary is the flux that L takes the divergence of.</span>
+0046 
+0047     f = <a href="curvFlux2D.html" class="code" title="function f = curvFlux2D(k, X, Y, fluxes)">curvFlux2D</a>(k, X, Y);
 0048 
-0049     <span class="comment">% Final 2D curvilinear mimetic Laplacian operator</span>
-0050     L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv);
-0051 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0049     w = zeros(size(f.J));
+0050     w(f.cells) = 1./f.J(f.cells);
+0051 
+0052     <span class="comment">% Final 2D curvilinear mimetic Laplacian operator</span>
+0053     L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv);
+0054 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 30-Dec-2026 10:09:21 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

@@ -35,7 +35,10 @@
                 Z : z-coordinates (physical) of meshgrid
 
  The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,
- the least that div takes.
+ the least that div takes. As with the non-uniform operators, the slope of
+ its stretching must not be zero at a wall, as it is with cosine
+ clustering: see gradNonUniform. The centers to check are those that
+ grid3DCurv gives.
 
  For an n by m by o nodal grid, L takes a scalar field given at the
  (m+1)(n+1)(o+1) centers and returns its Laplacian at the cell centers.
@@ -90,46 +93,49 @@ This function is called by:
 0008 <span class="comment">%                Z : z-coordinates (physical) of meshgrid</span>
 0009 <span class="comment">%</span>
 0010 <span class="comment">% The grid needs at least 2k+2 nodes along each axis, that is 2k+1 cells,</span>
-0011 <span class="comment">% the least that div takes.</span>
-0012 <span class="comment">%</span>
-0013 <span class="comment">% For an n by m by o nodal grid, L takes a scalar field given at the</span>
-0014 <span class="comment">% (m+1)(n+1)(o+1) centers and returns its Laplacian at the cell centers.</span>
-0015 <span class="comment">% grid3DCurv gives the coordinates of those points; the field should be</span>
-0016 <span class="comment">% sampled there. As with lap3D, the rows of the boundary points are left</span>
-0017 <span class="comment">% empty, for a boundary operator such as robinBC3D to fill.</span>
-0018 <span class="comment">%</span>
-0019 <span class="comment">% L is the divergence of the gradient in conservative form,</span>
-0020 <span class="comment">%</span>
-0021 <span class="comment">%      lap(f) = (d(a_xi . grad f)/dxi + d(a_eta . grad f)/deta</span>
-0022 <span class="comment">%                                     + d(a_zeta . grad f)/dzeta)/J</span>
+0011 <span class="comment">% the least that div takes. As with the non-uniform operators, the slope of</span>
+0012 <span class="comment">% its stretching must not be zero at a wall, as it is with cosine</span>
+0013 <span class="comment">% clustering: see gradNonUniform. The centers to check are those that</span>
+0014 <span class="comment">% grid3DCurv gives.</span>
+0015 <span class="comment">%</span>
+0016 <span class="comment">% For an n by m by o nodal grid, L takes a scalar field given at the</span>
+0017 <span class="comment">% (m+1)(n+1)(o+1) centers and returns its Laplacian at the cell centers.</span>
+0018 <span class="comment">% grid3DCurv gives the coordinates of those points; the field should be</span>
+0019 <span class="comment">% sampled there. As with lap3D, the rows of the boundary points are left</span>
+0020 <span class="comment">% empty, for a boundary operator such as robinBC3D to fill.</span>
+0021 <span class="comment">%</span>
+0022 <span class="comment">% L is the divergence of the gradient in conservative form,</span>
 0023 <span class="comment">%</span>
-0024 <span class="comment">% where a_xi = r_eta x r_zeta, a_eta = r_zeta x r_xi and</span>
-0025 <span class="comment">% a_zeta = r_xi x r_eta are the area vectors of the faces, r = (x, y, z),</span>
-0026 <span class="comment">% and J is the volume of the cell. See lap2DCurv for why this, and not</span>
-0027 <span class="comment">% div3DCurv*grad3DCurv, is the operator to solve with: L is as compact as</span>
-0028 <span class="comment">% lap3D whichever way the grid is turned.</span>
-0029 <span class="comment">%</span>
-0030 <span class="comment">% The gradient at a face is that of grad3DCurv, all three components of it</span>
-0031 <span class="comment">% (see curvChainRule), so L vanishes on linear fields on any grid. The area</span>
-0032 <span class="comment">% vectors are written as curls of quantities that live on the edges,</span>
-0033 <span class="comment">%</span>
-0034 <span class="comment">%      a_xi = d(r_i * dr_j/dzeta)/deta - d(r_i * dr_j/deta)/dzeta, ...</span>
-0035 <span class="comment">%</span>
-0036 <span class="comment">% for (i, j) = (y, z), (z, x), (x, y), which makes the discrete surface of</span>
-0037 <span class="comment">% every cell closed. On a Cartesian grid L reduces to lap3D.</span>
+0024 <span class="comment">%      lap(f) = (d(a_xi . grad f)/dxi + d(a_eta . grad f)/deta</span>
+0025 <span class="comment">%                                     + d(a_zeta . grad f)/dzeta)/J</span>
+0026 <span class="comment">%</span>
+0027 <span class="comment">% where a_xi = r_eta x r_zeta, a_eta = r_zeta x r_xi and</span>
+0028 <span class="comment">% a_zeta = r_xi x r_eta are the area vectors of the faces, r = (x, y, z),</span>
+0029 <span class="comment">% and J is the volume of the cell. See lap2DCurv for why this, and not</span>
+0030 <span class="comment">% div3DCurv*grad3DCurv, is the operator to solve with: L is as compact as</span>
+0031 <span class="comment">% lap3D whichever way the grid is turned.</span>
+0032 <span class="comment">%</span>
+0033 <span class="comment">% The gradient at a face is that of grad3DCurv, all three components of it</span>
+0034 <span class="comment">% (see curvChainRule), so L vanishes on linear fields on any grid. The area</span>
+0035 <span class="comment">% vectors are written as curls of quantities that live on the edges,</span>
+0036 <span class="comment">%</span>
+0037 <span class="comment">%      a_xi = d(r_i * dr_j/dzeta)/deta - d(r_i * dr_j/deta)/dzeta, ...</span>
 0038 <span class="comment">%</span>
-0039 <span class="comment">% The fluxes, the divergences and the volumes come from curvFlux3D, which</span>
-0040 <span class="comment">% neumann3DCurv shares: the normal derivative that it prescribes on the</span>
-0041 <span class="comment">% boundary is the flux that L takes the divergence of.</span>
-0042 
-0043     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>(k, X, Y, Z);
-0044 
-0045     w = zeros(size(f.J));
-0046     w(f.cells) = 1./f.J(f.cells);
+0039 <span class="comment">% for (i, j) = (y, z), (z, x), (x, y), which makes the discrete surface of</span>
+0040 <span class="comment">% every cell closed. On a Cartesian grid L reduces to lap3D.</span>
+0041 <span class="comment">%</span>
+0042 <span class="comment">% The fluxes, the divergences and the volumes come from curvFlux3D, which</span>
+0043 <span class="comment">% neumann3DCurv shares: the normal derivative that it prescribes on the</span>
+0044 <span class="comment">% boundary is the flux that L takes the divergence of.</span>
+0045 
+0046     f = <a href="curvFlux3D.html" class="code" title="function f = curvFlux3D(k, X, Y, Z, fluxes)">curvFlux3D</a>(k, X, Y, Z);
 0047 
-0048     <span class="comment">% Final 3D curvilinear mimetic Laplacian operator</span>
-0049     L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv+f.Dc*f.Fw);
-0050 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Sun 27-Dec-2026 14:09:50 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0048     w = zeros(size(f.J));
+0049     w(f.cells) = 1./f.J(f.cells);
+0050 
+0051     <span class="comment">% Final 3D curvilinear mimetic Laplacian operator</span>
+0052     L = spdiags(w, 0, numel(w), numel(w))*(f.De*f.Fu+f.Dn*f.Fv+f.Dc*f.Fw);
+0053 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 30-Dec-2026 10:09:21 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

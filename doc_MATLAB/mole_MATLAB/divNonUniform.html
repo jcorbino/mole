@@ -42,7 +42,8 @@
       centers = interpolFacesToCentersG1D(k, m)*ticks(:);
 
  gives those cell centers to order k, boundaries included, as
- gradNonUniform takes them.
+ gradNonUniform takes them. The slope of the stretching must not be zero
+ at a wall, as it is with cosine clustering: see gradNonUniform.
 
  The Laplacian divNonUniform(k, ticks)*gradNonUniform(k, centers) takes
  its boundary conditions from robinBCNonUniform or mixedBCNonUniform,
@@ -78,27 +79,28 @@ This function is called by:
 0015 <span class="comment">%      centers = interpolFacesToCentersG1D(k, m)*ticks(:);</span>
 0016 <span class="comment">%</span>
 0017 <span class="comment">% gives those cell centers to order k, boundaries included, as</span>
-0018 <span class="comment">% gradNonUniform takes them.</span>
-0019 <span class="comment">%</span>
-0020 <span class="comment">% The Laplacian divNonUniform(k, ticks)*gradNonUniform(k, centers) takes</span>
-0021 <span class="comment">% its boundary conditions from robinBCNonUniform or mixedBCNonUniform,</span>
-0022 <span class="comment">% which take the cell centers too.</span>
-0023 
-0024     <span class="comment">% Get uniform operator without scaling</span>
-0025     D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, length(ticks)-1, 1);
-0026     
-0027     [m, ~] = size(D);
-0028     
-0029     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
-0030     <span class="keyword">if</span> size(ticks, 1) == 1
-0031         J = spdiags((D*ticks').^-1, 0, m, m);
-0032     <span class="keyword">else</span>
-0033         J = spdiags((D*ticks).^-1, 0, m, m);
-0034     <span class="keyword">end</span>
-0035     
-0036     <span class="comment">% This is the non-uniform operator</span>
-0037     D = J*D;
-0038 <span class="keyword">end</span></pre></div>
-<hr><address>Generated on Tue 29-Dec-2026 20:28:09 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
+0018 <span class="comment">% gradNonUniform takes them. The slope of the stretching must not be zero</span>
+0019 <span class="comment">% at a wall, as it is with cosine clustering: see gradNonUniform.</span>
+0020 <span class="comment">%</span>
+0021 <span class="comment">% The Laplacian divNonUniform(k, ticks)*gradNonUniform(k, centers) takes</span>
+0022 <span class="comment">% its boundary conditions from robinBCNonUniform or mixedBCNonUniform,</span>
+0023 <span class="comment">% which take the cell centers too.</span>
+0024 
+0025     <span class="comment">% Get uniform operator without scaling</span>
+0026     D = <a href="div.html" class="code" title="function D = div(k, m, dx, bc)">div</a>(k, length(ticks)-1, 1);
+0027     
+0028     [m, ~] = size(D);
+0029     
+0030     <span class="comment">% Compute the Jacobian using the uniform operator and the ticks</span>
+0031     <span class="keyword">if</span> size(ticks, 1) == 1
+0032         J = spdiags((D*ticks').^-1, 0, m, m);
+0033     <span class="keyword">else</span>
+0034         J = spdiags((D*ticks).^-1, 0, m, m);
+0035     <span class="keyword">end</span>
+0036     
+0037     <span class="comment">% This is the non-uniform operator</span>
+0038     D = J*D;
+0039 <span class="keyword">end</span></pre></div>
+<hr><address>Generated on Wed 30-Dec-2026 10:09:21 by <strong><a href="https://github.com/gllmflndn/m2html">m2html</a></strong> &copy; 2003-2022</address>
 </body>
 </html>

@@ -45,9 +45,9 @@
  * does. For a*f + b*df/dn on the whole boundary, n being the outward
  * normal,
  *
- *   sp_mat L = NonUniform::divergence(k, edges) *
- *              NonUniform::gradient(k, centers) +
- *              NonUniform::robinBC(k, centers, a, b);
+ *   sp_mat L =
+ *       NonUniform::divergence(k, edges) * NonUniform::gradient(k, centers) +
+ *       NonUniform::robinBC(k, centers, a, b);
  *
  * RobinBC and MixedBC take the gradient of a uniform grid: on these grids
  * they are right for Dirichlet conditions only (with any step, since those

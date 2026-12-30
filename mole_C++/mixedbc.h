@@ -17,6 +17,8 @@
 /**
  * @brief Mimetic Mixed BC operator
  *
+ * On a non-uniform grid, a Neumann or Robin condition needs
+ * NonUniform::mixedBC: this operator takes the gradient of a uniform grid.
  */
 class MixedBC : public sp_mat {
 
@@ -103,6 +105,18 @@ public:
           const std::string &top, const std::vector<Real> &coeffs_top,
           const std::string &front, const std::vector<Real> &coeffs_front,
           const std::string &back, const std::vector<Real> &coeffs_back);
+
+  /**
+   * @brief Checks one side of a mixed boundary condition
+   *
+   * @param type Type of boundary condition ('Dirichlet', 'Neumann', 'Robin')
+   * @param coeffs Coefficients for that boundary condition: two for Robin,
+   * one for the others
+   *
+   * Throws std::invalid_argument for any other type and for too few
+   * coefficients. The constructors call it, and so does NonUniform::mixedBC.
+   */
+  static void check(const std::string &type, const std::vector<Real> &coeffs);
 };
 
 #endif // MIXEDBC_H

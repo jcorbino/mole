@@ -17,6 +17,9 @@
 /**
  * @brief Mimetic Robin BC operator
  *
+ * On a non-uniform grid, a condition with a derivative (b != 0) needs
+ * NonUniform::robinBC: the first three constructors take the gradient of a
+ * uniform grid.
  */
 class RobinBC : public sp_mat {
 

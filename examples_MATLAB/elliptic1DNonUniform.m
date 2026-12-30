@@ -15,7 +15,7 @@ F = @(x) exp(-x/delta);
 f = @(x) exp(-x/delta)/delta^2;
 
 % Edges of the cells: a uniform grid on [0, 1] stretched smoothly, so that
-% the last cell is exp(a) times as large as the first one
+% the last cell is about exp(a) times as large as the first one
 a = 4;
 xf = (exp(a*(0 : m)'/m)-1)/(exp(a)-1);
 

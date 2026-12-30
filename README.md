@@ -65,6 +65,11 @@ From this point, you need to include `mole.h` in your projects. If your project 
 cmake_minimum_required(VERSION 3.20)
 project(my_program CXX)
 
+# Without a build type, CMake compiles without optimization
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
 find_package(MOLE REQUIRED)
 
 add_executable(my_program my_program.cpp)

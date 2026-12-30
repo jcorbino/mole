@@ -5,7 +5,7 @@ paths:
   - "mole_C++/{nonuniform,utils,operators,mixedbc}.*"
   - "examples_MATLAB/*NonUniform.m"
   - "examples_C++/*NonUniform.cpp"
-  - "tests_MATLAB/{test16,test20}.m"
+  - "tests_MATLAB/{test16,test18,test20}.m"
   - "tests_C++/{test16,test17,test18}.cpp"
 ---
 
@@ -92,11 +92,46 @@ gradient: the cell centers with the two boundaries. `test20.m` and
   24 of 28), none with a positive real part: waves are for k ≤ 4 here too.
   In 2-D the eigenvalues are the sums of those along x and along y.
 - **A stretching whose slope vanishes at an end is out** (cosine clustering,
-  with the centers from the interpolator). The step that the gradient
-  measures at the boundary face is that slope, zero to order k and of either
-  sign (negative at k = 4, 8), and these rows are that row of the gradient.
-  At k = 4, 8 the Laplacian has a positive eigenvalue there with Dirichlet
-  conditions too.
+  `(1-cos(pi*s))/2`, with the centers from the interpolator). The step that
+  the gradient measures at the boundary face is that slope, zero to order k
+  and of either sign, and these rows are that row of the gradient, which is
+  divided by it. On the cosine grid it is negative at k = 4 for every number
+  of cells from 9 to 200, and at k = 8 up to 118 cells (after that roundoff
+  decides). The Laplacian then has a positive eigenvalue with Dirichlet
+  conditions too, 7.05e7 at k = 4 and 3.9e11 at k = 8 on 20 cells, and a
+  time-dependent solution blows up. At k = 2, 6 it is positive and nothing
+  grows, but at k = 6 it is 1e-7 against cells of 6e-3: the largest
+  eigenvalue is 7e9 in size, against 9e4 on the mixed grid that follows.
+  The help of `gradNonUniform` and `nonuniform.h` say all this.
+  - **The way out is to mix in 10 % of the uniform grid**,
+    `0.9*(1-cos(pi*s))/2 + 0.1*s`: no positive eigenvalue for k = 2–8 from
+    the fewest cells to 160, and a Poisson solve as accurate as on the
+    cosine grid or better. With 1 % the same holds, 15× stiffer at k = 4 on
+    20 cells; with 0.1 % the size is negative again at k = 4 on 9 and 12
+    cells.
+  - **The check for any grid with increasing ticks**: `grad(k, m, 1)*centers`
+    and the inner entries of `div(k, m, 1)*edges` all positive, and the
+    first and the last of the former not far smaller than their neighbors
+    (C++: `Gradient(k, m, 1.0) * centers`, `Divergence(k, m, 1.0) * edges`).
+    Of 400 grids (tanh, exponential, s² mixed with s; 20–80 cells;
+    k = 2–8) none with all of them positive had a positive eigenvalue. The
+    second half is needed because a tiny positive size passes the first: the
+    cosine grid at k = 6, and pure s², where the size is zero to roundoff
+    and its sign random.
+  - **Do not trust `eig` on such a matrix.** With an entry of 1e21 it
+    returned a largest real part of 1.6e5 where the true one is −9.87. Keep
+    the size out of the matrix: with `L = L0 + d1*g1/J1` (`d1` the column of
+    the divergence and `g1` the row of the uniform gradient at the wall
+    face), the finite eigenvalues of the pencil `[L0 d1; g1 -J1]`,
+    `blkdiag(I, 0)` are those of `L`.
+  - **The curvilinear Laplacians have the same problem with other
+    numbers.** They take their centers from `grid2DCurv`, of order k+2, and
+    measure −4.9e-7 where the centers of order k give −9.3e-6 (cosine, 20
+    cells, k = 4): 1.3e9 for `lap2DCurv`, `lap3DCurv` and C++'s
+    `Laplacian(k, X, Y)`, not 7.05e7, and the 1-D operators on those centers
+    give 1.3e9 too. A size below the roundoff of `curvMetric` counts as zero
+    and they stop with "The grid is degenerate" (k = 8 with 40 cells, k = 6
+    with 80). The mixed grid cures them at every k, with 20 to 80 cells.
 - **In C++ they are functions that return a `sp_mat`**, as the operators are
   and for the same reason. `MixedBC::check` is public for
   `NonUniform::mixedBC`, which refuses the types and the numbers of

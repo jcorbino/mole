@@ -94,6 +94,13 @@ need at least 2k+2 **nodes** per axis (2k+1 cells, as `div` does); `grid2DCurv`/
     the boundary, where neither sense is right.
   - Still unstable with a normal-derivative condition: a skew of about 63° at
     k ≥ 6 (before: k ≥ 4). The rows cost about half a Laplacian to assemble.
+- **A stretching whose slope vanishes at a wall is out** (cosine
+  clustering). The Jacobian measured at the boundary faces is zero to the
+  order of the operators and negative at k = 4, 8, and `lap2DCurv`/
+  `lap3DCurv` with Dirichlet conditions then have a positive eigenvalue,
+  1.3e9 at k = 4 on 20 cells. The numbers, the way out (mix in 10 % of the
+  uniform grid) and the check are in `non-uniform.md`; here the centers to
+  check are those of `grid2DCurv`/`grid3DCurv`.
 - **C++ port** (`mole_C++/curvilinear.{h,cpp}`): the operators are extra
   constructors, `Divergence(k, X, Y)`, `Gradient(k, X, Y)`, `Laplacian(k, X, Y)`
   (flux form) and `RobinBC(k, X, Y, a, b)` (true normal), with `cube`s in 3-D;

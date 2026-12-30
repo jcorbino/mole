@@ -2,7 +2,7 @@
  * @file nonuniform.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Mimetic operators and quadrature weights on non-uniform grids
- * @version 3.2
+ * @version 3.3
  * @date 2026-12-29
  *
  * @copyright Copyright (c) 2026

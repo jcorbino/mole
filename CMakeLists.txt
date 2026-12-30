@@ -19,7 +19,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
 endif()
 
 project(MOLE
-  VERSION 3.2
+  VERSION 3.3
   DESCRIPTION "Mimetic Operators Library Enhanced"
   HOMEPAGE_URL "https://github.com/jcorbino/mole"
   LANGUAGES CXX)

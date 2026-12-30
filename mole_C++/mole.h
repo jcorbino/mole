@@ -2,7 +2,7 @@
  * @file mole.h
  * @author Johnny Corbino (johnnycorbino@gmail.com)
  * @brief Umbrella header including all MOLE operators
- * @version 3.2
+ * @version 3.3
  * @date 2024-05-25
  *
  * @copyright Copyright (c) 2024

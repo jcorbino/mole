@@ -19,6 +19,7 @@
 #include "interpol.h"
 #include "laplacian.h"
 #include "mixedbc.h"
+#include "nonuniform.h"
 #include "operators.h"
 #include "rk4.h"
 #include "robinbc.h"

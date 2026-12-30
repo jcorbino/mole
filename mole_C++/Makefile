@@ -29,10 +29,10 @@ CXXFLAGS += -fPIC
 all: libmole.so
 endif
 
-libmole.so: divergence.o gradient.o laplacian.o curl.o curvilinear.o interpol.o mixedbc.o robinbc.o rk4.o utils.o
+libmole.so: divergence.o gradient.o laplacian.o curl.o curvilinear.o interpol.o mixedbc.o nonuniform.o robinbc.o rk4.o utils.o
 	$(CXX) -shared -o libmole.so *.o
 
-libmole.a: divergence.o gradient.o laplacian.o curl.o curvilinear.o interpol.o mixedbc.o robinbc.o rk4.o utils.o
+libmole.a: divergence.o gradient.o laplacian.o curl.o curvilinear.o interpol.o mixedbc.o nonuniform.o robinbc.o rk4.o utils.o
 	ar cqs libmole.a *.o
 
 divergence.o: divergence.cpp divergence.h utils.h
@@ -55,6 +55,9 @@ interpol.o: interpol.cpp interpol.h utils.h
 
 mixedbc.o: mixedbc.cpp mixedbc.h gradient.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o mixedbc.o mixedbc.cpp
+
+nonuniform.o: nonuniform.cpp nonuniform.h divergence.h gradient.h utils.h
+	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o nonuniform.o nonuniform.cpp
 
 robinbc.o: robinbc.cpp robinbc.h gradient.h utils.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o robinbc.o robinbc.cpp

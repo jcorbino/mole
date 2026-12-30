@@ -33,6 +33,17 @@ inline sp_mat operator+(const Laplacian &lap, const MixedBC &bc) {
   return static_cast<const sp_mat &>(lap) + static_cast<const sp_mat &>(bc);
 }
 
+// The same for any other sparse matrix: the product of NonUniform::divergence
+// and NonUniform::gradient, a non-uniform Laplacian, is one
+
+inline sp_mat operator+(const sp_mat &lap, const RobinBC &bc) {
+  return lap + static_cast<const sp_mat &>(bc);
+}
+
+inline sp_mat operator+(const sp_mat &lap, const MixedBC &bc) {
+  return lap + static_cast<const sp_mat &>(bc);
+}
+
 inline vec operator*(const Divergence &div, const vec &v) {
   return static_cast<const sp_mat &>(div) * v;
 }

@@ -53,6 +53,56 @@ public:
   // fine values, and a full matrix for k >= 4
   static sp_mat interpolCoarseToFine(u16 k, u32 m, u32 r);
   static sp_mat interpolFineToCoarse(u16 k, u32 m, u32 r);
+
+  // Interpolators of order k between the staggered points of a grid of m
+  // cells: MATLAB's functions of the same names, which end in 1D, 2D or 3D.
+  // Here the number of cells tells them apart: m, or m and n, or m, n and o.
+  //
+  // Along an axis of m cells the centers are the m+2 points 0, 1/2, 3/2, ...,
+  // m-1/2, m in units of the step (the cell centers and the two boundary
+  // points), and the faces, which are also the nodes, the m+1 points 0, 1,
+  // ..., m. A value at one end is copied. Elsewhere a value comes from the k
+  // points around it, or from the k+1 nearest to the end of the axis where
+  // those do not fit. The fields are laid out with x running fastest.
+  //
+  // From the centers to the faces, where the divergence takes a vector
+  // field: m+1 by m+2. In 2-D and 3-D it takes the components of the field
+  // one after the other, each at all the centers, and returns the
+  // x-component at the faces normal to x, followed by the y-component at
+  // those normal to y (and the z-component at those normal to z). At least k
+  // cells along each axis; k = 2, 4, 6 or 8
+  static sp_mat interpolCentersToFacesD(u16 k, u32 m);
+  static sp_mat interpolCentersToFacesD(u16 k, u32 m, u32 n);
+  static sp_mat interpolCentersToFacesD(u16 k, u32 m, u32 n, u32 o);
+
+  // From the faces to the centers, where the gradient takes a scalar field:
+  // m+2 by m+1. In 2-D and 3-D it takes the components at their faces, as
+  // the gradient returns them, and returns them one after the other, each at
+  // all the centers. A face of the x-component has a cell center along y and
+  // z, so that component is left at zero at the centers on the boundaries
+  // along y and z, and likewise for the others. Applied to the edges of a
+  // stretched grid, the 1-D one gives the cell centers that the non-uniform
+  // operators need (see nonuniform.h). At least k cells along each axis;
+  // k = 2, 4, 6, 8 or 10
+  static sp_mat interpolFacesToCentersG(u16 k, u32 m);
+  static sp_mat interpolFacesToCentersG(u16 k, u32 m, u32 n);
+  static sp_mat interpolFacesToCentersG(u16 k, u32 m, u32 n, u32 o);
+
+  // A scalar field from the centers to the nodes: in 1-D the same matrix as
+  // interpolCentersToFacesD, (m+1)(n+1) by (m+2)(n+2) in 2-D, and
+  // (m+1)(n+1)(o+1) by (m+2)(n+2)(o+2) in 3-D. At least k cells along each
+  // axis; k = 2, 4, 6 or 8
+  static sp_mat interpolCentersToNodes(u16 k, u32 m);
+  static sp_mat interpolCentersToNodes(u16 k, u32 m, u32 n);
+  static sp_mat interpolCentersToNodes(u16 k, u32 m, u32 n, u32 o);
+
+  // A scalar field from the nodes to the centers: in 1-D the same matrix as
+  // interpolFacesToCentersG, and the transposed sizes of
+  // interpolCentersToNodes in 2-D and 3-D. At least k cells along each axis;
+  // k = 2, 4, 6, 8 or 10
+  static sp_mat interpolNodesToCenters(u16 k, u32 m);
+  static sp_mat interpolNodesToCenters(u16 k, u32 m, u32 n);
+  static sp_mat interpolNodesToCenters(u16 k, u32 m, u32 n, u32 o);
 };
 
 #endif // UTILS_H

@@ -4,7 +4,9 @@
  * counterparts of test16.m and of the stretched grids of test18.m:
  *
  *   1. On uniform ticks they are the uniform operators and weights
- *   2. On any ticks the operators are exact for linear fields
+ *   2. On any ticks the operators are exact for fields that are linear
+ *      along each axis, whichever way the ticks run and whichever axis has
+ *      more cells, down to the fewest cells that they take
  *   3. On smoothly stretched ticks they converge with order k: with the cell
  *      centers of the stretching and with those interpolated from the
  *      edges, and so does the Poisson problem built on them, in 1-D and in
@@ -13,7 +15,8 @@
  *      to its flux through the boundary, and with the weights P the gradient
  *      of any field to its values on the boundary, to roundoff, in 1-D, 2-D
  *      and 3-D. Also on rough ticks, where some weights are negative; and
- *      the ticks may run either way
+ *      the ticks may run either way. In 2-D and 3-D the weights are the
+ *      products of those along the axes
  *   5. The integral of a smooth field converges with order k
  *   6. On a tensor-product grid they are the curvilinear operators and
  *      weights
@@ -79,8 +82,58 @@ static vec centersOf(u16 k, const vec &edges) {
   return Utils::interpolFacesToCentersG(k, edges.n_elem - 1) * edges;
 }
 
-// A vector without its two ends
+// A vector without its two ends, and with its two ends set to zero
 static vec inner(const vec &v) { return v.subvec(1, v.n_elem - 2); }
+
+static vec noEnds(vec v) {
+  v(0) = v(v.n_elem - 1) = 0;
+  return v;
+}
+
+// Uneven edges of m cells from a, with steps between d and d + w, and the
+// midpoints of the cells, with the two boundaries
+static vec uneven(Real a, Real d, Real w, Real f, u32 m) {
+  vec e(m + 1);
+  e(0) = a;
+  for (u32 i = 1; i <= m; ++i)
+    e(i) = e(i - 1) + d + w * std::abs(std::sin(f * i));
+  return e;
+}
+
+static vec midpoints(const vec &e) {
+  const u32 m = e.n_elem - 1;
+  vec c(m + 2);
+  c(0) = e(0);
+  c(m + 1) = e(m);
+  for (u32 i = 1; i <= m; ++i)
+    c(i) = (e(i - 1) + e(i)) / 2;
+  return c;
+}
+
+// The edges of the three axes for one of four trials. In the first three
+// the fewest cells, least, are along x, then along y, then along z, with one
+// more and two more along the axes that follow; and the ticks of y, then of
+// z, then of x decrease. In the fourth every axis has the fewest cells, and
+// its ticks decrease
+static void threeAxes(int trial, u32 least, vec &xf, vec &yf, vec &zf) {
+  const u32 more[4][3] = {{0, 1, 2}, {2, 0, 1}, {1, 2, 0}, {0, 0, 0}};
+  xf = uneven(0, 0.3, 0.2, 7.3, least + more[trial][0]);
+  yf = uneven(-1, 0.2, 0.1, 3.1, least + more[trial][1]);
+  zf = uneven(0.5, 0.1, 0.3, 5.7, least + more[trial][2]);
+  if (trial == 2 || trial == 3)
+    xf = reverse(xf);
+  if (trial == 0 || trial == 3)
+    yf = reverse(yf);
+  if (trial == 1 || trial == 3)
+    zf = reverse(zf);
+}
+
+// The products a(i)*b(j) and a(i)*b(j)*c(l), with i running fastest
+static vec outer(const vec &a, const vec &b) { return vectorise(a * b.t()); }
+
+static vec outer(const vec &a, const vec &b, const vec &c) {
+  return outer(outer(a, b), c);
+}
 
 static vec solve(const sp_mat &A, const vec &b) {
 #ifdef EIGEN
@@ -158,23 +211,81 @@ int main() {
       }
     }
 
-    // ---- 2. Linear fields on uneven ticks, with the midpoints of the
-    //      edges as cell centers ----
-    {
-      const u32 m = 2 * k + 1;
-      vec xf(m + 1), xc(m + 2);
-      xf(0) = 0;
-      for (u32 i = 1; i <= m; ++i)
-        xf(i) = xf(i - 1) + 0.3 + 0.2 * std::abs(std::sin(7.3 * i));
-      xc(0) = xf(0);
-      xc(m + 1) = xf(m);
-      for (u32 i = 1; i <= m; ++i)
-        xc(i) = (xf(i - 1) + xf(i)) / 2;
-      const vec d = NonUniform::divergence(k, xf) * (2 + 3 * xf);
-      const vec g = NonUniform::gradient(k, xc) * (2 + 3 * xc);
-      if (!(maxabs(inner(d) - 3) <= tol) || !(maxabs(g - 3) <= tol) ||
-          d(0) != 0 || d(m + 1) != 0)
-        fail("linear fields", k);
+    // ---- 2. Fields that are linear along each axis, on uneven ticks, with
+    //      the midpoints of the edges as cell centers ----
+    // Four times: the 2k+1 cells that the divergence takes at least are
+    // along each axis in turn, and so are the decreasing ticks; then every
+    // axis has the fewest cells and decreasing ticks. The gradient takes one
+    // cell fewer, 2k: it gets the cells of the same edges but the last
+    for (int trial = 0; trial < 4; ++trial) {
+      vec xf, yf, zf;
+      threeAxes(trial, 2 * k + 1, xf, yf, zf);
+      const u32 m = xf.n_elem - 1, n = yf.n_elem - 1, o = zf.n_elem - 1;
+      // The centers of the divergence, and those of the gradient
+      const vec xa = midpoints(xf), ya = midpoints(yf), za = midpoints(zf);
+      const vec xc = midpoints(xf.head(m)), yc = midpoints(yf.head(n)),
+                zc = midpoints(zf.head(o));
+
+      // 1-D, along each axis. The rows of the divergence at the two
+      // boundaries are empty
+      const vec *edges[3] = {&xf, &yf, &zf};
+      vec e(6);
+      bool empty = true;
+      for (int a = 0; a < 3; ++a) {
+        const vec &t = *edges[a];
+        const vec c = midpoints(t.head(t.n_elem - 1));
+        const vec d = NonUniform::divergence(k, t) * (2 + 3 * t);
+        e(2 * a) = maxabs(inner(d) - 3);
+        e(2 * a + 1) = maxabs(NonUniform::gradient(k, c) * (2 + 3 * c) - 3);
+        empty = empty && d(0) == 0 && d(d.n_elem - 1) == 0;
+      }
+      if (!empty || !(maxabs(e) <= tol))
+        fail("linear fields, 1-D", k);
+
+      // 2-D: the field (1+2x)(3-y), and for the divergence a vector field
+      // with it in both components. The derivative along x is 2(3-y) and the
+      // one along y is -(1+2x): each changes along the other axis, so that
+      // the order of the entries shows. The factors: at the edges, at the
+      // centers of the divergence and at those of the gradient
+      const vec pf = 1 + 2 * xf, pa = 1 + 2 * xa, pc = 1 + 2 * xc;
+      const vec qf = 3 - yf, qa = 3 - ya, qc = 3 - yc;
+      // The rows of the divergence on the boundary are empty: ones at the
+      // cells of each axis, and zeros at its two boundaries
+      const vec cm = noEnds(vec(m + 2, fill::ones)),
+                cn = noEnds(vec(n + 2, fill::ones)),
+                co = noEnds(vec(o + 2, fill::ones));
+      {
+        const vec g = NonUniform::gradient(k, xc, yc) * kron(qc, pc);
+        const vec gw = join_cols(kron(inner(qc), 2 * vec(m, fill::ones)),
+                                 kron(-vec(n, fill::ones), inner(pc)));
+        const vec d = NonUniform::divergence(k, xf, yf) *
+                      join_cols(kron(inner(qa), pf), kron(qf, inner(pa)));
+        const vec dw = kron(noEnds(qa), 2 * cm) - kron(cn, noEnds(pa));
+        if (!(maxabs(g - gw) <= tol * maxabs(gw)) ||
+            !(maxabs(d - dw) <= tol * maxabs(dw)))
+          fail("linear fields, 2-D", k);
+      }
+
+      // 3-D: the field (1+2x)(3-y)(2+z/2)
+      {
+        const vec rf = 2 + zf / 2, ra = 2 + za / 2, rc = 2 + zc / 2;
+        const vec g =
+            NonUniform::gradient(k, xc, yc, zc) * kron(rc, vec(kron(qc, pc)));
+        const vec gw = join_cols(
+            kron(inner(rc), vec(kron(inner(qc), 2 * vec(m, fill::ones)))),
+            kron(inner(rc), vec(kron(-vec(n, fill::ones), inner(pc)))),
+            kron(vec(o, fill::ones) / 2, vec(kron(inner(qc), inner(pc)))));
+        const vec d = NonUniform::divergence(k, xf, yf, zf) *
+                      join_cols(kron(inner(ra), vec(kron(inner(qa), pf))),
+                                kron(inner(ra), vec(kron(qf, inner(pa)))),
+                                kron(rf, vec(kron(inner(qa), inner(pa)))));
+        const vec dw = kron(noEnds(ra), vec(kron(noEnds(qa), 2 * cm))) -
+                       kron(noEnds(ra), vec(kron(cn, noEnds(pa)))) +
+                       kron(co / 2, vec(kron(noEnds(qa), noEnds(pa))));
+        if (!(maxabs(g - gw) <= tol * maxabs(gw)) ||
+            !(maxabs(d - dw) <= tol * maxabs(dw)))
+          fail("linear fields, 3-D", k);
+      }
     }
   }
 
@@ -361,6 +472,94 @@ int main() {
     if (Q.n_elem != (m + 2) * (n + 2) * (o + 2) || P.n_elem != nu + nv + nw ||
         !(maxabs(e) <= tol))
       fail("conservation, 3-D", k);
+  }
+
+  // On uneven ticks, with the midpoints of the edges as cell centers. Four
+  // times: the 2k+1 cells that the weights Q take at least are along each
+  // axis in turn, and so are the decreasing ticks; then every axis has the
+  // fewest cells and decreasing ticks
+  for (u16 k : {2, 4, 6, 8}) {
+    for (int trial = 0; trial < 4; ++trial) {
+      vec xf, yf, zf;
+      threeAxes(trial, 2 * k + 1, xf, yf, zf);
+      const u32 m = xf.n_elem - 1, n = yf.n_elem - 1, o = zf.n_elem - 1;
+      const vec xc = midpoints(xf), yc = midpoints(yf), zc = midpoints(zf);
+
+      // 1-D, along each axis. The weights add up to the length of the grid,
+      // whichever way the ticks run, and the sums telescope: to the last
+      // value less the first one, and to the opposite if the ticks decrease.
+      // The weights P take one cell fewer, 2k: so they do with the cells of
+      // the same edges but the last
+      const vec *edges[3] = {&xf, &yf, &zf};
+      vec Q1[3], P1[3];
+      vec e(18);
+      for (int a = 0; a < 3; ++a) {
+        const vec &t = *edges[a];
+        const u32 c = t.n_elem - 1;
+        const vec tc = midpoints(t), ts = midpoints(t.head(c));
+        const Real s = t(c) > t(0) ? 1 : -1;
+        const vec v = rough(c + 1), f = rough(c + 2);
+        Q1[a] = NonUniform::weightsQ(k, t);
+        P1[a] = NonUniform::weightsP(k, tc);
+        const vec Ps = NonUniform::weightsP(k, ts);
+        e(6 * a) = accu(Q1[a]) - std::abs(t(c) - t(0));
+        e(6 * a + 1) = accu(P1[a]) - std::abs(t(c) - t(0));
+        e(6 * a + 2) = accu(Ps) - std::abs(ts(c) - ts(0));
+        e(6 * a + 3) =
+            dot(Q1[a], NonUniform::divergence(k, t) * v) - s * (v(c) - v(0));
+        e(6 * a + 4) =
+            dot(P1[a], NonUniform::gradient(k, tc) * f) - s * (f(c + 1) - f(0));
+        e(6 * a + 5) =
+            dot(Ps, NonUniform::gradient(k, ts) * v) - s * (v(c) - v(0));
+      }
+      if (!(maxabs(e) <= tol))
+        fail("uneven ticks, 1-D", k);
+
+      // 2-D and 3-D. The weight of a cell is the product of its weights
+      // along the axes, and that of a face is its weight P along its normal
+      // times its weights Q along the other axes. They add up to the area of
+      // the grid and to its volume, the faces once per component
+      const vec &qm = Q1[0], &qn = Q1[1], &qo = Q1[2];
+      const vec &pm = P1[0], &pn = P1[1], &po = P1[2];
+      const Real area = std::abs((xf(m) - xf(0)) * (yf(n) - yf(0)));
+      const Real volume = area * std::abs(zf(o) - zf(0));
+      {
+        const vec Q = NonUniform::weightsQ(k, xf, yf);
+        const vec P = NonUniform::weightsP(k, xc, yc, xf, yf);
+        const u32 nu = (m + 1) * n, nv = m * (n + 1);
+        if (Q.n_elem != (m + 2) * (n + 2) || P.n_elem != nu + nv)
+          fail("uneven ticks, size in 2-D", k);
+        vec e2(6);
+        e2(0) = maxabs(Q - outer(qm, qn));
+        e2(1) = maxabs(P.head(nu) - outer(pm, inner(qn)));
+        e2(2) = maxabs(P.tail(nv) - outer(inner(qm), pn));
+        e2(3) = accu(Q) / area - 1;
+        e2(4) = accu(P.head(nu)) / area - 1;
+        e2(5) = accu(P.tail(nv)) / area - 1;
+        if (!(maxabs(e2) <= tol))
+          fail("uneven ticks, 2-D", k);
+      }
+      {
+        const vec Q = NonUniform::weightsQ(k, xf, yf, zf);
+        const vec P = NonUniform::weightsP(k, xc, yc, zc, xf, yf, zf);
+        const u32 nu = (m + 1) * n * o, nv = m * (n + 1) * o;
+        const u32 nw = m * n * (o + 1);
+        if (Q.n_elem != (m + 2) * (n + 2) * (o + 2) || P.n_elem != nu + nv + nw)
+          fail("uneven ticks, size in 3-D", k);
+        vec e3(8);
+        e3(0) = maxabs(Q - outer(qm, qn, qo));
+        e3(1) = maxabs(P.head(nu) - outer(pm, inner(qn), inner(qo)));
+        e3(2) =
+            maxabs(P.subvec(nu, nu + nv - 1) - outer(inner(qm), pn, inner(qo)));
+        e3(3) = maxabs(P.tail(nw) - outer(inner(qm), inner(qn), po));
+        e3(4) = accu(Q) / volume - 1;
+        e3(5) = accu(P.head(nu)) / volume - 1;
+        e3(6) = accu(P.subvec(nu, nu + nv - 1)) / volume - 1;
+        e3(7) = accu(P.tail(nw)) / volume - 1;
+        if (!(maxabs(e3) <= tol))
+          fail("uneven ticks, 3-D", k);
+      }
+    }
   }
 
   // ---- 5. The integral of exp(x) over a stretched grid converges with

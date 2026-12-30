@@ -182,7 +182,7 @@ Exact for polynomials of degree k−1 in each variable; order k.
 | Grid | MATLAB | C++ |
 |---|---|---|
 | Cartesian | `weightsQ`, `weightsP` and their `2D`/`3D` versions, with the arguments of `div2D`/`div3D`, the trailing `bc` included | `Divergence::getQ()`, `Gradient::getP()`: those of the grid the operator was built on |
-| Stretched | `weightsQNonUniform(k, edges)`, `weightsPNonUniform(k, centers)` and their `2D`/`3D` versions | none, as there are no `NonUniform` operators: `Curvilinear::weightsQ` on a tensor-product grid gives the same `Q` |
+| Stretched | `weightsQNonUniform(k, edges)`, `weightsPNonUniform(k, centers)` and their `2D`/`3D` versions | `NonUniform::weightsQ(k, edges)`, `NonUniform::weightsP(k, centers)`; in 2-D/3-D one vector of ticks per axis, and `weightsP` takes the centers followed by the edges |
 | Curved | `weightsQ2DCurv(k, X, Y)`, `weightsQ3DCurv(k, X, Y, Z)` | `Curvilinear::weightsQ(k, X, Y)`, `(k, X, Y, Z)` |
 
 - **`Q` has the m+2 entries of a scalar, and is zero at the two boundary
@@ -231,6 +231,50 @@ Exact for polynomials of degree k−1 in each variable; order k.
   so `libmole` still calls no BLAS or LAPACK. Above 60 cells along an axis the
   ends come from the 60-cell solution and the middle is the step, which is
   what the weights are there to roundoff. MATLAB solves with `\` for every m.
+
+## Order-k interpolators and non-uniform operators in C++
+
+`Utils::interpolCentersToFacesD`, `interpolFacesToCentersG`,
+`interpolCentersToNodes` and `interpolNodesToCenters` are MATLAB's functions
+of those names ending in `1D`/`2D`/`3D`: the number of cell counts tells them
+apart, `(k, m)`, `(k, m, n)`, `(k, m, n, o)`. `NonUniform::divergence`,
+`gradient`, `weightsQ` and `weightsP` (`nonuniform.h`) are `divNonUniform`,
+`gradNonUniform`, `weightsQNonUniform`, `weightsPNonUniform` and their
+`2D`/`3D` versions, told apart by the number of vectors of ticks. The
+matrices are MATLAB's bit for bit, entries and sparsity (332 of them compared,
+k = 2–10); the weights agree to 4e-14. `tests_C++/test16.cpp` and `test17.cpp`
+carry numbers computed by MATLAB.
+
+- **The non-uniform operators are functions that return a `sp_mat`, and not
+  constructors of `Divergence`/`Gradient`** as the curvilinear ones are. A
+  constructor taking two `vec`s next to the one taking two `mat`s makes
+  `Divergence(k, X.t(), Y.t())`, which compiles today, ambiguous, and sends
+  two `rowvec`s to the curvilinear one without a word.
+- **Their Laplacian is a `sp_mat`**, the product of the two, so `operators.h`
+  also adds `RobinBC`/`MixedBC` to a `sp_mat`: `L = L + BC` did not compile.
+  `RobinBC(k, m, 1, 1, 0)` is right for Dirichlet conditions only. With a
+  derivative, `RobinBC`/`MixedBC` take the gradient of a uniform grid and the
+  solution is plainly wrong (an error of 24 where exp(x) was expected): use
+  the rows of the non-uniform gradient, `-G.row(0)` and `G.row(m)` (the
+  signs swap if the ticks decrease), which keep the order. MATLAB's `robinBC`
+  is the same.
+- **The ticks are `vec`s.** A `rowvec` compiles and stops when run
+  ("not compatible with column vector layout"); MATLAB takes either.
+- **The interpolators assert at least k cells.** MATLAB's check nothing:
+  `interpolCentersToFacesD1D(4, 3)` runs, and its one-sided rows take the far
+  boundary for a cell center (2.7e-2 off for a linear field).
+- **For k = 10, faces to centers only, the rate between two grids is no
+  check**: 8.3 from 20 to 40 cells and 10.2 from 30 to 60 for the stretching
+  of the tests, then roundoff. `test16.cpp` checks the rows against the
+  weights of Lagrange and with polynomials instead.
+- The 2-D/3-D interpolators between centers and faces are block diagonal:
+  `BlockDiagonal` in `utils.cpp` writes each block straight into the
+  compressed columns of the result. Joined with empty blocks they took
+  1.3–2.7× the time and about twice the memory (100³ cells, k = 4: 0.48 s and
+  1.0 GB against 0.21 s and 0.43 GB).
+- `Curvilinear::nodesToCenters`/`centersToNodes` compute the same 1-D
+  matrices (equal to 1e-16, `test16.cpp`) and are **left as they are**:
+  swapping them would move the curvilinear operators at roundoff level.
 
 ## Refined patches
 
@@ -312,10 +356,10 @@ after the coarse grid, is **kept on purpose**: the owner asked for both.
 - **The `NonUniform` operators are order k only with the right cell centers.**
   The edges must be a smooth stretching of a uniform grid, and the cell
   centers the images of the uniform ones: `interpolFacesToCentersG1D(k, m)*edges`
-  gives them. With the midpoints of the edges, the obvious choice, the
-  operators and the Poisson solve are 2nd-order for every k; on ticks whose
-  spacing jumps the gradient is 1st-order. `elliptic1DNonUniform.m` shows the
-  usage.
+  gives them (C++: `Utils::interpolFacesToCentersG(k, m) * edges`). With the
+  midpoints of the edges, the obvious choice, the operators and the Poisson
+  solve are 2nd-order for every k; on ticks whose spacing jumps the gradient
+  is 1st-order. `elliptic1DNonUniform.m` and `.cpp` show the usage.
 - **The default Laplacian has complex eigenvalues at k = 6, 8** (real at
   k = 2, 4 on every grid tried; the periodic one is real at every k). Harmless
   for diffusion, but `u_tt = c² L u` and `i ψ_t = −½ L ψ` then grow without
@@ -414,8 +458,9 @@ C++ gotchas:
 - `Divergence`/`Gradient`/`Interpol`/`Laplacian` derive from `sp_mat`, but
   Armadillo's expression templates **reject the derived types**. Only what
   `operators.h` defines works on them directly: `Divergence*Gradient`,
-  `Laplacian+RobinBC`, `Laplacian+MixedBC` and an operator times a `vec`. For
-  anything else (`D*I`, `2.0*D`, `D+D`, `-L`) bind to the base first
+  `Laplacian+RobinBC`, `Laplacian+MixedBC`, a `sp_mat` plus `RobinBC` or
+  `MixedBC` (the boundary operator on the right) and an operator times a
+  `vec`. For anything else (`D*I`, `2.0*D`, `D+D`, `-L`) bind to the base first
   (`sp_mat D = Dm;`). That copies the operator, and so does a cast,
   `(sp_mat)D`: inside the library multiply through
   `static_cast<const sp_mat &>(D)` instead, as `laplacian.cpp` does (the 3-D
